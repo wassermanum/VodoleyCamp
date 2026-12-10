@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { PageHead } from '../journal'
 import { pageNumber } from '@/lib/content/catalog'
 import { listAlbums } from '@/lib/content/photos'
 import { AlbumList } from './album-list'
@@ -18,7 +19,11 @@ export default async function Gallery({
   if (result.nextPage) parameters.set('page', String(result.nextPage))
   return (
     <>
-      <h1>Фотоархив лагеря</h1>
+      <PageHead
+        title="Фотодневник"
+        intro="Альбомы смен по годам. Для примерки дизайна мы подобрали стоковые фотографии леса, прогулок и вечеров у огня."
+        art="twig"
+      />
       {result.docs.length ? (
         <AlbumList albums={result.docs} />
       ) : (

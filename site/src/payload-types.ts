@@ -250,7 +250,7 @@ export interface Program {
       }[]
     | null;
   cover?: (number | null) | Media;
-  themeKey: 'default';
+  themeKey: 'default' | 'wizard-school' | 'cinema';
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;

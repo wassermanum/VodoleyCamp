@@ -1,4 +1,5 @@
-import Link from 'next/link'
+import { ProgramImage } from '../lists'
+import { PageHead } from '../journal'
 import type { Session } from '@/payload-types'
 import { sessionDetails } from '@/lib/content/catalog'
 import { dateText } from '../lists'
@@ -7,27 +8,42 @@ export function SessionDetails({ session: s }: { session: Session }) {
   const view = sessionDetails(s, new Date())
   return (
     <>
-      <h1>
-        {s.program.title} · {dateText(s.startDay)} – {dateText(s.endDay)}
-      </h1>
-      <Link href={'/programs/' + s.program.slug}>О программе</Link>
-      <p>{view.status}</p>
-      <dl>
-        <dt>Возраст</dt>
-        <dd>
-          {s.minAge}–{s.maxAge} лет
-        </dd>
-        <dt>Стоимость</dt>
-        <dd>{view.priceText}</dd>
-        {typeof s.venue === 'object' && (
-          <>
-            <dt>База</dt>
-            <dd>
-              {s.venue.title}, {s.venue.locality}
-            </dd>
-          </>
-        )}
-      </dl>
+      <PageHead
+        title={s.program.title}
+        intro={dateText(s.startDay) + ' — ' + dateText(s.endDay) + ' · ' + view.status}
+        art={s.program.themeKey === 'wizard-school' ? 'snitch' : 'compass'}
+        back={'/programs/' + s.program.slug}
+        backLabel="К программе"
+      />
+
+      <div className="travel-sheet">
+        <div className="travel-image">
+          <ProgramImage program={s.program} />
+        </div>
+        <div className="travel-copy">
+          <h2>Паспорт заезда</h2>
+          <dl className="session-facts">
+            <div>
+              <dt>Возраст</dt>
+              <dd>
+                {s.minAge}–{s.maxAge} лет
+              </dd>
+            </div>
+            <div>
+              <dt>Стоимость</dt>
+              <dd>{view.priceText}</dd>
+            </div>
+            {typeof s.venue === 'object' && (
+              <div>
+                <dt>База</dt>
+                <dd>
+                  {s.venue.title}, {s.venue.locality}
+                </dd>
+              </div>
+            )}
+          </dl>
+        </div>
+      </div>
       {s.transfer && (
         <section>
           <h2>Трансфер</h2>

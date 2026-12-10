@@ -26,8 +26,8 @@ export default async function ProgramPage({
   const albums = await listAlbums({ program: { equals: program.id } })
   return (
     <>
-      <ProgramDetails program={program} />
-      <section>
+      <ProgramDetails program={program} showDates />
+      <section id="dates">
         <h2>Расписание</h2>
         {future.rows.length ? (
           <SessionList rows={future.rows} now={now} />

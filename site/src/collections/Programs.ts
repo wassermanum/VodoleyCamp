@@ -64,7 +64,11 @@ export const Programs: CollectionConfig = {
       label: 'Оформление',
       defaultValue: 'default',
       required: true,
-      options: [{ label: 'Основное', value: 'default' }],
+      options: [
+        { label: 'Полевой дневник', value: 'default' },
+        { label: 'Школа волшебства', value: 'wizard-school' },
+        { label: 'Киноклуб', value: 'cinema' },
+      ],
     },
   ],
 }

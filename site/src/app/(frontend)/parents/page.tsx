@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { PageHead } from '../journal'
 import { pageNumber } from '@/lib/content/catalog'
 import { listGuides } from '@/lib/content/editorial'
 export const dynamic = 'force-dynamic'
@@ -10,12 +11,19 @@ export default async function Parents({
   const pages = await listGuides(pageNumber((await searchParams).page))
   return (
     <>
-      <h1>Родителям</h1>
+      <PageHead
+        title="Родителям"
+        intro="Собираемся в лагерь вместе. Здесь короткие памятки для первого выезда и для тех, кто уже ездил на смены."
+        art="envelope"
+      />
       {pages.docs.length ? (
-        <ul>
+        <ul className="guide-list">
           {pages.docs.map((p) => (
             <li key={p.id}>
-              <Link href={'/parents/' + p.slug}>{p.title}</Link>
+              <Link href={'/parents/' + p.slug}>
+                {p.title}
+                <span aria-hidden="true">↗</span>
+              </Link>
             </li>
           ))}
         </ul>

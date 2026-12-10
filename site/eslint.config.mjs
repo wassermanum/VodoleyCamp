@@ -6,6 +6,7 @@ const config = [
   {
     ignores: [
       '.next/**',
+      '.next-trial/**',
       'next-env.d.ts',
       'src/payload-types.ts',
       'src/migrations/**',

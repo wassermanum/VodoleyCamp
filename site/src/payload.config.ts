@@ -15,6 +15,7 @@ import { Venues } from './collections/Venues'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 export default buildConfig({
+  cookiePrefix: process.env.TRIAL_BUILD === '1' ? 'vodoley-trial' : 'payload',
   i18n: { fallbackLanguage: 'ru', supportedLanguages: { ru } },
   serverURL: process.env.SITE_URL,
   admin: { user: Users.slug, importMap: { baseDir: dirname } },

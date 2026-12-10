@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { PageHead } from '../../journal'
 import { notFound } from 'next/navigation'
 import { pageNumber } from '@/lib/content/catalog'
 import { albumItems, listAlbums } from '@/lib/content/photos'
@@ -18,9 +19,16 @@ export default async function AlbumPage({
   const photos = await albumItems(album.id, pageNumber((await searchParams).page))
   return (
     <>
-      <h1>
-        {album.title} · {album.year}
-      </h1>
+      <PageHead
+        title={album.title + ' · ' + album.year}
+        art={
+          typeof album.program === 'object' && album.program.themeKey === 'wizard-school'
+            ? 'hat'
+            : 'twig'
+        }
+        back="/photos"
+        backLabel="Фотодневник"
+      />
       {typeof album.program === 'object' && (
         <Link href={'/programs/' + album.program.slug}>{album.program.title}</Link>
       )}
@@ -31,18 +39,20 @@ export default async function AlbumPage({
         </p>
       )}
       {photos.docs.length ? (
-        photos.docs.map((row) => {
-          const file = row.file
-          if (!file || typeof file === 'number') return null
-          return (
-            <figure key={row.id}>
-              <a href={file.sizes?.large?.url || file.url || undefined}>
-                <Photo file={file} size="thumbnail" />
-              </a>
-              {row.caption && <figcaption>{row.caption}</figcaption>}
-            </figure>
-          )
-        })
+        <div className="gallery-grid">
+          {photos.docs.map((row) => {
+            const file = row.file
+            if (!file || typeof file === 'number') return null
+            return (
+              <figure key={row.id}>
+                <a href={file.sizes?.large?.url || file.url || undefined}>
+                  <Photo file={file} size="thumbnail" />
+                </a>
+                {row.caption && <figcaption>{row.caption}</figcaption>}
+              </figure>
+            )
+          })}
+        </div>
       ) : (
         <p>Здесь пока нет опубликованных фотографий.</p>
       )}

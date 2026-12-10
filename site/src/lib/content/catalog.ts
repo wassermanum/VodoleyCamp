@@ -38,12 +38,12 @@ export async function listPrograms(page = 1, ids?: number[]) {
   return (await db()).find({
     collection: 'programs',
     ...publicRead,
-    depth: 0,
+    depth: 1,
     page,
     limit: 24,
     sort: ['title', 'id'],
     where: ids ? { id: { in: ids } } : undefined,
-    select: { title: true, slug: true, summary: true },
+    select: { title: true, slug: true, summary: true, cover: true, themeKey: true },
   })
 }
 export async function getProgram(slug: string) {

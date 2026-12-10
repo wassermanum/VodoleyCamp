@@ -27,12 +27,15 @@ export function AlbumList({
   albums: Pick<Album, 'id' | 'slug' | 'title' | 'year' | 'cover'>[]
 }) {
   return (
-    <ul>
+    <ul className="albums">
       {albums.map((album) => (
         <li key={album.id}>
           <Link href={'/photos/' + album.slug}>
-            <Photo file={album.cover} size="thumbnail" />
-            {album.title} · {album.year}
+            <div className="photo-mat">
+              <Photo file={album.cover} size="card" />
+            </div>
+            <small>{album.year}</small>
+            <h3>{album.title}</h3>
           </Link>
         </li>
       ))}

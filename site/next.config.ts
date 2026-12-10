@@ -7,6 +7,7 @@ const __filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(__filename)
 
 const nextConfig: NextConfig = {
+  distDir: process.env.TRIAL_BUILD === '1' ? '.next-trial' : '.next',
   images: {
     unoptimized: true,
     localPatterns: [

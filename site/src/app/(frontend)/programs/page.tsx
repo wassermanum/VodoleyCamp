@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { listPrograms, matchingPrograms, pageNumber, sessions } from '@/lib/content/catalog'
 import { seasons } from '@/lib/content/calendar'
-import { SessionList } from '../lists'
+import { PageHead } from '../journal'
+import { ProgramImage, SessionList } from '../lists'
 export const dynamic = 'force-dynamic'
 type Query = { season?: string; age?: string; page?: string }
 export default async function Programs({ searchParams }: { searchParams: Promise<Query> }) {
@@ -18,8 +19,12 @@ export default async function Programs({ searchParams }: { searchParams: Promise
   if (result.nextPage) next.set('page', String(result.nextPage))
   return (
     <>
-      <h1>Программы</h1>
-      <form>
+      <PageHead
+        title="Программы смен"
+        intro="Выберите тему, а затем посмотрите даты, возраст участников и условия конкретного заезда."
+        art="compass"
+      />
+      <form className="filter">
         <label>
           Сезон{' '}
           <select name="season" defaultValue={season}>
@@ -53,13 +58,18 @@ export default async function Programs({ searchParams }: { searchParams: Promise
                 ],
               })
               return (
-                <section key={p.id}>
-                  <h2>
-                    <Link href={'/programs/' + p.slug}>{p.title}</Link>
-                  </h2>
-                  <p>{p.summary}</p>
-                  {rows.docs.length > 0 && <SessionList rows={rows.docs} now={now} />}
-                </section>
+                <div className="catalog-entry" key={p.id}>
+                  <Link className="card-art" href={'/programs/' + p.slug} aria-label={p.title}>
+                    <ProgramImage program={p} />
+                  </Link>
+                  <div>
+                    <h2>
+                      <Link href={'/programs/' + p.slug}>{p.title}</Link>
+                    </h2>
+                    <p>{p.summary}</p>
+                    {rows.docs.length > 0 && <SessionList rows={rows.docs} now={now} />}
+                  </div>
+                </div>
               )
             }),
           )}

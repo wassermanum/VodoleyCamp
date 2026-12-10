@@ -1,5 +1,6 @@
 import { RichText } from '@payloadcms/richtext-lexical/react'
 import { LinkJSXConverter } from '@payloadcms/richtext-lexical/react'
+import { PageHead } from '../journal'
 import type { Page } from '@/payload-types'
 export function Guide({ guide }: { guide: Page }) {
   const docs = (guide.documents || []).flatMap((doc) =>
@@ -7,7 +8,7 @@ export function Guide({ guide }: { guide: Page }) {
   )
   return (
     <article>
-      <h1>{guide.title}</h1>
+      <PageHead title={guide.title} art="envelope" back="/parents" backLabel="Родителям" />
       {guide.body && (
         <RichText
           data={guide.body}
