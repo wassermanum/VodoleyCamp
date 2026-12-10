@@ -1,0 +1,41 @@
+name: Проверка основы
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: CMS and public site
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: camp
+          POSTGRES_PASSWORD: local-ci
+          POSTGRES_DB: camp_test
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DATABASE_URL: postgresql://camp:local-ci@127.0.0.1:5432/camp_test
+      PAYLOAD_SECRET: temporary-ci-secret-for-disposable-database
+      SITE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.32.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: site/.node-version
+          cache: pnpm
+          cache-dependency-path: site/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec payload migrate
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test:int
+      - run: pnpm build
+      - run: pnpm test:http
