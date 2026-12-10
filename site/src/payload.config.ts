@@ -1,0 +1,29 @@
+import { ru } from '@payloadcms/translations/languages/ru'
+import { postgresAdapter } from '@payloadcms/db-postgres'
+import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { buildConfig } from 'payload'
+import sharp from 'sharp'
+import { Users } from './collections/Users'
+import { Media } from './collections/Media'
+import { Programs } from './collections/Programs'
+import { Sessions } from './collections/Sessions'
+import { Venues } from './collections/Venues'
+
+const dirname = path.dirname(fileURLToPath(import.meta.url))
+export default buildConfig({
+  i18n: { fallbackLanguage: 'ru', supportedLanguages: { ru } },
+  serverURL: process.env.SITE_URL,
+  admin: { user: Users.slug, importMap: { baseDir: dirname } },
+  collections: [Users, Media, Venues, Programs, Sessions],
+  editor: lexicalEditor(),
+  secret: process.env.PAYLOAD_SECRET || '',
+  typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },
+  db: postgresAdapter({
+    pool: { connectionString: process.env.DATABASE_URL },
+    push: false,
+    migrationDir: path.resolve(dirname, 'migrations'),
+  }),
+  sharp,
+})

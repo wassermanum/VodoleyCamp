@@ -1,0 +1,143 @@
+import 'dotenv/config'
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { once } from 'node:events'
+import net from 'node:net'
+import { createRequire } from 'node:module'
+import { setTimeout as delay } from 'node:timers/promises'
+import sharp from 'sharp'
+
+if (!new URL(process.env.DATABASE_URL).pathname.endsWith('_test'))
+  throw Error('Нужна отдельная база с суффиксом _test.')
+const socket = net.createServer()
+socket.listen(0, '127.0.0.1')
+await once(socket, 'listening')
+const port = socket.address().port
+await new Promise((resolve) => socket.close(resolve))
+const origin = 'http://127.0.0.1:' + port
+const require = createRequire(import.meta.url)
+const child = spawn(
+  process.execPath,
+  [require.resolve('next/dist/bin/next'), 'start', '-H', '127.0.0.1', '-p', String(port)],
+  {
+    stdio: 'inherit',
+    env: { ...process.env, SITE_URL: origin },
+    windowsHide: true,
+  },
+)
+const stopped = once(child, 'exit')
+const records = []
+let token
+async function api(method, path, body) {
+  const multi = body instanceof FormData
+  const headers = token ? { Authorization: 'JWT ' + token } : {}
+  if (body && !multi) headers['Content-Type'] = 'application/json'
+  const response = await fetch(origin + '/api/' + path, {
+    method,
+    headers,
+    body: multi ? body : JSON.stringify(body),
+  })
+  assert.ok(response.ok, method + ' ' + path + ' → ' + response.status)
+  return response.json()
+}
+async function create(collection, data) {
+  const { doc } = await api('POST', collection, data)
+  records.push(collection + '/' + doc.id)
+  return doc
+}
+async function visibleText(path) {
+  const response = await fetch(origin + path)
+  assert.equal(response.status, 200, path)
+  return (await response.text())
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/gu, ' ')
+}
+try {
+  let ready = false
+  for (let attempt = 0; attempt < 120; attempt++) {
+    assert.equal(child.exitCode, null, 'Сервер завершился до проверки')
+    try {
+      ready = (await fetch(origin + '/api/users/init')).ok
+    } catch {
+      /* still starting */
+    }
+    if (ready) break
+    await delay(500)
+  }
+  assert.ok(ready, 'Сервер не запустился вовремя')
+  await visibleText('/admin')
+  const slug = 'http-' + randomUUID()
+  const account = { email: slug + '@example.invalid', password: randomUUID() }
+  const { user } = await api('POST', 'users/first-register', account)
+  token = (await api('POST', 'users/login', account)).token
+  records.push('users/' + user.id)
+  assert.equal(user.role, 'admin')
+  const venue = await create('venues', { title: 'Проверочная база', locality: 'Тест' })
+  const program = await create('programs', {
+    slug,
+    title: 'Контрольная программа',
+    summary: 'Вымышленная запись',
+    _status: 'published',
+  })
+  const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10)
+  const data = {
+    program: program.id,
+    venue: venue.id,
+    startDay: day(10),
+    endDay: day(14),
+    season: 'autumn',
+    minAge: 8,
+    maxAge: 14,
+    price: 12345,
+    enrollment: 'open',
+    _status: 'published',
+  }
+  const first = await create('sessions', data)
+  const second = await create('sessions', { ...data, price: 21000 })
+  await api('PATCH', 'sessions/' + first.id, { price: 15678, _status: 'published' })
+  for (const path of ['/', '/programs', '/programs/' + slug, '/sessions/' + first.id]) {
+    assert.match(await visibleText(path), /15 678 ₽/, path)
+  }
+  assert.match(await visibleText('/sessions/' + second.id), /21 000 ₽/)
+  const png = await sharp({
+    create: { width: 480, height: 400, channels: 3, background: '#0080ff' },
+  })
+    .png()
+    .toBuffer()
+  const form = new FormData()
+  form.set('file', new Blob([png], { type: 'image/png' }), slug + '.png')
+  form.set(
+    '_payload',
+    JSON.stringify({ alt: 'Одноцветный тестовый файл', source: 'Тест', approved: false }),
+  )
+  const media = await create('media', form)
+  for (const approved of [false, true, false]) {
+    await api('PATCH', 'media/' + media.id, { approved })
+    for (const name of [media.filename, media.sizes.thumbnail.filename]) {
+      const r = await fetch(origin + '/api/media/file/' + name)
+      assert.ok(approved ? r.status === 200 : [403, 404].includes(r.status), name)
+      await r.arrayBuffer()
+    }
+  }
+  await api('PATCH', 'programs/' + program.id, { _status: 'draft' })
+  for (const path of [
+    '/programs/' + slug,
+    '/sessions/' + first.id,
+    '/sessions/' + second.id,
+    '/api/sessions/' + first.id,
+  ]) {
+    assert.ok([403, 404].includes((await fetch(origin + path)).status), path)
+  }
+  console.log(
+    'Пройдены проверки публичных страниц, редакторской публикации и прямых ссылок на файлы.',
+  )
+} finally {
+  try {
+    for (const path of records.reverse()) await api('DELETE', path)
+  } finally {
+    child.kill()
+    await stopped
+  }
+}

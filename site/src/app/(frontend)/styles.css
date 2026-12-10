@@ -1,0 +1,26 @@
+html {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+body {
+  margin: 0 auto;
+  max-width: 70ch;
+  padding: 1.25rem;
+  overflow-wrap: anywhere;
+}
+img {
+  max-width: 100%;
+  height: auto;
+}
+li,
+section,
+label {
+  margin-block: 0.6rem;
+}
+label {
+  display: block;
+}
+p {
+  white-space: pre-line;
+}
