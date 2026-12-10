@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import net from 'node:net'
+import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { setTimeout as delay } from 'node:timers/promises'
 import sharp from 'sharp'
@@ -110,7 +111,12 @@ try {
   form.set('file', new Blob([png], { type: 'image/png' }), slug + '.png')
   form.set(
     '_payload',
-    JSON.stringify({ alt: 'Одноцветный тестовый файл', source: 'Тест', approved: false }),
+    JSON.stringify({
+      alt: 'Одноцветный тестовый файл',
+      source: 'Тест',
+      kind: 'illustration',
+      approved: false,
+    }),
   )
   const media = await create('media', form)
   for (const approved of [false, true, false]) {
@@ -142,6 +148,77 @@ try {
   const privateView = await fetch(preview, { headers: { Authorization: 'JWT ' + token } })
   assert.equal(privateView.status, 200)
   assert.match(await privateView.text(), /Черновая подпись/)
+  const person = await create('people', {
+    name: 'Проверочный инструктор',
+    bio: 'Тест',
+    _status: 'published',
+  })
+  await api('PATCH', 'sessions/' + first.id, {
+    team: [{ person: person.id, role: 'Инструктор' }],
+    _status: 'published',
+  })
+  assert.match(await visibleText('/sessions/' + first.id), /Проверочный инструктор/)
+  const pdfForm = new FormData()
+  pdfForm.set('file', new Blob([await readFile(new URL('./blank.pdf', import.meta.url))], { type: 'application/pdf' }), slug + '.pdf')
+  pdfForm.set('_payload', JSON.stringify({ title: 'Контрольный PDF', approved: true }))
+  const pdf = await create('documents', pdfForm)
+  const guide = await create('pages', {
+    slug,
+    title: 'Памятка перед выездом',
+    documents: [pdf.id],
+    _status: 'published',
+    body: {
+      root: {
+        type: 'root',
+        version: 1,
+        direction: 'ltr',
+        format: '',
+        indent: 0,
+        children: [
+          {
+            type: 'paragraph',
+            version: 1,
+            direction: 'ltr',
+            format: '',
+            indent: 0,
+            children: [
+              {
+                type: 'text',
+                version: 1,
+                text: 'Список вещей',
+                format: 0,
+                detail: 0,
+                mode: 'normal',
+                style: '',
+              },
+            ],
+          },
+        ],
+      },
+    },
+  })
+  assert.match(await visibleText('/parents/' + slug), /Контрольный PDF/)
+  await api('PATCH', 'documents/' + pdf.id, { approved: false })
+  assert.doesNotMatch(await visibleText('/parents/' + slug), /Контрольный PDF/)
+  assert.ok(
+    [403, 404].includes((await fetch(origin + '/api/documents/file/' + pdf.filename)).status),
+  )
+  await api('PATCH', 'pages/' + guide.id + '?draft=true', {
+    title: 'Сохранённый черновик',
+    _status: 'draft',
+  })
+  assert.doesNotMatch(await visibleText('/parents/' + slug), /Сохранённый черновик/)
+  for (const [collection, id] of [
+    ['programs', program.id],
+    ['sessions', first.id],
+    ['pages', guide.id],
+  ]) {
+    const url = origin + '/preview/' + collection + '/' + id
+    assert.equal((await fetch(url)).status, 404)
+    const preview = await fetch(url, { headers: { Authorization: 'JWT ' + token } })
+    assert.equal(preview.status, 200)
+    if (collection === 'pages') assert.match(await preview.text(), /Сохранённый черновик/)
+  }
   await api('PATCH', 'programs/' + program.id, { _status: 'draft' })
   for (const path of [
     '/programs/' + slug,

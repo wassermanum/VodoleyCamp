@@ -1,3 +1,4 @@
+import path from 'node:path'
 import type { CollectionConfig } from 'payload'
 import { admin, staff } from '../access/content'
 
@@ -23,7 +24,7 @@ export const Media: CollectionConfig = {
       headers.set('Cache-Control', 'private, no-store')
       return headers
     },
-    staticDir: 'media',
+    staticDir: path.resolve(process.env.LOCAL_STORAGE_ROOT || '.', 'media'),
     mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
     focalPoint: true,
     adminThumbnail: 'thumbnail',
@@ -34,6 +35,31 @@ export const Media: CollectionConfig = {
     ],
   },
   fields: [
+    {
+      name: 'kind',
+      type: 'select',
+      label: 'Вид изображения',
+      defaultValue: 'photo',
+      options: [
+        { value: 'photo', label: 'Репортажное фото' },
+        { value: 'illustration', label: 'Иллюстрация' },
+      ],
+    },
+    {
+      name: 'approvalBasis',
+      type: 'textarea',
+      label: 'Основание для публикации фото (внутреннее)',
+      access: { read: ({ req }) => Boolean(req.user) },
+      validate: (v: string | undefined | null, { siblingData }) => {
+        const file = siblingData as { kind?: string; approved?: boolean }
+        return (
+          file.kind !== 'photo' ||
+          !file.approved ||
+          Boolean(v?.trim()) ||
+          'Укажите основание для публикации фотографии.'
+        )
+      },
+    },
     { name: 'alt', type: 'text', label: 'Описание фотографии', required: true },
     { name: 'source', type: 'text', label: 'Источник', required: true },
     {

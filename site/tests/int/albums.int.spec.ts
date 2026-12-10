@@ -30,7 +30,7 @@ it('paginates 100 photos and publishes the complete order as a single revision',
     for (let i = 0; i < 100; i++) {
       const item = await db.create({
         collection: 'media',
-        data: { alt: 'Тест ' + i, source: slug, approved: true },
+        data: { alt: 'Тест ' + i, source: slug, kind: 'illustration', approved: true },
         file: { data: png, mimetype: 'image/png', name: slug + '-' + i + '.png', size: png.length },
       })
       ids.push(item.id)
@@ -49,6 +49,7 @@ it('paginates 100 photos and publishes the complete order as a single revision',
       },
     })
     albumID = album.id
+    const initial = await db.findVersions({ collection: 'albums', where: { parent: { equals: album.id } }, limit: 1, depth: 0 })
     expect((await albumItems(album.id)).totalDocs).toBe(100)
     expect((await albumItems(album.id, 5)).docs.map((i) => i.caption)).toEqual(
       photos.slice(96).map((i) => i.caption),
@@ -78,6 +79,10 @@ it('paginates 100 photos and publishes the complete order as a single revision',
     const visible = await albumItems(album.id)
     expect(visible.totalDocs).toBe(99)
     expect(visible.docs[0].caption).toBe('Фото 98')
+    await db.restoreVersion({ collection: 'albums', id: initial.docs[0].id })
+    const restored = await albumItems(album.id)
+    expect(restored.docs[0].caption).toBe('Фото 0')
+    expect(restored.totalDocs).toBe(99)
     await expect(
       db.update({ collection: 'albums', id: album.id, data: { photos: [photos[0], photos[0]] } }),
     ).rejects.toThrow()
