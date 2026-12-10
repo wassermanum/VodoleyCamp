@@ -221,6 +221,8 @@ export interface Media {
  */
 export interface Venue {
   id: number;
+  importKey?: string | null;
+  importDigest?: string | null;
   title: string;
   locality: string;
   description?: string | null;
@@ -233,6 +235,8 @@ export interface Venue {
  */
 export interface Program {
   id: number;
+  importKey?: string | null;
+  importDigest?: string | null;
   title: string;
   slug: string;
   summary: string;
@@ -257,6 +261,8 @@ export interface Program {
  */
 export interface Session {
   id: number;
+  importKey?: string | null;
+  importDigest?: string | null;
   team?:
     | {
         person: number | Person;
@@ -306,6 +312,8 @@ export interface Person {
  */
 export interface Album {
   id: number;
+  importKey?: string | null;
+  importDigest?: string | null;
   title: string;
   slug: string;
   year: number;
@@ -577,6 +585,8 @@ export interface MediaSelect<T extends boolean = true> {
  * via the `definition` "venues_select".
  */
 export interface VenuesSelect<T extends boolean = true> {
+  importKey?: T;
+  importDigest?: T;
   title?: T;
   locality?: T;
   description?: T;
@@ -588,6 +598,8 @@ export interface VenuesSelect<T extends boolean = true> {
  * via the `definition` "programs_select".
  */
 export interface ProgramsSelect<T extends boolean = true> {
+  importKey?: T;
+  importDigest?: T;
   title?: T;
   slug?: T;
   summary?: T;
@@ -611,6 +623,8 @@ export interface ProgramsSelect<T extends boolean = true> {
  * via the `definition` "sessions_select".
  */
 export interface SessionsSelect<T extends boolean = true> {
+  importKey?: T;
+  importDigest?: T;
   team?:
     | T
     | {
@@ -640,6 +654,8 @@ export interface SessionsSelect<T extends boolean = true> {
  * via the `definition` "albums_select".
  */
 export interface AlbumsSelect<T extends boolean = true> {
+  importKey?: T;
+  importDigest?: T;
   title?: T;
   slug?: T;
   year?: T;

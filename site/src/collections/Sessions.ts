@@ -1,3 +1,4 @@
+import { importFields } from './import-fields'
 import type { CollectionConfig, NumberField, TextField } from 'payload'
 import { APIError } from 'payload'
 import { publicContent } from '../access/content'
@@ -64,6 +65,7 @@ export const Sessions: CollectionConfig = {
     ],
   },
   fields: [
+    ...importFields,
     {
       name: 'team',
       type: 'array',

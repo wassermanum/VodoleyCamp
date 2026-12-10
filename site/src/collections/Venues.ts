@@ -1,3 +1,4 @@
+import { importFields } from './import-fields'
 import { APIError, type CollectionConfig } from 'payload'
 import { admin, staff } from '../access/content'
 
@@ -19,6 +20,7 @@ export const Venues: CollectionConfig = {
     ],
   },
   fields: [
+    ...importFields,
     { name: 'title', type: 'text', label: 'Название', required: true },
     { name: 'locality', type: 'text', label: 'Населённый пункт', required: true },
     { name: 'description', type: 'textarea', label: 'Описание базы' },

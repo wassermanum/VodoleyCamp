@@ -142,6 +142,8 @@ it('rejects invalid limits, denied writes and deletion of referenced records', a
   for (const data of [
     { endDay: '2038-10-01' },
     { maxAge: 7 },
+    { minAge: 13 },
+    { startDay: '2038-11-01' },
     { price: -1 },
     { bookingURL: 'file:///local' },
   ]) {

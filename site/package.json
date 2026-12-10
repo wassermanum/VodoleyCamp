@@ -14,7 +14,8 @@
     "test": "pnpm run test:int",
     "test:int": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts",
     "typecheck": "next typegen && tsc --noEmit",
-    "test:http": "node tests/http/public-site.mjs"
+    "test:http": "node tests/http/public-site.mjs",
+    "import:pilot": "tsx scripts/import-pilot.ts"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "3.95.0",

@@ -39,3 +39,6 @@ jobs:
       - run: pnpm test:int
       - run: pnpm build
       - run: pnpm test:http
+      - run: pnpm import:pilot
+      - run: pnpm import:pilot --check
+      - run: pnpm exec payload migrate
