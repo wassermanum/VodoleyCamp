@@ -5,7 +5,11 @@ import { publicContent } from '../access/content'
 export const Programs: CollectionConfig = {
   slug: 'programs',
   labels: { singular: 'Программа', plural: 'Программы' },
-  admin: { useAsTitle: 'title', defaultColumns: ['title', 'slug', '_status'] },
+  admin: {
+    preview: (doc) => (doc.id ? '/preview/programs/' + doc.id : null),
+    useAsTitle: 'title',
+    defaultColumns: ['title', 'slug', '_status'],
+  },
   versions: { drafts: true },
   access: publicContent(),
   hooks: {

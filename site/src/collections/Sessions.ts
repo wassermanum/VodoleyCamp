@@ -42,6 +42,7 @@ export const Sessions: CollectionConfig = {
   slug: 'sessions',
   labels: { singular: 'Заезд', plural: 'Заезды' },
   admin: {
+    preview: (doc) => (doc.id ? '/preview/sessions/' + doc.id : null),
     useAsTitle: 'startDay',
     defaultColumns: ['program', 'startDay', 'endDay', 'enrollment', '_status'],
   },
@@ -63,6 +64,21 @@ export const Sessions: CollectionConfig = {
     ],
   },
   fields: [
+    {
+      name: 'team',
+      type: 'array',
+      label: 'Команда заезда',
+      fields: [
+        {
+          name: 'person',
+          type: 'relationship',
+          relationTo: 'people',
+          required: true,
+          label: 'Сотрудник',
+        },
+        { name: 'role', type: 'text', required: true, label: 'Роль на заезде' },
+      ],
+    },
     {
       name: 'program',
       label: 'Программа',

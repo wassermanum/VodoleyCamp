@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import Image from 'next/image'
+import { ProgramDetails } from '../details'
 import { AlbumList } from '../../photos/album-list'
 import { listAlbums } from '@/lib/content/photos'
 import { notFound } from 'next/navigation'
@@ -24,34 +24,9 @@ export default async function ProgramPage({
     programSchedule(program.id, now, true, archivePage),
   ])
   const albums = await listAlbums({ program: { equals: program.id } })
-  const cover = typeof program.cover === 'object' && program.cover
   return (
     <>
-      <h1>{program.title}</h1>
-      {cover && cover.url && (
-        <Image
-          unoptimized
-          src={cover.sizes?.card?.url || cover.url}
-          width={cover.width || 800}
-          height={cover.height || 600}
-          alt={cover.alt}
-        />
-      )}
-      <p>{program.summary}</p>
-      {program.legend && <p>{program.legend}</p>}
-      {Boolean(program.activities?.length) && (
-        <section>
-          <h2>Занятия</h2>
-          <ul>
-            {program.activities?.map((a) => (
-              <li key={a.id}>
-                <strong>{a.title}</strong>
-                <p>{a.description}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <ProgramDetails program={program} />
       <section>
         <h2>Расписание</h2>
         {future.rows.length ? (

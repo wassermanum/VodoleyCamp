@@ -9,6 +9,7 @@ import { Users } from './collections/Users'
 import { Media } from './collections/Media'
 import { Programs } from './collections/Programs'
 import { Sessions } from './collections/Sessions'
+import { Pages, People, Documents, Homepage, SiteSettings } from './collections/Editorial'
 import { Albums, AlbumItems } from './collections/Albums'
 import { Venues } from './collections/Venues'
 
@@ -17,7 +18,19 @@ export default buildConfig({
   i18n: { fallbackLanguage: 'ru', supportedLanguages: { ru } },
   serverURL: process.env.SITE_URL,
   admin: { user: Users.slug, importMap: { baseDir: dirname } },
-  collections: [Users, Media, Venues, Programs, Sessions, Albums, AlbumItems],
+  collections: [
+    Users,
+    Media,
+    Venues,
+    Programs,
+    Sessions,
+    Albums,
+    AlbumItems,
+    Pages,
+    People,
+    Documents,
+  ],
+  globals: [Homepage, SiteSettings],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },
