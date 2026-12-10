@@ -16,6 +16,12 @@ export const Programs: CollectionConfig = {
           where: { program: { equals: id } },
           req,
         })
+        const albums = await req.payload.count({
+          collection: 'albums',
+          where: { program: { equals: id } },
+          req,
+        })
+        if (albums.totalDocs) throw new APIError('Программа используется в фотоархиве.', 409)
         if (linked.totalDocs) throw new APIError('Сначала перенесите заезды этой программы.', 409)
       },
     ],

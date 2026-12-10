@@ -121,12 +121,34 @@ try {
       await r.arrayBuffer()
     }
   }
+  await api('PATCH', 'media/' + media.id, { approved: true })
+  const album = await create('albums', {
+    title: 'Проверочный альбом',
+    year: 2020,
+    slug,
+    program: program.id,
+    session: first.id,
+    photos: [{ file: media.id, caption: 'Опубликованная подпись' }],
+    _status: 'published',
+  })
+  await api('PATCH', 'albums/' + album.id + '?draft=true', {
+    photos: [{ file: media.id, caption: 'Черновая подпись' }],
+    _status: 'draft',
+  })
+  assert.match(await visibleText('/photos/' + slug), /Опубликованная подпись/)
+  assert.match(await visibleText('/programs/' + slug), /Проверочный альбом/)
+  const preview = origin + '/preview/albums/' + album.id
+  assert.equal((await fetch(preview)).status, 404)
+  const privateView = await fetch(preview, { headers: { Authorization: 'JWT ' + token } })
+  assert.equal(privateView.status, 200)
+  assert.match(await privateView.text(), /Черновая подпись/)
   await api('PATCH', 'programs/' + program.id, { _status: 'draft' })
   for (const path of [
     '/programs/' + slug,
     '/sessions/' + first.id,
     '/sessions/' + second.id,
     '/api/sessions/' + first.id,
+    '/photos/' + slug,
   ]) {
     assert.ok([403, 404].includes((await fetch(origin + path)).status), path)
   }

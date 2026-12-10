@@ -72,6 +72,8 @@ export interface Config {
     venues: Venue;
     programs: Program;
     sessions: Session;
+    albums: Album;
+    'album-items': AlbumItem;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -84,6 +86,8 @@ export interface Config {
     venues: VenuesSelect<false> | VenuesSelect<true>;
     programs: ProgramsSelect<false> | ProgramsSelect<true>;
     sessions: SessionsSelect<false> | SessionsSelect<true>;
+    albums: AlbumsSelect<false> | AlbumsSelect<true>;
+    'album-items': AlbumItemsSelect<false> | AlbumItemsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -264,6 +268,44 @@ export interface Session {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "albums".
+ */
+export interface Album {
+  id: number;
+  title: string;
+  slug: string;
+  year: number;
+  program: number | Program;
+  session?: (number | null) | Session;
+  description?: string | null;
+  cover?: (number | null) | Media;
+  sourceURL?: string | null;
+  photos?:
+    | {
+        file: number | Media;
+        caption?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "album-items".
+ */
+export interface AlbumItem {
+  id: number;
+  album: number | Album;
+  file: number | Media;
+  position: number;
+  caption?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -305,6 +347,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'sessions';
         value: number | Session;
+      } | null)
+    | ({
+        relationTo: 'albums';
+        value: number | Album;
+      } | null)
+    | ({
+        relationTo: 'album-items';
+        value: number | AlbumItem;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -481,6 +531,42 @@ export interface SessionsSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "albums_select".
+ */
+export interface AlbumsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  year?: T;
+  program?: T;
+  session?: T;
+  description?: T;
+  cover?: T;
+  sourceURL?: T;
+  photos?:
+    | T
+    | {
+        file?: T;
+        caption?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "album-items_select".
+ */
+export interface AlbumItemsSelect<T extends boolean = true> {
+  album?: T;
+  file?: T;
+  position?: T;
+  caption?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
