@@ -1,3 +1,4 @@
+import { importFields } from './import-fields'
 import type { CollectionConfig, PayloadRequest, Where } from 'payload'
 import { APIError } from 'payload'
 import { publicContent } from '../access/content'
@@ -25,6 +26,7 @@ export const Albums: CollectionConfig = {
   versions: { drafts: true },
   access: publicContent('program'),
   fields: [
+    ...importFields,
     { name: 'title', type: 'text', label: 'Название', required: true },
     {
       name: 'slug',

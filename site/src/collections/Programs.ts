@@ -1,3 +1,4 @@
+import { importFields } from './import-fields'
 import type { CollectionConfig } from 'payload'
 import { APIError } from 'payload'
 import { publicContent } from '../access/content'
@@ -31,6 +32,7 @@ export const Programs: CollectionConfig = {
     ],
   },
   fields: [
+    ...importFields,
     { name: 'title', type: 'text', label: 'Название', required: true },
     {
       name: 'slug',
