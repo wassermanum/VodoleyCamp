@@ -1,4 +1,5 @@
 import type { CollectionConfig, NumberField, TextField } from 'payload'
+import { APIError } from 'payload'
 import { publicContent } from '../access/content'
 import {
   enrollment,
@@ -46,6 +47,21 @@ export const Sessions: CollectionConfig = {
   },
   access: publicContent('program'),
   versions: { drafts: true },
+  hooks: {
+    beforeChange: [
+      async ({ data, originalDoc, req }) => {
+        if (originalDoc?.id && data.program != null && data.program !== originalDoc.program) {
+          const linked = await req.payload.count({
+            collection: 'albums',
+            where: { session: { equals: originalDoc.id } },
+            req,
+          })
+          if (linked.totalDocs) throw new APIError('Сначала отвяжите альбомы этого заезда.', 409)
+        }
+        return data
+      },
+    ],
+  },
   fields: [
     {
       name: 'program',

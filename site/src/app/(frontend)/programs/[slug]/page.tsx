@@ -1,5 +1,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
+import { AlbumList } from '../../photos/album-list'
+import { listAlbums } from '@/lib/content/photos'
 import { notFound } from 'next/navigation'
 import { getProgram, pageNumber, programSchedule } from '@/lib/content/catalog'
 import { SessionList } from '../../lists'
@@ -21,6 +23,7 @@ export default async function ProgramPage({
     programSchedule(program.id, now, false, page),
     programSchedule(program.id, now, true, archivePage),
   ])
+  const albums = await listAlbums({ program: { equals: program.id } })
   const cover = typeof program.cover === 'object' && program.cover
   return (
     <>
@@ -68,6 +71,15 @@ export default async function ProgramPage({
       )}{' '}
       {past.more && (
         <Link href={'?page=' + page + '&archive=' + (archivePage + 1)}>Ранее в архиве</Link>
+      )}
+      {albums.docs.length > 0 && (
+        <section>
+          <h2>Фото прошедших смен</h2>
+          <AlbumList albums={albums.docs} />
+          {albums.hasNextPage && (
+            <Link href={'/photos?program=' + program.slug}>Все альбомы программы</Link>
+          )}
+        </section>
       )}
     </>
   )
