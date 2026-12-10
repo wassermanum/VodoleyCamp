@@ -1,0 +1,31 @@
+# Dependencies and build output
+node_modules/
+.next/
+out/
+dist/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+.pnpm-store/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local runtime data, uploads and exports
+/logs/
+/temp/
+/backups/
+/site/media/
+/site/uploads/
+/site/backups/
+*.log
+*.dump
+
+# OS metadata
+.DS_Store
+Thumbs.db
