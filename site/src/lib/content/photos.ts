@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import { getPayload, type Where } from 'payload'
 import config from '@payload-config'
 import { publicRead } from './catalog'
@@ -36,3 +37,7 @@ export async function albumItems(id: number, page = 1) {
     select: { file: true, caption: true },
   })
 }
+
+export const getAlbum = cache(
+  async (slug: string) => (await listAlbums({ slug: { equals: slug } })).docs[0],
+)

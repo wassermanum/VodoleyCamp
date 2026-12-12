@@ -1,3 +1,5 @@
+import { Pagination } from '../pagination'
+export const metadata = { title: 'Фотодневник' }
 import Link from 'next/link'
 import { PageHead } from '../journal'
 import { pageNumber } from '@/lib/content/catalog'
@@ -19,17 +21,14 @@ export default async function Gallery({
   if (result.nextPage) parameters.set('page', String(result.nextPage))
   return (
     <>
-      <PageHead
-        title="Фотодневник"
-        intro="Альбомы смен по годам. Для примерки дизайна мы подобрали стоковые фотографии леса, прогулок и вечеров у огня."
-        art="twig"
-      />
+      <PageHead title="Фотодневник" intro="Альбомы смен по годам." art="twig" />
+      <Link href="/videos">Видео лагеря</Link>
       {result.docs.length ? (
         <AlbumList albums={result.docs} />
       ) : (
         <p>Опубликованных альбомов пока нет.</p>
       )}
-      {result.nextPage && <Link href={'/photos?' + parameters}>Следующие альбомы</Link>}
+      <Pagination result={result} query={parameters.toString()} />
     </>
   )
 }

@@ -130,9 +130,9 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   DROP TABLE "_albums_v_version_photos" CASCADE;
   DROP TABLE "_albums_v" CASCADE;
   DROP TABLE "album_items" CASCADE;
-  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_albums_fk";
+  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_albums_fk";
 
-  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_album_items_fk";
+  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_album_items_fk";
 
   DROP INDEX "payload_locked_documents_rels_albums_id_idx";
   DROP INDEX "payload_locked_documents_rels_album_items_id_idx";

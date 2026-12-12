@@ -3,7 +3,7 @@ import config from '@payload-config'
 import Link from 'next/link'
 import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
-import { ProgramDetails } from '../../../programs/details'
+import { ProgramOverview } from '../../../programs/overview'
 import { SessionDetails } from '../../../sessions/details'
 import { Guide } from '../../../parents/guide'
 export const dynamic = 'force-dynamic'
@@ -37,7 +37,7 @@ export default async function Preview({
         docs: [program],
       } = await payload.find({ collection: 'programs', ...read })
       if (!program) notFound()
-      return <ProgramDetails program={program} />
+      return <ProgramOverview program={program} />
     }
     if (collection === 'sessions') {
       const {

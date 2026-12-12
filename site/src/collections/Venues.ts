@@ -23,6 +23,7 @@ export const Venues: CollectionConfig = {
     ...importFields,
     { name: 'title', type: 'text', label: 'Название', required: true },
     { name: 'locality', type: 'text', label: 'Населённый пункт', required: true },
+    { name: 'cover', type: 'upload', relationTo: 'media', label: 'Фотография' },
     { name: 'description', type: 'textarea', label: 'Описание базы' },
   ],
 }

@@ -7,3 +7,9 @@ export default async function ParentPage({ params }: { params: Promise<{ slug: s
   if (!guide) notFound()
   return <Guide guide={guide} />
 }
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params
+  const data = await getGuide(slug)
+  return data && { title: data.title }
+}

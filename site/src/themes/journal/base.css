@@ -1,0 +1,187 @@
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 1.75rem;
+}
+body {
+  margin: 0;
+  color: var(--body);
+  font: 18px/1.5 var(--sans);
+  background-color: var(--paper);
+  background-image: url('/journal/grain.png');
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+a:hover {
+  color: var(--red);
+}
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #ad542b;
+  outline-offset: 4px;
+}
+.wrap {
+  width: min(1216px, calc(100% - clamp(40px, 10vw, 160px)));
+  margin-inline: auto;
+}
+h1,
+h2,
+h3,
+.brand {
+  font-family: var(--display);
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0;
+  line-height: 1.02;
+  letter-spacing: -0.043em;
+}
+h1 {
+  font-size: clamp(48px, 6.1vw, 90px);
+  text-wrap: balance;
+}
+h2 {
+  font-size: clamp(36px, 4vw, 58px);
+  letter-spacing: -0.04em;
+}
+h3 {
+  font-size: clamp(26px, 2.4vw, 38px);
+}
+p {
+  margin: 0.65em 0;
+  max-width: 65ch;
+}
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.skip {
+  position: absolute;
+  top: -100px;
+  left: 1rem;
+  background: white;
+  padding: 0.5rem;
+  z-index: 5;
+}
+.skip:focus {
+  top: 0;
+}
+.mast {
+  border-bottom: 1px solid var(--line);
+  background: #f8f4e9e8;
+}
+.mast-inner,
+.foot-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.mast-inner {
+  min-height: 84px;
+}
+.brand {
+  font-size: 36px;
+  line-height: 0.77;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  letter-spacing: -0.06em;
+}
+.brand small {
+  display: block;
+  font: 600 10px/1 var(--sans);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  margin-top: 8px;
+  color: var(--ink);
+}
+.brand-mark {
+  height: 42px;
+  width: 42px;
+  overflow: hidden;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  position: relative;
+  color: var(--ink);
+}
+.brand-mark i {
+  width: 13px;
+  height: 7px;
+  border-radius: 20px 20px 0 0;
+  background: var(--red);
+  position: absolute;
+  top: 8px;
+}
+.brand-mark b {
+  position: absolute;
+  font: bold 43px/0.8 Georgia;
+  top: 9px;
+}
+nav {
+  display: flex;
+  gap: clamp(16px, 3vw, 44px);
+  align-items: center;
+}
+nav a,
+.nav-cta {
+  font-weight: 600;
+  text-decoration: none;
+  font-size: 16px;
+}
+.nav-cta,
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  border-radius: 4px;
+  text-decoration: none;
+  font-weight: 600;
+}
+.nav-cta {
+  border: 1px solid var(--ink);
+  padding: 8px 17px;
+}
+.nav-cta:hover {
+  background: #e8e7d8;
+  color: var(--ink);
+}
+.action,
+.filter button {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 13px 22px;
+  border: 0;
+}
+.action:hover,
+.filter button:hover {
+  background: #345548;
+  color: #fff;
+}
+.action span,
+.arrow-link span,
+.nav-cta span {
+  font-family: Arial, sans-serif;
+  font-weight: 400;
+}
+.arrow-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  font-weight: 600;
+  color: var(--ink);
+  font-size: 16px;
+  border-bottom: 1px solid #959c8b;
+  white-space: nowrap;
+}

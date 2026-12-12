@@ -1,0 +1,248 @@
+.opening {
+  display: grid;
+  grid-template-columns: 0.91fr 1.09fr;
+  gap: 6.4%;
+  align-items: center;
+  padding: clamp(44px, 5vw, 80px) 0 clamp(48px, 5vw, 78px);
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 18px;
+  font: 700 12px/1.35 var(--sans);
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: var(--red);
+}
+.eyebrow span {
+  width: 27px;
+  height: 2px;
+  background: currentColor;
+}
+.opening h1 {
+  font-size: clamp(70px, 7vw, 107px);
+  line-height: 0.88;
+  letter-spacing: -0.059em;
+}
+.opening h1 em {
+  font-weight: 600;
+  color: var(--red);
+  letter-spacing: -0.061em;
+}
+.lead {
+  font-size: clamp(17px, 1.4vw, 21px);
+  line-height: 1.43;
+  max-width: 36ch;
+  margin: 23px 0 25px;
+}
+.postcard {
+  position: relative;
+  margin: 0 9px 0 0;
+  padding: 10px 10px 0;
+  background: #fff9e9;
+  transform: rotate(1.7deg);
+  border: 1px solid #d5c9b0;
+  box-shadow: 2px 6px 12px #69553626;
+}
+.postcard:before {
+  content: '';
+  position: absolute;
+  inset: 5px -5px -5px 6px;
+  border: 1px solid #c9c4aa;
+  background: #d9ddc9;
+  transform: rotate(-3.3deg);
+  z-index: -1;
+}
+.postcard-art {
+  background: #ecd3a0;
+}
+.postcard-art img {
+  width: 100%;
+  aspect-ratio: 1.66;
+  object-fit: cover;
+}
+.postcard figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 4px 11px;
+  font: italic 600 clamp(17px, 1.6vw, 23px)/1 var(--display);
+  color: #4b5548;
+  background: #fff9e9;
+}
+.seal {
+  width: 73px;
+  height: 73px;
+  position: absolute;
+  top: -16px;
+  right: -15px;
+  background: #eee3c5;
+  border: 3px double #975338;
+  border-radius: 50%;
+  transform: rotate(13deg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #8e4930;
+  outline: 2px solid #eee3c5;
+}
+.seal b {
+  font: 700 7px/1.4 var(--sans);
+  letter-spacing: 0.13em;
+}
+.seal span {
+  font: 30px/1.03 Georgia;
+}
+.journal-section,
+main > section:not(.opening, .parents-strip, .story, .journal-section) {
+  border-top: 1px solid var(--line);
+  padding: clamp(26px, 3vw, 48px) 0;
+}
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+.program-grid,
+.albums {
+  display: grid;
+  grid-template-columns: 1.27fr 1fr 1fr;
+  gap: clamp(14px, 2.4vw, 32px);
+}
+.program-card,
+.albums a {
+  text-decoration: none;
+  display: block;
+}
+.card-art,
+.albums .photo-mat {
+  overflow: hidden;
+  background: #d7d2bd;
+}
+.card-art img,
+.photo-mat img {
+  width: 100%;
+  aspect-ratio: 1.7;
+  object-fit: cover;
+  transition: transform 0.35s ease;
+}
+.program-card:hover .card-art img,
+.albums a:hover img {
+  transform: scale(1.035);
+}
+.card-art img {
+  height: clamp(140px, 14vw, 200px);
+}
+.card-caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 11px;
+}
+.card-caption > span {
+  font-size: 22px;
+}
+.program-card p {
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.38;
+  margin: 0.45rem 0 0;
+}
+.albums {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.albums .photo-mat {
+  padding: 6px;
+  border: 1px solid var(--line);
+  background: #fffaf0;
+}
+.albums h3 {
+  margin-top: 11px;
+}
+.albums small {
+  display: block;
+  color: var(--red);
+  letter-spacing: 0.05em;
+  margin-top: 5px;
+  font-weight: 600;
+}
+.parents-strip {
+  display: grid;
+  grid-template-columns: 100px 1.3fr 1fr;
+  align-items: center;
+  gap: 26px;
+  border-block: 1px solid var(--line);
+  padding: 30px 0;
+  margin-top: 15px;
+}
+.parents-strip img {
+  height: 90px;
+  object-fit: contain;
+  transform: rotate(-9deg);
+}
+.line-link {
+  display: block;
+  text-decoration: none;
+  font-size: 17px;
+  padding: 0.4em 0;
+  border-bottom: 1px solid var(--line);
+}
+footer {
+  margin-top: 64px;
+  background: #e8e6d9;
+  border-top: 1px solid var(--line);
+  padding: 32px 0;
+}
+.foot-inner {
+  flex-wrap: wrap;
+}
+.foot-inner small:not(.brand small) {
+  font-size: 13px;
+  color: var(--muted);
+}
+address {
+  width: 100%;
+  font-size: 15px;
+  font-style: normal;
+}
+address a {
+  margin-right: 20px;
+}
+.page-head {
+  padding: 38px 0 26px;
+}
+.page-head > div {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  justify-content: space-between;
+}
+.page-head .head-spot {
+  width: 120px;
+  height: 100px;
+  object-fit: contain;
+}
+.page-head p {
+  font-size: 20px;
+  max-width: 54ch;
+}
+.crumb {
+  padding: 24px 0 16px;
+}
+.crumb a,
+.back {
+  font-size: 15px;
+  text-decoration: none;
+  color: var(--muted);
+}
+.back {
+  display: inline-block;
+  margin-bottom: 1rem;
+}

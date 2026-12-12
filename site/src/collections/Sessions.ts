@@ -52,6 +52,33 @@ export const Sessions: CollectionConfig = {
   hooks: {
     beforeChange: [
       async ({ data, originalDoc, req }) => {
+        const current = { ...originalDoc, ...data }
+        if (
+          current._status === 'published' &&
+          current.enrollment === 'open' &&
+          !validBookingURL(current.bookingURL)
+        )
+          throw new APIError(
+            'Для открытого набора добавьте ссылку на запись или консультацию.',
+            400,
+          )
+        const id = (v: number | { id: number }) => (typeof v === 'object' && v ? v.id : v)
+        if (
+          current.venue &&
+          (!originalDoc?.venueTitle || id(current.venue) !== id(originalDoc?.venue))
+        ) {
+          const venue = await req.payload.findByID({
+            collection: 'venues',
+            id: id(current.venue),
+            depth: 0,
+            req,
+          })
+          data.venueTitle = venue.title
+          data.venueLocality = venue.locality
+        } else if (originalDoc?.venueTitle) {
+          data.venueTitle = originalDoc.venueTitle
+          data.venueLocality = originalDoc.venueLocality
+        }
         if (originalDoc?.id && data.program != null && data.program !== originalDoc.program) {
           const linked = await req.payload.count({
             collection: 'albums',
@@ -66,6 +93,47 @@ export const Sessions: CollectionConfig = {
   },
   fields: [
     ...importFields,
+    { name: 'edition', label: 'Название конкретной смены', type: 'text' },
+    { name: 'dayCamp', label: 'Дневная городская смена', type: 'checkbox', defaultValue: false },
+    {
+      name: 'venueTitle',
+      type: 'text',
+      label: 'Площадка на дату выбора',
+      admin: { readOnly: true },
+    },
+    {
+      name: 'venueLocality',
+      type: 'text',
+      label: 'Место на дату выбора',
+      admin: { readOnly: true },
+    },
+    { name: 'included', type: 'textarea', label: 'Входит в стоимость и питание' },
+    { name: 'schedule', type: 'textarea', label: 'Распорядок дня' },
+    { name: 'preparation', type: 'textarea', label: 'Что взять и как подготовиться' },
+    { name: 'discounts', type: 'textarea', label: 'Условия скидок' },
+    {
+      name: 'discountUntil',
+      type: 'text',
+      label: 'Скидки до (ГГГГ-ММ-ДД включительно)',
+      validate: (v?: string | null) => !v || isCalendarDay(v) || 'Нужна календарная дата',
+    },
+    {
+      name: 'guides',
+      label: 'Памятки и условия',
+      type: 'relationship',
+      relationTo: 'pages',
+      hasMany: true,
+    },
+    {
+      name: 'questions',
+      label: 'Частые вопросы',
+      type: 'array',
+      fields: [
+        { name: 'question', type: 'text', required: true, label: 'Вопрос' },
+        { name: 'answer', type: 'textarea', required: true, label: 'Ответ' },
+      ],
+    },
+
     {
       name: 'team',
       type: 'array',

@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import type { Album, Media } from '@/payload-types'
-import Image from 'next/image'
+
 export function Photo({
   file,
   size,
@@ -10,9 +10,15 @@ export function Photo({
 }) {
   if (!file || typeof file === 'number' || !file.url) return null
   const image = file.sizes?.[size]
+  const variants = [file.sizes?.thumbnail, file.sizes?.card, file.sizes?.large].flatMap((v) =>
+    v?.url && v.width ? [v.url + ' ' + v.width + 'w'] : [],
+  )
   return (
-    <Image
-      unoptimized
+    // Payload generated the approved derivatives; do not proxy them via another image cache.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      srcSet={variants.join(', ') || undefined}
+      sizes="(max-width: 640px) 96vw, (max-width: 1024px) 48vw, 560px"
       loading="lazy"
       src={image?.url || file.url}
       width={image?.width || file.width || 360}
@@ -32,7 +38,11 @@ export function AlbumList({
         <li key={album.id}>
           <Link href={'/photos/' + album.slug}>
             <div className="photo-mat">
-              <Photo file={album.cover} size="card" />
+              {album.cover && typeof album.cover === 'object' ? (
+                <Photo file={album.cover} size="card" />
+              ) : (
+                <span className="album-placeholder">Архив · {album.year}</span>
+              )}
             </div>
             <small>{album.year}</small>
             <h3>{album.title}</h3>

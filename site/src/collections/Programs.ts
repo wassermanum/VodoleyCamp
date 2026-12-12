@@ -1,3 +1,4 @@
+import { address, protectSlug } from './guards'
 import { importFields } from './import-fields'
 import type { CollectionConfig } from 'payload'
 import { APIError } from 'payload'
@@ -14,6 +15,7 @@ export const Programs: CollectionConfig = {
   versions: { drafts: true },
   access: publicContent(),
   hooks: {
+    beforeChange: [protectSlug],
     beforeDelete: [
       async ({ id, req }) => {
         const linked = await req.payload.count({
@@ -34,17 +36,7 @@ export const Programs: CollectionConfig = {
   fields: [
     ...importFields,
     { name: 'title', type: 'text', label: 'Название', required: true },
-    {
-      name: 'slug',
-      type: 'text',
-      label: 'Постоянный адрес',
-      unique: true,
-      required: true,
-      validate: (value: string | null | undefined) =>
-        Boolean(value && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)) ||
-        'Используйте строчные латинские буквы, цифры и дефисы.',
-      access: { update: ({ doc }) => !doc?.slug },
-    },
+    address,
     { name: 'summary', type: 'textarea', label: 'Краткое описание', required: true },
     { name: 'legend', type: 'textarea', label: 'Легенда' },
     {
@@ -58,17 +50,15 @@ export const Programs: CollectionConfig = {
       ],
     },
     { name: 'cover', type: 'upload', label: 'Обложка', relationTo: 'media' },
+    { name: 'eyebrow', type: 'text', label: 'Подзаголовок' },
+    { name: 'legendTitle', type: 'text', label: 'Заголовок истории' },
     {
       name: 'themeKey',
-      type: 'select',
-      label: 'Оформление',
-      defaultValue: 'default',
+      type: 'text',
       required: true,
-      options: [
-        { label: 'Полевой дневник', value: 'default' },
-        { label: 'Школа волшебства', value: 'wizard-school' },
-        { label: 'Киноклуб', value: 'cinema' },
-      ],
+      defaultValue: 'default',
+      label: 'Оформление',
+      admin: { components: { Field: '/themes/ThemeField#ThemeField' } },
     },
   ],
 }

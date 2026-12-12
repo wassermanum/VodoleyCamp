@@ -1,3 +1,4 @@
+import { News, Courses, Reviews, Videos } from './collections/Community'
 import { ru } from '@payloadcms/translations/languages/ru'
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
@@ -30,6 +31,10 @@ export default buildConfig({
     Pages,
     People,
     Documents,
+    News,
+    Courses,
+    Reviews,
+    Videos,
   ],
   globals: [Homepage, SiteSettings],
   editor: lexicalEditor(),

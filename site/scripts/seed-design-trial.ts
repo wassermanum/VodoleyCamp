@@ -305,7 +305,7 @@ try {
   })
   for (const g of guides)
     await put('pages', g.slug, {
-      slug: g.slug,
+      section:'parents',slug: g.slug,
       title: g.title,
       body: body(g.parts),
       _status: 'published',

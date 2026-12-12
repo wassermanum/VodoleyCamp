@@ -1,3 +1,4 @@
+import { address, protectSlug } from './guards'
 import { importFields } from './import-fields'
 import type { CollectionConfig, PayloadRequest, Where } from 'payload'
 import { APIError } from 'payload'
@@ -24,21 +25,27 @@ export const Albums: CollectionConfig = {
     defaultColumns: ['title', 'year', 'program', '_status'],
   },
   versions: { drafts: true },
-  access: publicContent('program'),
+  access: {
+    ...publicContent(),
+    read: ({ req }): true | Where =>
+      req.user
+        ? true
+        : {
+            and: [
+              { _status: { equals: 'published' } },
+              {
+                or: [
+                  { and: [{ general: { equals: true } }, { program: { exists: false } }] },
+                  { 'program._status': { equals: 'published' } },
+                ],
+              },
+            ],
+          },
+  },
   fields: [
     ...importFields,
     { name: 'title', type: 'text', label: 'Название', required: true },
-    {
-      name: 'slug',
-      type: 'text',
-      label: 'Постоянный адрес',
-      required: true,
-      unique: true,
-      validate: (v: string | null | undefined) =>
-        Boolean(v && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(v)) ||
-        'Используйте латинские буквы, цифры и дефисы.',
-      access: { update: ({ doc }) => !doc?.slug },
-    },
+    address,
     {
       name: 'year',
       type: 'number',
@@ -48,12 +55,12 @@ export const Albums: CollectionConfig = {
       validate: (v: number | null | undefined) =>
         Boolean(v && Number.isInteger(v) && v >= 1900 && v <= 9999) || 'Введите год съёмки.',
     },
+    { name: 'general', type: 'checkbox', label: 'Общий архив без программы', defaultValue: false },
     {
       name: 'program',
       type: 'relationship',
       label: 'Программа',
       relationTo: 'programs',
-      required: true,
       index: true,
     },
     {
@@ -88,9 +95,15 @@ export const Albums: CollectionConfig = {
   ],
   hooks: {
     beforeChange: [
+      protectSlug,
       async ({ data, originalDoc, req }) => {
         const session = relationID(data.session === undefined ? originalDoc?.session : data.session)
-        const program = relationID(data.program ?? originalDoc?.program)
+        const program = relationID(data.program === undefined ? originalDoc?.program : data.program)
+        const general = data.general ?? originalDoc?.general
+        if (general && (session || program))
+          throw new APIError('У общего архива не должно быть программы или заезда.', 400)
+        if ((data._status ?? originalDoc?._status) === 'published' && !general && !program)
+          throw new APIError('Укажите программу или отметьте общий архив.', 400)
         if (session && program) {
           const linked = await req.payload.findByID({
             collection: 'sessions',
@@ -155,7 +168,17 @@ export const AlbumItems: CollectionConfig = {
         : {
             and: [
               { 'album._status': { equals: 'published' } },
-              { 'album.program._status': { equals: 'published' } },
+              {
+                or: [
+                  {
+                    and: [
+                      { 'album.general': { equals: true } },
+                      { 'album.program': { exists: false } },
+                    ],
+                  },
+                  { 'album.program._status': { equals: 'published' } },
+                ],
+              },
               { 'file.approved': { equals: true } },
             ],
           },

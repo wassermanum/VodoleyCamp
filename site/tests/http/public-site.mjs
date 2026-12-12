@@ -4,7 +4,9 @@ import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import net from 'node:net'
-import { readFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { mkdtemp, rm, readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { setTimeout as delay } from 'node:timers/promises'
 import sharp from 'sharp'
@@ -18,12 +20,13 @@ const port = socket.address().port
 await new Promise((resolve) => socket.close(resolve))
 const origin = 'http://127.0.0.1:' + port
 const require = createRequire(import.meta.url)
+const storage = await mkdtemp(join(tmpdir(), 'vodoley-http-'))
 const child = spawn(
   process.execPath,
   [require.resolve('next/dist/bin/next'), 'start', '-H', '127.0.0.1', '-p', String(port)],
   {
     stdio: 'inherit',
-    env: { ...process.env, SITE_URL: origin },
+    env: { ...process.env, LOCAL_STORAGE_ROOT: storage, SITE_URL: origin },
     windowsHide: true,
   },
 )
@@ -93,6 +96,7 @@ try {
     maxAge: 14,
     price: 12345,
     enrollment: 'open',
+    bookingURL: 'https://example.invalid/book',
     _status: 'published',
   }
   const first = await create('sessions', data)
@@ -158,8 +162,64 @@ try {
     _status: 'published',
   })
   assert.match(await visibleText('/sessions/' + first.id), /Проверочный инструктор/)
+  await create('news', {
+    slug,
+    title: 'Летняя новость',
+    body: 'Анонс программы',
+    category: 'Лето',
+    publishedAt: new Date().toISOString(),
+    _status: 'published',
+  })
+  await create('courses', {
+    slug,
+    title: 'Мастерская',
+    body: 'Проверка',
+    period: 'Октябрь',
+    fee: '100 ₽',
+    groups: [{ ages: '14+', schedule: 'Пт', location: 'Центр' }],
+    _status: 'published',
+  })
+  await create('reviews', {
+    title: 'Скрытый отзыв',
+    body: 'Не публиковать',
+    approved: false,
+    _status: 'published',
+  })
+  await create('reviews', {
+    title: 'Открытый отзыв',
+    body: 'Публиковать',
+    approved: true,
+    _status: 'published',
+  })
+  assert.doesNotMatch(await visibleText('/reviews'), /Скрытый отзыв/)
+  assert.match(await visibleText('/reviews'), /Открытый отзыв/)
+  assert.match(await visibleText('/courses/' + slug), /Мастерская/)
+  assert.match(await visibleText('/news/' + slug), /Анонс программы/)
+  assert.match(await visibleText('/'), /Летняя новость/)
+  assert.match(await visibleText('/seasons/' + day(10).slice(0, 4) + '/autumn'), /15 678 ₽/)
+  for (const path of [
+    '/about',
+    '/venues',
+    '/info',
+    '/videos',
+    '/contact',
+    '/team',
+    '/news',
+    '/courses',
+    '/health',
+    '/robots.txt',
+    '/sitemap.xml',
+  ])
+    await visibleText(path)
+  assert.equal((await fetch(origin + '/not-an-index')).status, 404)
   const pdfForm = new FormData()
-  pdfForm.set('file', new Blob([await readFile(new URL('./blank.pdf', import.meta.url))], { type: 'application/pdf' }), slug + '.pdf')
+  pdfForm.set(
+    'file',
+    new Blob([await readFile(new URL('./blank.pdf', import.meta.url))], {
+      type: 'application/pdf',
+    }),
+    slug + '.pdf',
+  )
   pdfForm.set('_payload', JSON.stringify({ title: 'Контрольный PDF', approved: true }))
   const pdf = await create('documents', pdfForm)
   const guide = await create('pages', {
@@ -198,6 +258,14 @@ try {
     },
   })
   assert.match(await visibleText('/parents/' + slug), /Контрольный PDF/)
+  if (process.env.BROWSER_CHECK === '1') {
+    const browser = spawn('python', ['tests/http/browser.py', origin, slug, String(first.id)], {
+      stdio: 'inherit',
+      windowsHide: true,
+    })
+    const [exit] = await once(browser, 'exit')
+    assert.equal(exit, 0, 'Browser checks')
+  }
   await api('PATCH', 'documents/' + pdf.id, { approved: false })
   assert.doesNotMatch(await visibleText('/parents/' + slug), /Контрольный PDF/)
   assert.ok(
@@ -238,5 +306,6 @@ try {
   } finally {
     child.kill()
     await stopped
+    await rm(storage, { recursive: true, force: true })
   }
 }

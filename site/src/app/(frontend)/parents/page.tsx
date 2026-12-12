@@ -1,3 +1,5 @@
+import { Pagination } from '../pagination'
+export const metadata = { title: 'Родителям' }
 import Link from 'next/link'
 import { PageHead } from '../journal'
 import { pageNumber } from '@/lib/content/catalog'
@@ -30,7 +32,8 @@ export default async function Parents({
       ) : (
         <p>Памятки пока готовятся.</p>
       )}
-      {pages.nextPage && <Link href={'?page=' + pages.nextPage}>Следующие памятки</Link>}
+      <Pagination result={pages} />
+      <Link href="/info">Условия и документы</Link>
     </>
   )
 }

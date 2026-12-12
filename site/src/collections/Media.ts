@@ -1,3 +1,4 @@
+import { guardUpload } from './guards'
 import path from 'node:path'
 import type { CollectionConfig } from 'payload'
 import { admin, staff } from '../access/content'
@@ -12,9 +13,13 @@ export const Media: CollectionConfig = {
     read: ({ req }) => (req.user ? true : { approved: { equals: true } }),
   },
   hooks: {
+    beforeDelete: [guardUpload],
     beforeChange: [
       ({ data, operation, req }) => {
-        if (operation === 'update' && req.file && req.user?.role !== 'admin') data.approved = false
+        if (operation === 'update' && req.file) {
+          data.approved = false
+          data.approvalBasis = null
+        }
         return data
       },
     ],

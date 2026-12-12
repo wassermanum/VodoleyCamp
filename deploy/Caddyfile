@@ -1,0 +1,4 @@
+{$SITE_URL} {
+    encode gzip zstd
+    reverse_proxy web:3000
+}

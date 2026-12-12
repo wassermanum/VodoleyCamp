@@ -29,7 +29,12 @@ async function save<C extends Imported>(
     })
   ).docs[0]
   if (existing?.importDigest === importDigest) return existing.id
-  if (process.argv.includes('--check')) throw new Error('Проверка обнаружила изменение: ' + importKey)
+  if (process.argv.includes('--check'))
+    throw new Error('Проверка обнаружила изменение: ' + importKey)
+  if (existing && !process.argv.includes('--accept-source-update'))
+    throw new Error(
+      'Изменился источник. Сверьте изменения с редактором перед обновлением ' + importKey,
+    )
   const next = { ...data, importKey, importDigest }
   const doc = existing
     ? await payload.update({

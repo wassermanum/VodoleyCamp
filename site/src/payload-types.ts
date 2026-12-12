@@ -77,6 +77,10 @@ export interface Config {
     pages: Page;
     people: Person;
     documents: Document;
+    news: News;
+    courses: Course;
+    reviews: Review;
+    videos: Video;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -94,6 +98,10 @@ export interface Config {
     pages: PagesSelect<false> | PagesSelect<true>;
     people: PeopleSelect<false> | PeopleSelect<true>;
     documents: DocumentsSelect<false> | DocumentsSelect<true>;
+    news: NewsSelect<false> | NewsSelect<true>;
+    courses: CoursesSelect<false> | CoursesSelect<true>;
+    reviews: ReviewsSelect<false> | ReviewsSelect<true>;
+    videos: VideosSelect<false> | VideosSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -225,6 +233,7 @@ export interface Venue {
   importDigest?: string | null;
   title: string;
   locality: string;
+  cover?: (number | null) | Media;
   description?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -238,6 +247,9 @@ export interface Program {
   importKey?: string | null;
   importDigest?: string | null;
   title: string;
+  /**
+   * Можно исправить до первой публикации.
+   */
   slug: string;
   summary: string;
   legend?: string | null;
@@ -250,7 +262,9 @@ export interface Program {
       }[]
     | null;
   cover?: (number | null) | Media;
-  themeKey: 'default' | 'wizard-school' | 'cinema';
+  eyebrow?: string | null;
+  legendTitle?: string | null;
+  themeKey: string;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -263,6 +277,23 @@ export interface Session {
   id: number;
   importKey?: string | null;
   importDigest?: string | null;
+  edition?: string | null;
+  dayCamp?: boolean | null;
+  venueTitle?: string | null;
+  venueLocality?: string | null;
+  included?: string | null;
+  schedule?: string | null;
+  preparation?: string | null;
+  discounts?: string | null;
+  discountUntil?: string | null;
+  guides?: (number | Page)[] | null;
+  questions?:
+    | {
+        question: string;
+        answer: string;
+        id?: string | null;
+      }[]
+    | null;
   team?:
     | {
         person: number | Person;
@@ -295,65 +326,17 @@ export interface Session {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "people".
- */
-export interface Person {
-  id: number;
-  name: string;
-  bio?: string | null;
-  portrait?: (number | null) | Media;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "albums".
- */
-export interface Album {
-  id: number;
-  importKey?: string | null;
-  importDigest?: string | null;
-  title: string;
-  slug: string;
-  year: number;
-  program: number | Program;
-  session?: (number | null) | Session;
-  description?: string | null;
-  cover?: (number | null) | Media;
-  sourceURL?: string | null;
-  photos?:
-    | {
-        file: number | Media;
-        caption?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "album-items".
- */
-export interface AlbumItem {
-  id: number;
-  album: number | Album;
-  file: number | Media;
-  position: number;
-  caption?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pages".
  */
 export interface Page {
   id: number;
   title: string;
+  /**
+   * Можно исправить до первой публикации.
+   */
   slug: string;
+  section: 'parents' | 'about' | 'info';
+  sortOrder?: number | null;
   body: {
     root: {
       type: string;
@@ -393,6 +376,143 @@ export interface Document {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "people".
+ */
+export interface Person {
+  id: number;
+  name: string;
+  slug?: string | null;
+  listed?: boolean | null;
+  sortOrder?: number | null;
+  bio?: string | null;
+  portrait?: (number | null) | Media;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "albums".
+ */
+export interface Album {
+  id: number;
+  importKey?: string | null;
+  importDigest?: string | null;
+  title: string;
+  /**
+   * Можно исправить до первой публикации.
+   */
+  slug: string;
+  year: number;
+  general?: boolean | null;
+  program?: (number | null) | Program;
+  session?: (number | null) | Session;
+  description?: string | null;
+  cover?: (number | null) | Media;
+  sourceURL?: string | null;
+  photos?:
+    | {
+        file: number | Media;
+        caption?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "album-items".
+ */
+export interface AlbumItem {
+  id: number;
+  album: number | Album;
+  file: number | Media;
+  position: number;
+  caption?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "news".
+ */
+export interface News {
+  id: number;
+  title: string;
+  /**
+   * Можно исправить до первой публикации.
+   */
+  slug: string;
+  publishedAt: string;
+  category?: string | null;
+  body: string;
+  program?: (number | null) | Program;
+  url?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "courses".
+ */
+export interface Course {
+  id: number;
+  title: string;
+  /**
+   * Можно исправить до первой публикации.
+   */
+  slug: string;
+  sortOrder?: number | null;
+  body: string;
+  period: string;
+  groups: {
+    ages: string;
+    schedule: string;
+    location: string;
+    id?: string | null;
+  }[];
+  fee: string;
+  url?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reviews".
+ */
+export interface Review {
+  id: number;
+  title: string;
+  body: string;
+  signature?: string | null;
+  year?: number | null;
+  program?: (number | null) | Program;
+  sortOrder?: number | null;
+  approved?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "videos".
+ */
+export interface Video {
+  id: number;
+  title: string;
+  url: string;
+  sortOrder?: number | null;
+  program?: (number | null) | Program;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -457,6 +577,22 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'documents';
         value: number | Document;
+      } | null)
+    | ({
+        relationTo: 'news';
+        value: number | News;
+      } | null)
+    | ({
+        relationTo: 'courses';
+        value: number | Course;
+      } | null)
+    | ({
+        relationTo: 'reviews';
+        value: number | Review;
+      } | null)
+    | ({
+        relationTo: 'videos';
+        value: number | Video;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -589,6 +725,7 @@ export interface VenuesSelect<T extends boolean = true> {
   importDigest?: T;
   title?: T;
   locality?: T;
+  cover?: T;
   description?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -613,6 +750,8 @@ export interface ProgramsSelect<T extends boolean = true> {
         id?: T;
       };
   cover?: T;
+  eyebrow?: T;
+  legendTitle?: T;
   themeKey?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -625,6 +764,23 @@ export interface ProgramsSelect<T extends boolean = true> {
 export interface SessionsSelect<T extends boolean = true> {
   importKey?: T;
   importDigest?: T;
+  edition?: T;
+  dayCamp?: T;
+  venueTitle?: T;
+  venueLocality?: T;
+  included?: T;
+  schedule?: T;
+  preparation?: T;
+  discounts?: T;
+  discountUntil?: T;
+  guides?: T;
+  questions?:
+    | T
+    | {
+        question?: T;
+        answer?: T;
+        id?: T;
+      };
   team?:
     | T
     | {
@@ -659,6 +815,7 @@ export interface AlbumsSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
   year?: T;
+  general?: T;
   program?: T;
   session?: T;
   description?: T;
@@ -694,6 +851,8 @@ export interface AlbumItemsSelect<T extends boolean = true> {
 export interface PagesSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
+  section?: T;
+  sortOrder?: T;
   body?: T;
   documents?: T;
   updatedAt?: T;
@@ -706,6 +865,9 @@ export interface PagesSelect<T extends boolean = true> {
  */
 export interface PeopleSelect<T extends boolean = true> {
   name?: T;
+  slug?: T;
+  listed?: T;
+  sortOrder?: T;
   bio?: T;
   portrait?: T;
   updatedAt?: T;
@@ -730,6 +892,75 @@ export interface DocumentsSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "news_select".
+ */
+export interface NewsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  publishedAt?: T;
+  category?: T;
+  body?: T;
+  program?: T;
+  url?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "courses_select".
+ */
+export interface CoursesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  sortOrder?: T;
+  body?: T;
+  period?: T;
+  groups?:
+    | T
+    | {
+        ages?: T;
+        schedule?: T;
+        location?: T;
+        id?: T;
+      };
+  fee?: T;
+  url?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reviews_select".
+ */
+export interface ReviewsSelect<T extends boolean = true> {
+  title?: T;
+  body?: T;
+  signature?: T;
+  year?: T;
+  program?: T;
+  sortOrder?: T;
+  approved?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "videos_select".
+ */
+export interface VideosSelect<T extends boolean = true> {
+  title?: T;
+  url?: T;
+  sortOrder?: T;
+  program?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -778,6 +1009,7 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
 export interface Homepage {
   id: number;
   title?: string | null;
+  featured?: (number | Program)[] | null;
   intro?: string | null;
   updatedAt?: string | null;
   createdAt?: string | null;
@@ -789,6 +1021,23 @@ export interface Homepage {
 export interface SiteSetting {
   id: number;
   email?: string | null;
+  address?: string | null;
+  contacts?:
+    | {
+        label: string;
+        phone?: string | null;
+        email?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  navigation?:
+    | {
+        label: string;
+        path: string;
+        footerOnly?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
   phone?: string | null;
   links?:
     | {
@@ -806,6 +1055,7 @@ export interface SiteSetting {
  */
 export interface HomepageSelect<T extends boolean = true> {
   title?: T;
+  featured?: T;
   intro?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -817,6 +1067,23 @@ export interface HomepageSelect<T extends boolean = true> {
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
   email?: T;
+  address?: T;
+  contacts?:
+    | T
+    | {
+        label?: T;
+        phone?: T;
+        email?: T;
+        id?: T;
+      };
+  navigation?:
+    | T
+    | {
+        label?: T;
+        path?: T;
+        footerOnly?: T;
+        id?: T;
+      };
   phone?: T;
   links?:
     | T

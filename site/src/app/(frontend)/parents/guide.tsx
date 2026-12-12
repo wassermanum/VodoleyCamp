@@ -8,7 +8,12 @@ export function Guide({ guide }: { guide: Page }) {
   )
   return (
     <article>
-      <PageHead title={guide.title} art="envelope" back="/parents" backLabel="Родителям" />
+      <PageHead
+        title={guide.title}
+        art="envelope"
+        back={'/' + guide.section}
+        backLabel={guide.section === 'parents' ? 'Родителям' : 'К разделу'}
+      />
       {guide.body && (
         <RichText
           data={guide.body}
@@ -18,7 +23,7 @@ export function Guide({ guide }: { guide: Page }) {
               internalDocToHref: ({ linkNode }) => {
                 const doc = linkNode.fields.doc?.value
                 return doc && typeof doc === 'object' && 'slug' in doc
-                  ? '/parents/' + doc.slug
+                  ? '/' + ('section' in doc ? doc.section : 'parents') + '/' + doc.slug
                   : '/parents'
               },
             }),
@@ -31,7 +36,9 @@ export function Guide({ guide }: { guide: Page }) {
           <ul>
             {docs.map((doc) => (
               <li key={doc.id}>
-                <a href={doc.url!}>{doc.title} (PDF)</a>
+                <a href={doc.url!}>
+                  {doc.title} ({doc.filename?.toLowerCase().endsWith('.docx') ? 'DOCX' : 'PDF'})
+                </a>
               </li>
             ))}
           </ul>

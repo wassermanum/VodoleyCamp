@@ -1,0 +1,35 @@
+/* Alternate presentation. Same routes, content, media and booking rules. */
+body[data-theme='plain'] {
+  --ink: #15394a;
+  --paper: #ffffff;
+  --line: #c8dce2;
+  --body: #213944;
+  --red: #9f3c23;
+  --display: var(--sans);
+  background-image: none;
+}
+[data-theme='plain']
+  :is(.seal, .postcard-art, .head-spot, .feature-spot, .brand-mark, .parents-strip > img) {
+  display: none;
+}
+[data-theme='plain'] .postcard {
+  display: none;
+}
+[data-theme='plain'] .opening {
+  grid-template-columns: 1fr;
+  max-width: 54rem;
+}
+[data-theme='plain'] .opening h1 {
+  font-size: clamp(36px, 6vw, 72px);
+  line-height: 1.05;
+}
+[data-theme='plain'] .parents-strip {
+  grid-template-columns: 1fr;
+}
+[data-theme='plain'] .parents-strip > div {
+  grid-column: 1;
+}
+[data-theme='plain'] .brand {
+  font-size: 28px;
+  line-height: 1;
+}

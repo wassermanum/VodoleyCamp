@@ -59,18 +59,20 @@ export default async function AlbumPreview({
         {album.title} · {album.year}
       </h1>
       {album.description && <p>{album.description}</p>}
-      {rows.map((row, index) => {
-        const file = byID.get(typeof row.file === 'object' ? row.file?.id : row.file)
-        return (
-          <figure key={row.id || index}>
-            <Photo file={file} size="thumbnail" />
-            <figcaption>
-              {row.caption}
-              {file && !file.approved && ' (фото ожидает допуска)'}
-            </figcaption>
-          </figure>
-        )
-      })}
+      <div className="gallery-grid">
+        {rows.map((row, index) => {
+          const file = byID.get(typeof row.file === 'object' ? row.file?.id : row.file)
+          return (
+            <figure key={row.id || index}>
+              <Photo file={file} size="thumbnail" />
+              <figcaption>
+                {row.caption}
+                {file && !file.approved && ' (фото ожидает допуска)'}
+              </figcaption>
+            </figure>
+          )
+        })}
+      </div>
       {page > 1 && <Link href={'?page=' + (page - 1)}>Предыдущие фотографии</Link>}{' '}
       {page * 24 < photos.length && <Link href={'?page=' + (page + 1)}>Следующие фотографии</Link>}
     </>

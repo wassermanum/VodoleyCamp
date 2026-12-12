@@ -1,0 +1,112 @@
+.mast-inner,
+.foot-inner,
+.mast nav,
+.foot-inner nav,
+.subnav,
+.pagination {
+  flex-wrap: wrap;
+}
+.mast nav,
+.foot-inner nav {
+  gap: 8px clamp(14px, 1.65vw, 24px);
+}
+.mast-inner {
+  padding-block: 14px;
+}
+.foot-inner address {
+  overflow-wrap: anywhere;
+}
+.reading {
+  max-width: 46rem;
+  margin-block: 2rem;
+  padding-block: 1.25rem;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.reading p {
+  white-space: pre-line;
+}
+.reading img {
+  width: min(360px, 100%);
+  height: auto;
+  margin-bottom: 1rem;
+}
+.reading h2 {
+  margin-block: 0.6em;
+}
+.trial-note {
+  padding: 10px 1em;
+  text-align: center;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 15px;
+}
+.album-placeholder {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1.7;
+  background: var(--ink);
+  color: var(--paper);
+  font: 700 2.4rem var(--display);
+}
+.pagination,
+.subnav {
+  margin: 1rem 0 2rem;
+  gap: 12px 24px;
+}
+.subnav a,
+.pagination a {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+details {
+  border-block-start: 1px solid var(--line);
+  padding: 16px 0;
+}
+summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.travel-copy .action {
+  margin: 12px 1rem 0 0;
+}
+.session-facts dd {
+  overflow-wrap: anywhere;
+}
+main h1,
+main h2,
+main h3,
+main p,
+nav a {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1040px) {
+  .mast-inner {
+    gap: 12px;
+  }
+  .mast nav {
+    flex: 1 1 360px;
+  }
+  .mast .nav-cta {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .mast nav {
+    margin-top: 0;
+    gap: 4px 16px;
+    justify-content: flex-start;
+  }
+  .opening h1 {
+    font-size: clamp(42px, 11vw, 66px);
+  }
+  .mast-inner {
+    padding-block: 14px;
+  }
+  .section-head {
+    flex-wrap: wrap;
+  }
+  .foot-inner nav {
+    align-items: flex-start;
+  }
+}

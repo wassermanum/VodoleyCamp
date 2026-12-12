@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import { getPayload, type Where } from 'payload'
 import config from '@payload-config'
 import { enrollment, localDay, seasons, validBookingURL } from './calendar'
@@ -5,7 +6,26 @@ import type { Session } from '@/payload-types'
 
 export const publicRead = { draft: false, overrideAccess: false } as const
 const db = () => getPayload({ config })
-export function sessionDetails(session: Session, now: Date) {
+export type SessionCard = Pick<
+  Session,
+  | 'id'
+  | 'program'
+  | 'startDay'
+  | 'endDay'
+  | 'season'
+  | 'timeZone'
+  | 'price'
+  | 'minAge'
+  | 'maxAge'
+  | 'bookingURL'
+  | 'enrollment'
+  | 'edition'
+  | 'venueTitle'
+  | 'venueLocality'
+  | 'discounts'
+  | 'discountUntil'
+>
+export function sessionDetails(session: SessionCard, now: Date) {
   const today = localDay(now, session.timeZone)
   const past = session.endDay < today
   const started = session.startDay <= today
@@ -24,6 +44,10 @@ export function sessionDetails(session: Session, now: Date) {
   return {
     ...session,
     past,
+    discounts:
+      !past && (!session.discountUntil || session.discountUntil >= today)
+        ? session.discounts
+        : null,
     status,
     booking,
     priceText:
@@ -46,7 +70,7 @@ export async function listPrograms(page = 1, ids?: number[]) {
     select: { title: true, slug: true, summary: true, cover: true, themeKey: true },
   })
 }
-export async function getProgram(slug: string) {
+export const getProgram = cache(async (slug: string) => {
   const result = await (
     await db()
   ).find({
@@ -57,7 +81,7 @@ export async function getProgram(slug: string) {
     limit: 1,
   })
   return result.docs[0]
-}
+})
 export async function sessions(where: Where = {}, page = 1, order: 'asc' | 'desc' = 'asc') {
   return (await db()).find({
     collection: 'sessions',
@@ -69,55 +93,118 @@ export async function sessions(where: Where = {}, page = 1, order: 'asc' | 'desc
     page,
   })
 }
-export async function getSession(id: number) {
-  return (await sessions({ id: { equals: id } })).docs[0]
+export const getSession = cache(async (id: number) => {
+  return (
+    await (
+      await db()
+    ).find({
+      collection: 'sessions',
+      ...publicRead,
+      depth: 2,
+      where: { id: { equals: id } },
+      limit: 1,
+    })
+  ).docs[0]
+})
+type Filter = { season?: string; age?: number; year?: number; programIDs?: number[] }
+function priority(row: SessionCard, now: Date) {
+  const view = sessionDetails(row, now)
+  if (row.enrollment === 'cancelled') return 6
+  if (view.past) return 5
+  if (view.booking) return 0
+  if (row.startDay <= localDay(now, row.timeZone)) return 2
+  return row.enrollment === 'full' ? 3 : row.enrollment === 'closed' ? 4 : 1
 }
-export async function matchingPrograms(season?: string, age?: number) {
-  const filters: Where[] = []
-  if (season && season in seasons) filters.push({ season: { equals: season } })
+
+// Read only card fields, in batches independent of how many program cards are displayed.
+// An explicit year includes its archive. Without a year past/cancelled dates stay in history.
+export async function scheduleRows(
+  now: Date,
+  { season, age, year, programIDs }: Filter = {},
+  withProgram = false,
+) {
+  if (programIDs && !programIDs.length) return []
+  const and: Where[] = []
+  if (season && Object.hasOwn(seasons, season)) and.push({ season: { equals: season } })
   if (age !== undefined)
-    filters.push({ minAge: { less_than_equal: age } }, { maxAge: { greater_than_equal: age } })
-  if (!filters.length) return undefined
+    and.push({ minAge: { less_than_equal: age } }, { maxAge: { greater_than_equal: age } })
+  if (programIDs) and.push({ program: { in: programIDs } })
+  if (year)
+    and.push({
+      startDay: { greater_than_equal: year + '-01-01', less_than_equal: year + '-12-31' },
+    })
+  else
+    and.push(
+      {
+        endDay: {
+          greater_than_equal: new Date(now.getTime() - 86400000).toISOString().slice(0, 10),
+        },
+      },
+      { enrollment: { not_equals: 'cancelled' } },
+    )
+  const rows: SessionCard[] = []
   const payload = await db()
-  const ids = new Set<number>()
   let page = 1
   for (;;) {
     const result = await payload.find({
       collection: 'sessions',
       ...publicRead,
-      depth: 0,
-      where: { and: filters },
-      sort: 'id',
+      depth: withProgram ? 1 : 0,
       limit: 100,
       page,
-      select: { program: true },
+      sort: ['startDay', 'id'],
+      where: { and },
+      select: {
+        program: true,
+        startDay: true,
+        endDay: true,
+        timeZone: true,
+        price: true,
+        minAge: true,
+        maxAge: true,
+        bookingURL: true,
+        enrollment: true,
+        season: true,
+        edition: true,
+        venueTitle: true,
+        venueLocality: true,
+      },
+      populate: { programs: { title: true, slug: true } },
     })
-    for (const row of result.docs)
-      ids.add(typeof row.program === 'number' ? row.program : row.program.id)
-    if (!result.nextPage) return [...ids]
+    for (const row of result.docs) {
+      if (year || !sessionDetails(row, now).past) rows.push(row)
+    }
+    if (!result.nextPage) break
     page = result.nextPage
   }
+  return rows.sort((a, b) => priority(a, now) - priority(b, now))
+}
+const programID = (s: SessionCard) => (typeof s.program === 'object' ? s.program.id : s.program)
+export async function matchingPrograms(season?: string, age?: number, now = new Date()) {
+  if (!season && age === undefined) return undefined
+  return [...new Set((await scheduleRows(now, { season, age })).map(programID))]
+}
+export async function catalogPage(now: Date, page: number, filter: Filter) {
+  const filtered = !!filter.season || filter.age !== undefined || !!filter.year
+  const all = filtered ? await scheduleRows(now, filter) : undefined
+  const ids = all ? [...new Set(all.map(programID))] : undefined
+  const result = await listPrograms(page, ids)
+  const groups = new Map<number, SessionCard[]>()
+  const rows = all ?? (await scheduleRows(now, { programIDs: result.docs.map((p) => p.id) }))
+  for (const row of rows) {
+    const id = programID(row)
+    if (!groups.has(id)) groups.set(id, [])
+    groups.get(id)!.push(row)
+  }
+  return { result, groups }
 }
 export function pageNumber(value?: string) {
   const n = Number(value)
   return Number.isSafeInteger(n) && n >= 1 && n <= 100000 ? n : 1
 }
 export async function nextSessions(now: Date) {
-  // A local calendar can differ from UTC by a day. Narrow in SQL, then compare in the venue's zone.
-  const earliest = new Date(now.getTime() - 86400000).toISOString().slice(0, 10)
-  const rows: Session[] = []
-  let page = 1
-  while (rows.length < 6) {
-    const result = await sessions({ endDay: { greater_than_equal: earliest } }, page)
-    rows.push(
-      ...result.docs.filter((s) => !sessionDetails(s, now).past && s.enrollment !== 'cancelled'),
-    )
-    if (!result.nextPage) break
-    page = result.nextPage
-  }
-  return rows.slice(0, 6)
+  return (await scheduleRows(now, {}, true)).slice(0, 6)
 }
-
 export async function programSchedule(
   id: number,
   now: Date,

@@ -1,10 +1,11 @@
+import { theme } from '@/themes/programs'
 import Link from 'next/link'
-import { sessionDetails } from '@/lib/content/catalog'
-import type { Program, Session } from '@/payload-types'
+import { sessionDetails, type SessionCard } from '@/lib/content/catalog'
+import type { Program } from '@/payload-types'
 import { Art } from './journal'
 import { Photo } from './photos/album-list'
 export const dateText = (date: string) => date.split('-').reverse().join('.')
-export function SessionList({ rows, now }: { rows: Session[]; now: Date }) {
+export function SessionList({ rows, now }: { rows: SessionCard[]; now: Date }) {
   return (
     <ul className="schedule">
       {rows.map((s) => {
@@ -13,7 +14,7 @@ export function SessionList({ rows, now }: { rows: Session[]; now: Date }) {
           <li key={s.id}>
             <Link href={'/sessions/' + s.id}>
               <span>
-                {typeof s.program === 'object' && s.program.title}
+                {s.edition || (typeof s.program === 'object' ? s.program.title : s.venueTitle)}
                 <small>
                   {dateText(s.startDay)} — {dateText(s.endDay)}
                 </small>
@@ -34,16 +35,13 @@ export function ProgramImage({ program }: { program: CardProgram }) {
   return program.cover && typeof program.cover === 'object' ? (
     <Photo file={program.cover} size="card" />
   ) : (
-    <Art name={program.themeKey === 'wizard-school' ? 'owl-study' : 'lake'} alt="" />
+    <Art name={theme(program.themeKey).cover} alt="" />
   )
 }
 export function ProgramList({ rows }: { rows: CardProgram[] }) {
-  const sorted = [...rows].sort(
-    (a, b) => Number(b.themeKey === 'wizard-school') - Number(a.themeKey === 'wizard-school'),
-  )
   return (
     <div className="program-grid">
-      {sorted.map((p) => (
+      {rows.map((p) => (
         <Link className="program-card" key={p.id} href={'/programs/' + p.slug}>
           <div className="card-art">
             <ProgramImage program={p} />
