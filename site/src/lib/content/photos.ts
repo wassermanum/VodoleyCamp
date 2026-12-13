@@ -20,6 +20,7 @@ export async function listAlbums(where: Where = {}, page = 1) {
       description: true,
       cover: true,
       program: true,
+      session: true,
       sourceURL: true,
     },
   })

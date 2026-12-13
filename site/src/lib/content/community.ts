@@ -4,7 +4,12 @@ import { cache } from 'react'
 import { publicRead } from './catalog'
 import { getGuide } from './editorial'
 
-export async function communityList(section: string, page: number, category?: string) {
+export async function communityList(
+  section: string,
+  page: number,
+  category?: string,
+  venueID?: number,
+) {
   const payload = await getPayload({ config })
   const options = { ...publicRead, page, limit: 12, depth: 1 }
   switch (section) {
@@ -16,7 +21,12 @@ export async function communityList(section: string, page: number, category?: st
         sort: ['sortOrder', 'name', 'id'],
       })
     case 'venues':
-      return payload.find({ ...options, collection: 'venues', sort: ['title', 'id'] })
+      return payload.find({
+        ...options,
+        collection: 'venues',
+        where: venueID ? { id: { equals: venueID } } : undefined,
+        sort: ['title', 'id'],
+      })
     case 'news':
       return payload.find({
         ...options,

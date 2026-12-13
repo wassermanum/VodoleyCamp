@@ -4,13 +4,7 @@ import Link from 'next/link'
 import { Art } from '../journal'
 import { ProgramImage } from '../lists'
 import { Photo } from '../photos/album-list'
-export function ProgramDetails({
-  program,
-  showDates = false,
-}: {
-  program: Program
-  showDates?: boolean
-}) {
+export function ProgramDetails({ program, datesLabel }: { program: Program; datesLabel?: string }) {
   const style = theme(program.themeKey)
   return (
     <>
@@ -22,14 +16,14 @@ export function ProgramDetails({
           <p className="eyebrow">{program.eyebrow || 'Программа лагеря'}</p>
           <h1>{program.title}</h1>
           <p>{program.summary}</p>
-          {showDates && (
+          {datesLabel && (
             <a className="feature-link" href="#dates">
-              К датам заездов ↓
+              {datesLabel} <span aria-hidden="true">↓</span>
             </a>
           )}
         </div>
         <div className="feature-image">
-          <ProgramImage program={program} />
+          <ProgramImage program={program} priority />
           <Art name={style.icon} className="feature-spot" />
         </div>
       </header>

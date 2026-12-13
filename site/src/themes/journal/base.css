@@ -19,10 +19,7 @@ a {
 a:hover {
   color: var(--red);
 }
-a:focus-visible,
-button:focus-visible,
-input:focus-visible,
-select:focus-visible {
+:is(a, button, input, select, summary):focus-visible {
   outline: 3px solid #ad542b;
   outline-offset: 4px;
 }
@@ -86,6 +83,18 @@ img {
 .mast-inner {
   min-height: 84px;
 }
+.mast nav a,
+.foot-inner nav a,
+.subnav a,
+.pagination a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+}
+.mast nav a:hover,
+.foot-inner nav a:hover {
+  text-decoration: underline;
+}
 .brand {
   font-size: 36px;
   line-height: 0.77;
@@ -104,6 +113,7 @@ img {
   color: var(--ink);
 }
 .brand-mark {
+  flex: none;
   height: 42px;
   width: 42px;
   overflow: hidden;

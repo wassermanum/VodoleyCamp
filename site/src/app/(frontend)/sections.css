@@ -34,6 +34,72 @@
 .reading h2 {
   margin-block: 0.6em;
 }
+.contact-block {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  align-items: center;
+}
+.contact-block h2 {
+  width: 100%;
+  margin-bottom: 0;
+}
+.preview-notice {
+  margin-block: 1.5rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--red);
+}
+.empty,
+.session-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem 1.35rem;
+  flex-wrap: wrap;
+  margin: 1.25rem 0;
+}
+.empty p {
+  margin: 0;
+  flex-basis: 100%;
+}
+.empty a,
+.session-actions a:not(.action),
+.contact-block a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+}
+.news-list,
+.team-list {
+  margin: 1.5rem 0;
+  list-style: none;
+  padding: 0;
+}
+.team-list li + li,
+.news-list li + li {
+  border-top: 1px solid var(--line);
+}
+.team-list li,
+.news-list li {
+  padding: 1rem 0;
+}
+.team-list p {
+  white-space: pre-line;
+}
+.news-list li {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: 0.25rem 1rem;
+  align-items: baseline;
+}
+.news-list a {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.news-list time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
 .trial-note {
   padding: 10px 1em;
   text-align: center;
@@ -51,8 +117,8 @@
 }
 .pagination,
 .subnav {
-  margin: 1rem 0 2rem;
-  gap: 12px 24px;
+  margin: 1rem 0;
+  gap: 6px 24px;
 }
 .subnav a,
 .pagination a {
@@ -63,20 +129,25 @@ details {
   border-block-start: 1px solid var(--line);
   padding: 16px 0;
 }
+details:first-of-type {
+  margin-top: 1.5rem;
+}
 summary {
   font-weight: 600;
   cursor: pointer;
 }
-.travel-copy .action {
-  margin: 12px 1rem 0 0;
+.travel-copy .session-actions {
+  margin-bottom: 0;
 }
-.session-facts dd {
-  overflow-wrap: anywhere;
+.session-facts > div {
+  min-width: 0;
+  max-width: 100%;
 }
-main h1,
-main h2,
-main h3,
-main p,
+.session-facts dd,
+details p {
+  white-space: pre-line;
+}
+main,
 nav a {
   overflow-wrap: anywhere;
 }
@@ -108,5 +179,8 @@ nav a {
   }
   .foot-inner nav {
     align-items: flex-start;
+  }
+  .news-list li {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

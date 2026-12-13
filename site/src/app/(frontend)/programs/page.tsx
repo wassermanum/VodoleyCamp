@@ -3,34 +3,49 @@ import { catalogPage, pageNumber } from '@/lib/content/catalog'
 import { seasons } from '@/lib/content/calendar'
 import { PageHead } from '../journal'
 import { ProgramImage, SessionList } from '../lists'
-export const dynamic = 'force-dynamic'
 import { Pagination } from '../pagination'
-export const metadata = { title: 'Программы и даты смен' }
+import { ageValue, listURL, yearValue } from '../query'
+export const dynamic = 'force-dynamic'
 type Query = { year?: string; season?: string; age?: string; page?: string }
-export default async function Programs({ searchParams }: { searchParams: Promise<Query> }) {
-  const query = await searchParams
-  const season = Object.hasOwn(seasons, query.season ?? '') ? query.season : undefined
-  const age =
-    typeof query.age === 'string' && /^\d{1,2}$/.test(query.age) ? Number(query.age) : undefined
-  const year =
-    typeof query.year === 'string' && /^[1-9]\d{3}$/.test(query.year)
-      ? Number(query.year)
+type Props = { searchParams: Promise<Query> }
+function filters(query: Query) {
+  const season =
+    typeof query.season === 'string' && Object.hasOwn(seasons, query.season)
+      ? query.season
       : undefined
+  return {
+    season,
+    year: yearValue(query.year),
+    age: ageValue(query.age),
+    page: pageNumber(query.page),
+  }
+}
+export async function generateMetadata({ searchParams }: Props) {
+  return {
+    title: 'Программы и даты смен',
+    alternates: { canonical: listURL('/programs', filters(await searchParams)) },
+  }
+}
+export default async function Programs({ searchParams }: Props) {
+  const { season, age, year, page } = filters(await searchParams)
   const now = new Date()
-  const { result, groups } = await catalogPage(now, pageNumber(query.page), { season, age, year })
-  const next = new URLSearchParams()
-  if (year) next.set('year', String(year))
-  if (season) next.set('season', season)
-  if (age !== undefined) next.set('age', String(age))
-  if (result.nextPage) next.set('page', String(result.nextPage))
+  const { result, groups } = await catalogPage(now, page, { season, age, year })
+  const query = listURL('', { season, year, age })
+  const filtered = Boolean(query)
   return (
     <>
       <PageHead
         title="Программы смен"
-        intro="Выберите тему, а затем посмотрите даты, возраст участников и условия конкретного заезда."
+        intro="Подберите смену по возрасту и сезону. Чтобы посмотреть прошедшие заезды, укажите год."
         art="compass"
       />
-      <form className="filter" id="filter">
+      <form
+        key={query}
+        className="filter"
+        id="filter"
+        action="/programs#filter"
+        aria-label="Подбор смены"
+      >
         <label>
           Сезон{' '}
           <select name="season" defaultValue={season}>
@@ -57,14 +72,27 @@ export default async function Programs({ searchParams }: { searchParams: Promise
           />
         </label>
         <button>Показать программы</button>
+        {filtered && <Link href="/programs#filter">Сбросить фильтры</Link>}
       </form>
+      {season && year && result.docs.length > 0 && (
+        <p>
+          <Link href={listURL('/seasons/' + year + '/' + season, { age })}>
+            Все заезды сезона по датам
+          </Link>
+        </p>
+      )}
       {result.docs.length ? (
         <>
           {result.docs.map((p) => {
             const rows = groups.get(p.id) ?? []
             return (
-              <div className="catalog-entry" key={p.id}>
-                <Link className="card-art" href={'/programs/' + p.slug} aria-label={p.title}>
+              <article className="catalog-entry" key={p.id}>
+                <Link
+                  className="card-art"
+                  href={'/programs/' + p.slug}
+                  aria-label={p.title}
+                  tabIndex={-1}
+                >
                   <ProgramImage program={p} />
                 </Link>
                 <div>
@@ -79,14 +107,27 @@ export default async function Programs({ searchParams }: { searchParams: Promise
                   )}
                   <Link href={'/programs/' + p.slug + '#dates'}>Все даты и архив</Link>
                 </div>
-              </div>
+              </article>
             )
           })}
         </>
       ) : (
-        <p>Программ по этому запросу пока нет.</p>
+        <div className="empty">
+          <p>
+            {page > 1
+              ? 'На этой странице больше нет программ.'
+              : filtered
+                ? 'Программ по этому запросу пока нет.'
+                : 'Список программ пока готовится.'}
+          </p>
+          {page > 1 && (
+            <Link href={listURL('/programs', { season, age, year })}>К началу списка</Link>
+          )}
+          {filtered && page === 1 && <Link href="/programs#filter">Показать все программы</Link>}
+          <Link href="/contact">Уточнить даты в лагере</Link>
+        </div>
       )}
-      <Pagination result={result} query={next.toString()} />
+      <Pagination result={result} query={query} />
     </>
   )
 }

@@ -1,6 +1,8 @@
 import { RichText } from '@payloadcms/richtext-lexical/react'
 import { LinkJSXConverter } from '@payloadcms/richtext-lexical/react'
 import { PageHead } from '../journal'
+import Link from 'next/link'
+import { sections } from '@/lib/content/site'
 import type { Page } from '@/payload-types'
 export function Guide({ guide }: { guide: Page }) {
   const docs = (guide.documents || []).flatMap((doc) =>
@@ -12,7 +14,7 @@ export function Guide({ guide }: { guide: Page }) {
         title={guide.title}
         art="envelope"
         back={'/' + guide.section}
-        backLabel={guide.section === 'parents' ? 'Родителям' : 'К разделу'}
+        backLabel={guide.section === 'parents' ? 'Родителям' : sections[guide.section]}
       />
       {guide.body && (
         <RichText
@@ -44,6 +46,11 @@ export function Guide({ guide }: { guide: Page }) {
           </ul>
         </section>
       )}
+      <nav className="subnav" aria-label="Другие материалы">
+        {guide.section !== 'parents' && <Link href="/parents">Памятки родителям</Link>}
+        {guide.section !== 'info' && <Link href="/info">Условия и документы</Link>}
+        <Link href="/contact">Задать вопрос</Link>
+      </nav>
     </article>
   )
 }

@@ -8,6 +8,7 @@ import { AlbumList } from './photos/album-list'
 import { ProgramList, SessionList } from './lists'
 import { Art, ArrowLink, SectionHead } from './journal'
 export const dynamic = 'force-dynamic'
+export const metadata = { alternates: { canonical: '/' } }
 export default async function Home() {
   const now = new Date()
   const [rows, home, programs, albums, guides, news] = await Promise.all([
@@ -34,8 +35,8 @@ export default async function Home() {
             {home.intro ||
               'Игры, мастерские и долгие вечера у костра. Здесь каждая смена становится отдельной историей.'}
           </p>
-          <ArrowLink button href="/programs">
-            Смотреть смены
+          <ArrowLink button href={rows.length ? '#upcoming' : '/programs'}>
+            {rows.length ? 'Ближайшие заезды' : 'Смотреть смены'}
           </ArrowLink>
         </div>
         <figure className="postcard">
@@ -58,8 +59,12 @@ export default async function Home() {
         </figure>
       </section>
       {rows.length ? (
-        <section className="journal-section">
-          <h2>Ближайшие заезды</h2>
+        <section className="journal-section" id="upcoming">
+          <SectionHead
+            title="Ближайшие заезды"
+            href="/programs#filter"
+            action="Подобрать по возрасту"
+          />
           <SessionList rows={rows} now={now} />
           <nav className="subnav" aria-label="Сезоны">
             {[
@@ -77,42 +82,66 @@ export default async function Home() {
           </nav>
         </section>
       ) : (
-        <p>Новые даты пока не объявлены.</p>
+        <div className="empty">
+          <p>Новые даты пока не объявлены.</p>
+          <Link href="/contact">Уточнить сроки в лагере</Link>
+        </div>
       )}
-      <section className="journal-section">
-        <SectionHead title="Программы смен" href="/programs" action="Все программы" />
-        <ProgramList rows={ordered.length ? ordered : programs.docs.slice(0, 6)} />
-      </section>
+      {!!programs.docs.length && (
+        <section className="journal-section">
+          <SectionHead title="Программы смен" href="/programs" action="Все программы" />
+          <ProgramList rows={ordered.length ? ordered : programs.docs.slice(0, 6)} />
+        </section>
+      )}
       {news?.docs.length ? (
         <section className="journal-section">
           <SectionHead title="Новости" href="/news" action="Все новости" />
-          {news.docs.slice(0, 3).map(
-            (n) =>
-              'slug' in n &&
-              'title' in n && (
-                <p key={n.id}>
-                  <Link href={'/news/' + n.slug}>{n.title}</Link>
-                </p>
-              ),
-          )}
+          <ul className="news-list">
+            {news.docs.slice(0, 3).map(
+              (n) =>
+                'publishedAt' in n && (
+                  <li key={n.id}>
+                    <time dateTime={n.publishedAt}>
+                      {new Date(n.publishedAt).toLocaleDateString('ru-RU', {
+                        timeZone: 'Europe/Moscow',
+                      })}
+                    </time>
+                    <Link href={'/news/' + n.slug}>{n.title}</Link>
+                  </li>
+                ),
+            )}
+          </ul>
         </section>
       ) : null}
-      <section className="journal-section">
-        <SectionHead title="Фотодневник" href="/photos" action="Все альбомы" />
-        <AlbumList albums={albums.docs.slice(0, 3)} />
-      </section>
+      {!!albums.docs.length && (
+        <section className="journal-section">
+          <SectionHead title="Фотодневник" href="/photos" action="Все альбомы" />
+          <AlbumList albums={albums.docs.slice(0, 3)} />
+        </section>
+      )}
       <section className="parents-strip">
         <Art name="envelope" />
         <div>
           <h2>Перед поездкой</h2>
-          <p>Что положить в рюкзак и о чём поговорить дома.</p>
+          <p>Памятки для родителей, условия поездки и документы.</p>
         </div>
         <div>
           {guides.docs.slice(0, 2).map((p) => (
             <Link className="line-link" key={p.id} href={'/parents/' + p.slug}>
-              {p.title} ↗
+              {p.title} <span aria-hidden="true">↗</span>
             </Link>
           ))}
+          {guides.docs.length > 2 && (
+            <Link className="line-link" href="/parents">
+              Все памятки
+            </Link>
+          )}
+          <Link className="line-link" href="/info">
+            Условия и документы
+          </Link>
+          <Link className="line-link" href="/contact">
+            Задать вопрос
+          </Link>
         </div>
       </section>
     </>

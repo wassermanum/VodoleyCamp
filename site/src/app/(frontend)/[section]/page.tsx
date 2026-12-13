@@ -7,59 +7,82 @@ import { phoneHref, sections } from '@/lib/content/site'
 import { Photo } from '../photos/album-list'
 import { Pagination } from '../pagination'
 import { PageHead } from '../journal'
+import { listURL, recordID } from '../query'
 
-type Params = { params: Promise<{ section: string }> }
+type Query = { page?: string; category?: string; venue?: string }
+type Props = { params: Promise<{ section: string }>; searchParams: Promise<Query> }
 function name(section: string) {
   if (!Object.hasOwn(sections, section)) notFound()
   return sections[section as keyof typeof sections]
 }
-export async function generateMetadata({ params }: Params) {
-  return { title: name((await params).section) }
+function filters(section: string, query: Query) {
+  return {
+    page: section === 'contact' ? 1 : pageNumber(query.page),
+    category:
+      typeof query.category === 'string' && section === 'news'
+        ? query.category.trim().slice(0, 100)
+        : undefined,
+    venue: section === 'venues' ? recordID(query.venue) : undefined,
+  }
+}
+export async function generateMetadata({ params, searchParams }: Props) {
+  const { section } = await params
+  const { page, category } = filters(section, await searchParams)
+  return {
+    title: name(section),
+    alternates: { canonical: listURL('/' + section, { page, category }) },
+  }
 }
 async function Contacts() {
   const info = await globalContent('site-settings')
+  const contacts = [
+    { label: '', phone: info.phone, email: info.email },
+    ...(info.contacts ?? []),
+  ].filter((c) => c.phone || c.email)
   return (
     <div className="reading">
       {info.address && <p>{info.address}</p>}
-      {!info.phone && !info.email && !info.contacts?.length && !info.links?.length && (
+      {!info.address && !contacts.length && !info.links?.length && (
         <p>Контакты пока не опубликованы.</p>
       )}
-      {[{ label: '', phone: info.phone, email: info.email }, ...(info.contacts ?? [])].map(
-        (c, i) => (
-          <div key={i}>
-            {c.label && <h2>{c.label}</h2>}
-            {c.phone && <a href={phoneHref(c.phone)}>{c.phone}</a>}{' '}
-            {c.email && <a href={'mailto:' + c.email}>{c.email}</a>}
-          </div>
-        ),
-      )}
+      {contacts.map((c, i) => (
+        <div className="contact-block" key={i}>
+          {c.label && <h2>{c.label}</h2>}
+          {c.phone && <a href={phoneHref(c.phone)}>{c.phone}</a>}{' '}
+          {c.email && <a href={'mailto:' + c.email}>{c.email}</a>}
+        </div>
+      ))}
       {info.links?.map((l) => (
         <p key={l.id}>
           <a href={l.url}>{l.label}</a>
         </p>
       ))}
+      <nav className="subnav" aria-label="Полезные ссылки">
+        <Link href="/programs#filter">Подобрать смену</Link>
+        <Link href="/parents">Памятки родителям</Link>
+      </nav>
     </div>
   )
 }
-export default async function Index({
-  params,
-  searchParams,
-}: Params & { searchParams: Promise<{ page?: string; category?: string }> }) {
+export default async function Index({ params, searchParams }: Props) {
   const { section } = await params
   const title = name(section)
-  const query = await searchParams
-  const page = pageNumber(query.page)
-  const category =
-    typeof query.category === 'string' && section === 'news'
-      ? query.category.slice(0, 100)
-      : undefined
+  const { page, category, venue } = filters(section, await searchParams)
   const list =
-    section === 'about' || section === 'info'
-      ? await listGuides(page, section)
-      : await communityList(section, page, category)
+    section === 'contact'
+      ? null
+      : section === 'about' || section === 'info'
+        ? await listGuides(page, section)
+        : await communityList(section, page, category, venue)
+  const about = ['team', 'venues', 'news', 'reviews', 'videos'].includes(section)
   return (
     <>
-      <PageHead title={title} art="compass" />
+      <PageHead
+        title={title}
+        art="compass"
+        back={about ? '/about' : undefined}
+        backLabel="О лагере"
+      />
       {section === 'contact' && <Contacts />}
       {section === 'about' && (
         <nav className="subnav" aria-label="О лагере">
@@ -70,19 +93,47 @@ export default async function Index({
           ))}
         </nav>
       )}
-      {category && <Link href="/news">Все новости</Link>}
+      {section === 'info' && (
+        <nav className="subnav" aria-label="Подготовка к поездке">
+          <Link href="/parents">Памятки родителям</Link>
+          <Link href="/contact">Задать вопрос</Link>
+        </nav>
+      )}
+      {section === 'videos' && <Link href="/photos">Фотодневник</Link>}
+      {category && (
+        <p>
+          Новости рубрики «{category}» · <Link href="/news">Все новости</Link>
+        </p>
+      )}
+      {venue && <Link href="/venues">Все базы отдыха</Link>}
       {list && (
         <>
-          {!list.docs.length && <p>Материалы пока не опубликованы.</p>}
+          {!list.docs.length && (
+            <p>
+              {page > 1
+                ? 'На этой странице больше нет материалов.'
+                : category
+                  ? 'В этой рубрике пока нет новостей.'
+                  : venue
+                    ? 'Описание этой базы пока недоступно.'
+                    : 'Материалы пока не опубликованы.'}
+            </p>
+          )}
           {list.docs.map((d) => (
-            <article className="reading" key={d.id}>
+            <article
+              className="reading"
+              key={d.id}
+              id={section === 'venues' ? 'venue-' + d.id : undefined}
+            >
               {'portrait' in d && <Photo file={d.portrait} size="thumbnail" />}
               {'cover' in d && <Photo file={d.cover} size="card" />}
               {'publishedAt' in d && (
                 <small>
-                  {new Date(d.publishedAt).toLocaleDateString('ru-RU', {
-                    timeZone: 'Europe/Moscow',
-                  })}{' '}
+                  <time dateTime={d.publishedAt}>
+                    {new Date(d.publishedAt).toLocaleDateString('ru-RU', {
+                      timeZone: 'Europe/Moscow',
+                    })}
+                  </time>{' '}
                   {d.category && (
                     <Link href={'/news?category=' + encodeURIComponent(d.category)}>
                       {d.category}
@@ -113,12 +164,14 @@ export default async function Index({
                 </p>
               )}
               {'url' in d && section === 'videos' && d.url && <a href={d.url}>Смотреть видео</a>}
+              {'program' in d && d.program && typeof d.program === 'object' && (
+                <p>
+                  <Link href={'/programs/' + d.program.slug}>{d.program.title}</Link>
+                </p>
+              )}
             </article>
           ))}
-          <Pagination
-            result={list}
-            query={category ? 'category=' + encodeURIComponent(category) : ''}
-          />
+          <Pagination result={list} query={listURL('', { category, venue })} />
         </>
       )}
     </>

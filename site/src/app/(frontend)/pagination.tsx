@@ -4,7 +4,7 @@ export function Pagination({
   query = '',
   field = 'page',
 }: {
-  result: { prevPage?: number | null; nextPage?: number | null }
+  result: { prevPage?: number | null; nextPage?: number | null; page?: number; totalPages?: number }
   query?: string
   field?: string
 }) {
@@ -21,6 +21,11 @@ export function Pagination({
           ← Назад
         </Link>
       )}
+      {result.page && result.totalPages && result.page <= result.totalPages ? (
+        <span aria-current="page">
+          {result.page} из {result.totalPages}
+        </span>
+      ) : null}
       {result.nextPage && (
         <Link rel="next" href={url(result.nextPage)}>
           Далее →

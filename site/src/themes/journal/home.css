@@ -163,7 +163,8 @@ main > section:not(.opening, .parents-strip, .story, .journal-section) {
   border: 1px solid var(--line);
   background: #fffaf0;
 }
-.albums h3 {
+.albums :is(h2, h3) {
+  font-size: clamp(26px, 2.4vw, 38px);
   margin-top: 11px;
 }
 .albums small {
@@ -192,6 +193,7 @@ main > section:not(.opening, .parents-strip, .story, .journal-section) {
   text-decoration: none;
   font-size: 17px;
   padding: 0.4em 0;
+  overflow-wrap: anywhere;
   border-bottom: 1px solid var(--line);
 }
 footer {
@@ -225,6 +227,7 @@ address a {
   justify-content: space-between;
 }
 .page-head .head-spot {
+  flex: none;
   width: 120px;
   height: 100px;
   object-fit: contain;

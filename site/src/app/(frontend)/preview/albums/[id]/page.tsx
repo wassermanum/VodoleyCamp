@@ -4,7 +4,9 @@ import Link from 'next/link'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { pageNumber } from '@/lib/content/catalog'
-import { Photo } from '../../../photos/album-list'
+import { Gallery } from '../../../photos/gallery'
+import { PageHead } from '../../../journal'
+import { recordID } from '../../../query'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { robots: { index: false, follow: false } }
@@ -16,7 +18,7 @@ export default async function AlbumPreview({
   searchParams: Promise<{ page?: string }>
 }) {
   const { id } = await params
-  if (!/^[1-9]\d{0,9}$/.test(id) || Number(id) > 2147483647) notFound()
+  if (!recordID(id)) notFound()
   const payload = await getPayload({ config })
   const { user } = await payload.auth({ headers: await headers() })
   if (!user) notFound()
@@ -53,26 +55,25 @@ export default async function AlbumPreview({
   const byID = new Map(files.map((f) => [f.id, f]))
   return (
     <>
-      <p>Предпросмотр для редактора</p>
-      <Link href={'/admin/collections/albums/' + album.id}>Вернуться к редактированию</Link>
-      <h1>
-        {album.title} · {album.year}
-      </h1>
+      <aside className="preview-notice">
+        <strong>Предпросмотр для редактора</strong>
+        <p>Фотографии без допуска видны только редакции.</p>
+        <Link href={'/admin/collections/albums/' + album.id}>Вернуться к редактированию</Link>
+      </aside>
+      <PageHead
+        title={[album.title || 'Альбом', album.year].filter(Boolean).join(' · ')}
+        art="twig"
+        back="/photos"
+        backLabel="Фотодневник"
+      />
       {album.description && <p>{album.description}</p>}
-      <div className="gallery-grid">
-        {rows.map((row, index) => {
-          const file = byID.get(typeof row.file === 'object' ? row.file?.id : row.file)
-          return (
-            <figure key={row.id || index}>
-              <Photo file={file} size="thumbnail" />
-              <figcaption>
-                {row.caption}
-                {file && !file.approved && ' (фото ожидает допуска)'}
-              </figcaption>
-            </figure>
-          )
-        })}
-      </div>
+      <Gallery
+        preview
+        rows={rows.map((row) => ({
+          ...row,
+          file: byID.get(typeof row.file === 'object' ? row.file?.id : row.file),
+        }))}
+      />
       {page > 1 && <Link href={'?page=' + (page - 1)}>Предыдущие фотографии</Link>}{' '}
       {page * 24 < photos.length && <Link href={'?page=' + (page + 1)}>Следующие фотографии</Link>}
     </>

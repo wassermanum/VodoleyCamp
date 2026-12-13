@@ -4,22 +4,30 @@ import type { Album, Media } from '@/payload-types'
 export function Photo({
   file,
   size,
+  priority = false,
 }: {
   file?: Media | number | null
   size: 'thumbnail' | 'card' | 'large'
+  priority?: boolean
 }) {
   if (!file || typeof file === 'number' || !file.url) return null
   const image = file.sizes?.[size]
-  const variants = [file.sizes?.thumbnail, file.sizes?.card, file.sizes?.large].flatMap((v) =>
-    v?.url && v.width ? [v.url + ' ' + v.width + 'w'] : [],
-  )
+  // An original narrower than the next generated size may be our only sharp option.
+  const original = file.width && file.width <= 1600 ? file : undefined
+  const variants = new Map<number, string>()
+  for (const v of [file.sizes?.thumbnail, file.sizes?.card, file.sizes?.large, original]) {
+    if (v?.url && v.width && !variants.has(v.width)) variants.set(v.width, v.url)
+  }
   return (
     // Payload generated the approved derivatives; do not proxy them via another image cache.
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      srcSet={variants.join(', ') || undefined}
+      srcSet={
+        Array.from(variants, ([width, url]) => url + ' ' + width + 'w').join(', ') || undefined
+      }
       sizes="(max-width: 640px) 96vw, (max-width: 1024px) 48vw, 560px"
-      loading="lazy"
+      loading={priority ? 'eager' : 'lazy'}
+      fetchPriority={priority ? 'high' : undefined}
       src={image?.url || file.url}
       width={image?.width || file.width || 360}
       height={image?.height || file.height || 270}
@@ -29,8 +37,10 @@ export function Photo({
 }
 export function AlbumList({
   albums,
+  heading: Heading = 'h3',
 }: {
   albums: Pick<Album, 'id' | 'slug' | 'title' | 'year' | 'cover'>[]
+  heading?: 'h2' | 'h3'
 }) {
   return (
     <ul className="albums">
@@ -45,7 +55,7 @@ export function AlbumList({
               )}
             </div>
             <small>{album.year}</small>
-            <h3>{album.title}</h3>
+            <Heading>{album.title}</Heading>
           </Link>
         </li>
       ))}

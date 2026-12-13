@@ -37,19 +37,30 @@ export default async function Detail({ params }: Props) {
         ) : (
           <>
             {'publishedAt' in doc && (
-              <time dateTime={doc.publishedAt}>
-                {new Date(doc.publishedAt).toLocaleDateString('ru-RU', {
-                  timeZone: 'Europe/Moscow',
-                })}
-              </time>
+              <p>
+                <time dateTime={doc.publishedAt}>
+                  {new Date(doc.publishedAt).toLocaleDateString('ru-RU', {
+                    timeZone: 'Europe/Moscow',
+                  })}
+                </time>{' '}
+                {doc.category && (
+                  <Link href={'/news?category=' + encodeURIComponent(doc.category)}>
+                    {doc.category}
+                  </Link>
+                )}
+              </p>
             )}
             <p>{doc.body}</p>
             {'groups' in doc && (
               <>
                 <h2>{doc.period}</h2>
-                {doc.groups?.map((group) => (
-                  <p key={group.id}>{[group.ages, group.schedule, group.location].join(' · ')}</p>
-                ))}
+                <ul>
+                  {doc.groups?.map((group) => (
+                    <li key={group.id}>
+                      {[group.ages, group.schedule, group.location].join(' · ')}
+                    </li>
+                  ))}
+                </ul>
                 <p>{doc.fee}</p>
               </>
             )}

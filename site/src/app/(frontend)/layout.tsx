@@ -46,7 +46,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
             </Link>
           </div>
         </header>
-        <main id="content" className="wrap">
+        <main id="content" className="wrap" tabIndex={-1}>
           {children}
         </main>
         <footer>
