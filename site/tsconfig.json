@@ -42,6 +42,9 @@
     ".next-trial/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    "backups",
+    "media",
+    "uploads"
   ]
 }
