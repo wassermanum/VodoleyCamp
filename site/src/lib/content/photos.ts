@@ -2,6 +2,29 @@ import { cache } from 'react'
 import { getPayload, type Where } from 'payload'
 import config from '@payload-config'
 import { publicRead } from './catalog'
+import { live } from './site'
+
+// Use the publication index with the visitor's permissions. Filtering before
+// pagination keeps album counts and page boundaries in sync after a withdrawal.
+export const albumsWithPhotos = cache(async (): Promise<Where> => {
+  const payload = await getPayload({ config })
+  const ids: number[] = []
+  let page = 1
+  for (;;) {
+    const result = await payload.findDistinct({
+      collection: 'album-items',
+      field: 'album',
+      overrideAccess: false,
+      depth: 0,
+      page,
+      limit: 500,
+      sort: 'album',
+    })
+    for (const { album } of result.values) ids.push(typeof album === 'number' ? album : album.id)
+    if (!result.nextPage) return { id: { in: ids } }
+    page = result.nextPage
+  }
+})
 
 export async function listAlbums(where: Where = {}, page = 1) {
   const payload = await getPayload({ config })
@@ -9,7 +32,7 @@ export async function listAlbums(where: Where = {}, page = 1) {
     collection: 'albums',
     ...publicRead,
     page,
-    where,
+    where: live ? { and: [where, await albumsWithPhotos()] } : where,
     sort: ['-year', 'id'],
     limit: 24,
     depth: 1,

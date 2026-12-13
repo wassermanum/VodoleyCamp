@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
 import net from 'node:net'
 import { once } from 'node:events'
 import { spawn } from 'node:child_process'
@@ -47,6 +48,9 @@ const server = spawn(process.execPath, [next, 'start', '-H', '127.0.0.1', '-p', 
   env: {
     ...process.env,
     SITE_URL: origin,
+    SITE_MODE: 'public',
+    SITE_THEME: 'plain',
+    PAYLOAD_SECRET: randomUUID(),
     LOCAL_STORAGE_ROOT: folder,
     LEGACY_ROUTES_FILE: process.env.LEGACY_ROUTES_FILE || fallback,
   },
@@ -67,7 +71,20 @@ try {
   assert.equal(r.status, 307, autumn)
   const target = r.headers.get('location')
   assert.match(target, /^\/sessions\/\d+$/)
-  assert.equal((await manual(target)).status, 200)
+  const page = await manual(target)
+  assert.equal(page.status, 200)
+  const html = await page.text()
+  assert.match(html, /data-theme="plain"/)
+  assert.doesNotMatch(html, /name="robots" content="noindex/)
+  assert.ok(
+    (await (await manual('/robots.txt')).text()).includes('Sitemap: ' + origin + '/sitemap.xml'),
+  )
+  const sitemap = await (await manual('/sitemap.xml')).text()
+  assert.ok(sitemap.includes('<loc>' + origin + target + '</loc>'))
+  assert.doesNotMatch(sitemap, /\/(admin|preview|api)\//)
+  assert.ok(!sitemap.includes('/photos/hogwarts-2024'))
+  assert.equal((await manual('/photos/hogwarts-2024')).status, 404)
+  assert.ok(!(await (await manual('/photos')).text()).includes('/photos/hogwarts-2024'))
   const withSlash = await fetch(origin + autumn + '/')
   assert.equal(withSlash.url, origin + target)
   assert.equal((await manual(album)).status, 404)

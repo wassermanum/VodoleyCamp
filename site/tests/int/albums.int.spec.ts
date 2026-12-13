@@ -3,7 +3,7 @@ import { afterAll, expect, it } from 'vitest'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import sharp from 'sharp'
-import { albumItems, listAlbums } from '@/lib/content/photos'
+import { albumItems, albumsWithPhotos, listAlbums } from '@/lib/content/photos'
 import { publicRead } from '@/lib/content/catalog'
 
 afterAll(async () => {
@@ -68,6 +68,9 @@ it.each([35, 100, 151])(
         depth: 0,
       })
       const lastPage = Math.ceil(size / 24)
+      const visibleAlbums = async () =>
+        (await listAlbums({ and: [{ slug: { equals: slug } }, await albumsWithPhotos()] })).docs
+      expect(await visibleAlbums()).toHaveLength(1)
       expect((await albumItems(album.id)).totalDocs).toBe(size)
       expect((await albumItems(album.id, lastPage)).docs.map((i) => i.caption)).toEqual(
         photos.slice((lastPage - 1) * 24).map((i) => i.caption),
@@ -101,6 +104,14 @@ it.each([35, 100, 151])(
       const restored = await albumItems(album.id)
       expect(restored.docs[0].caption).toBe('Фото 0')
       expect(restored.totalDocs).toBe(size - 1)
+      await db.update({
+        collection: 'albums',
+        id: album.id,
+        data: { photos: [photos[size - 1]], _status: 'published' },
+      })
+      expect(await visibleAlbums()).toHaveLength(0)
+      await db.update({ collection: 'media', id: ids[size - 1], data: { approved: true } })
+      expect(await visibleAlbums()).toHaveLength(1)
       await expect(
         db.update({ collection: 'albums', id: album.id, data: { photos: [photos[0], photos[0]] } }),
       ).rejects.toThrow()

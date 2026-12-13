@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { live, siteURL, sections } from '@/lib/content/site'
 import { publicRead } from '@/lib/content/catalog'
+import { albumsWithPhotos } from '@/lib/content/photos'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 export const dynamic = 'force-dynamic'
@@ -23,11 +24,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     'news',
     'people',
   ] as const) {
+    const where = collection === 'albums' ? await albumsWithPhotos() : undefined
     let page = 1
     for (;;) {
       const rows = await payload.find({
         collection,
         ...publicRead,
+        where,
         depth: 0,
         page,
         limit: 100,
