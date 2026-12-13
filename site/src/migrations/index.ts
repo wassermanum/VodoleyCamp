@@ -8,6 +8,7 @@ import * as migration_20261213_061615_editorial_transfer from './20261213_061615
 import * as migration_20261213_072709_archive_content from './20261213_072709_archive_content';
 import * as migration_20261213_073227_review_images from './20261213_073227_review_images';
 import * as migration_20261213_163913_session_themes from './20261213_163913_session_themes';
+import * as migration_20261213_181830_session_builder from './20261213_181830_session_builder';
 
 export const migrations = [
   {
@@ -58,6 +59,11 @@ export const migrations = [
   {
     up: migration_20261213_163913_session_themes.up,
     down: migration_20261213_163913_session_themes.down,
-    name: '20261213_163913_session_themes'
+    name: '20261213_163913_session_themes',
+  },
+  {
+    up: migration_20261213_181830_session_builder.up,
+    down: migration_20261213_181830_session_builder.down,
+    name: '20261213_181830_session_builder'
   },
 ];

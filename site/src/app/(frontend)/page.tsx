@@ -2,28 +2,24 @@ import { communityList } from '@/lib/content/community'
 import { seasons } from '@/lib/content/calendar'
 import Link from 'next/link'
 import { globalContent, listGuides } from '@/lib/content/editorial'
-import { listPrograms, nextSessions } from '@/lib/content/catalog'
+import { nextSessions } from '@/lib/content/catalog'
 import { listAlbums } from '@/lib/content/photos'
 import { AlbumList, Photo } from './photos/album-list'
 import { Pictures } from './attachments'
-import { ProgramList, Upcoming } from './lists'
+import { SessionCards } from './lists'
 import { Postcard } from './postcard'
 import { Art, ArrowLink, SectionHead } from './journal'
 export const dynamic = 'force-dynamic'
 export const metadata = { alternates: { canonical: '/' } }
 export default async function Home() {
   const now = new Date()
-  const [rows, home, programs, albums, guides, news] = await Promise.all([
+  const [rows, home, albums, guides, news] = await Promise.all([
     nextSessions(now),
     globalContent('homepage'),
-    listPrograms(),
     listAlbums(),
     listGuides(1),
     communityList('news', 1),
   ])
-  const ids = home.featured?.filter(Boolean).map((p) => (typeof p === 'number' ? p : p.id)) ?? []
-  const featured = ids.length ? (await listPrograms(1, ids)).docs : []
-  const ordered = ids.flatMap((id) => featured.filter((p) => p.id === id))
   const title = home.title || 'Каникулы с историей'
   const words = title.trim().split(/\s+/)
   const accent = words.length === 2 ? words.pop() : null
@@ -64,8 +60,8 @@ export default async function Home() {
             {home.intro?.replace(/от (\d+) до (\d+) лет/g, 'от\u00a0$1 до\u00a0$2\u00a0лет') ||
               'Игры, мастерские и долгие вечера у костра. Здесь каждая смена становится отдельной историей.'}
           </p>
-          <ArrowLink button href={rows.length ? '#upcoming' : '/programs'}>
-            {rows.length ? 'Ближайшие заезды' : 'Смотреть смены'}
+          <ArrowLink button href={rows.length ? '#upcoming' : '/sessions'}>
+            {rows.length ? 'Ближайшие заезды' : 'Все заезды'}
           </ArrowLink>
         </div>
         <Postcard
@@ -87,12 +83,8 @@ export default async function Home() {
       </section>
       {rows.length ? (
         <section className="journal-section" id="upcoming">
-          <SectionHead
-            title="Ближайшие заезды"
-            href="/programs#filter"
-            action="Подобрать по возрасту"
-          />
-          <Upcoming rows={rows} programs={programs.docs} now={now} />
+          <SectionHead title="Ближайшие заезды" href="/sessions" action="Все заезды" />
+          <SessionCards rows={rows} now={now} />
           <nav className="subnav" aria-label="Сезоны">
             {[
               ...new Map(
@@ -113,12 +105,6 @@ export default async function Home() {
           <p>Новые даты пока не объявлены.</p>
           <Link href="/contact">Уточнить сроки в лагере</Link>
         </div>
-      )}
-      {!!programs.docs.length && (
-        <section className="journal-section">
-          <SectionHead title="Программы смен" href="/programs" action="Все программы" />
-          <ProgramList rows={ordered.length ? ordered : programs.docs.slice(0, 6)} />
-        </section>
       )}
       {!!home.highlights?.length && (
         <section className="journal-section">

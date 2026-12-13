@@ -1,3 +1,4 @@
+import { tripRows } from './trip-rows'
 import { importFields } from './import-fields'
 import type { CollectionConfig, NumberField, TextField } from 'payload'
 import { APIError } from 'payload'
@@ -43,6 +44,8 @@ export const Sessions: CollectionConfig = {
   slug: 'sessions',
   labels: { singular: 'Заезд', plural: 'Заезды' },
   admin: {
+    group: 'Смены',
+    description: 'Выберите программу и место, укажите даты, состав команды и условия заезда.',
     preview: (doc) => (doc.id ? '/preview/sessions/' + doc.id : null),
     useAsTitle: 'startDay',
     defaultColumns: ['program', 'startDay', 'endDay', 'enrollment', 'sessionTheme', '_status'],
@@ -79,7 +82,11 @@ export const Sessions: CollectionConfig = {
           data.venueTitle = originalDoc.venueTitle
           data.venueLocality = originalDoc.venueLocality
         }
-        if (originalDoc?.id && data.program != null && data.program !== originalDoc.program) {
+        if (
+          originalDoc?.id &&
+          data.program != null &&
+          id(data.program) !== id(originalDoc.program)
+        ) {
           const linked = await req.payload.count({
             collection: 'albums',
             where: { session: { equals: originalDoc.id } },
@@ -92,144 +99,273 @@ export const Sessions: CollectionConfig = {
     ],
   },
   fields: [
-    ...importFields,
     {
-      name: 'sessionTheme',
-      type: 'select',
-      label: 'Тема страницы заезда',
-      defaultValue: 'neutral',
-      options: options({
-        neutral: 'Нейтральная (общая)',
-        autumn: seasons.autumn,
-        winter: seasons.winter,
-        spring: seasons.spring,
-        summer: seasons.summer,
-      }),
-      admin: {
-        description:
-          'Меняет цвета и иллюстрации только на странице этого заезда. Сезон в календаре и фильтрах останется прежним.',
-        isClearable: false,
-      },
-    },
-    {
-      name: 'sourceNotes',
-      type: 'textarea',
-      label: 'Архивный текст для сверки условий',
-      access: { read: ({ req }) => Boolean(req.user) },
-      admin: { description: 'Виден только сотрудникам. Сверьте даты и цены перед публикацией.' },
-    },
-    { name: 'edition', label: 'Название конкретной смены', type: 'text' },
-    { name: 'dayCamp', label: 'Дневная городская смена', type: 'checkbox', defaultValue: false },
-    {
-      name: 'venueTitle',
-      type: 'text',
-      label: 'Площадка на дату выбора',
-      admin: { readOnly: true },
-    },
-    {
-      name: 'venueLocality',
-      type: 'text',
-      label: 'Место на дату выбора',
-      admin: { readOnly: true },
-    },
-    { name: 'included', type: 'textarea', label: 'Входит в стоимость и питание' },
-    { name: 'schedule', type: 'textarea', label: 'Распорядок дня' },
-    { name: 'preparation', type: 'textarea', label: 'Что взять и как подготовиться' },
-    { name: 'discounts', type: 'textarea', label: 'Условия скидок' },
-    {
-      name: 'discountUntil',
-      type: 'text',
-      label: 'Скидки до (ГГГГ-ММ-ДД включительно)',
-      validate: (v?: string | null) => !v || isCalendarDay(v) || 'Нужна календарная дата',
-    },
-    {
-      name: 'guides',
-      label: 'Памятки и условия',
-      type: 'relationship',
-      relationTo: 'pages',
-      hasMany: true,
-    },
-    {
-      name: 'questions',
-      label: 'Частые вопросы',
-      type: 'array',
-      fields: [
-        { name: 'question', type: 'text', required: true, label: 'Вопрос' },
-        { name: 'answer', type: 'textarea', required: true, label: 'Ответ' },
-      ],
-    },
-
-    {
-      name: 'team',
-      type: 'array',
-      label: 'Команда заезда',
+      type: 'row',
       fields: [
         {
-          name: 'person',
+          name: 'program',
+          label: 'Программа',
           type: 'relationship',
-          relationTo: 'people',
+          relationTo: 'programs',
           required: true,
-          label: 'Сотрудник',
+          index: true,
         },
-        { name: 'role', type: 'text', required: true, label: 'Роль на заезде' },
+        {
+          name: 'venue',
+          label: 'Место проведения',
+          type: 'relationship',
+          relationTo: 'venues',
+          required: true,
+          index: true,
+        },
       ],
     },
     {
-      name: 'program',
-      label: 'Программа',
-      type: 'relationship',
-      relationTo: 'programs',
-      required: true,
-      index: true,
-    },
-    {
-      name: 'venue',
-      label: 'База',
-      type: 'relationship',
-      relationTo: 'venues',
-      required: true,
-      index: true,
-    },
-    day('startDay', 'Начало'),
-    day('endDay', 'Окончание'),
-    {
-      name: 'timeZone',
-      label: 'Часовой пояс',
+      name: 'edition',
+      label: 'Отдельное название заезда',
       type: 'text',
-      defaultValue: 'Europe/Moscow',
-      required: true,
-      validate: (value: string | undefined | null) => {
-        try {
-          if (value) {
-            new Intl.DateTimeFormat('ru', { timeZone: value })
-            return true
-          }
-        } catch {
-          return 'Неизвестный часовой пояс.'
-        }
-        return 'Введите часовой пояс IANA, например Europe/Moscow.'
-      },
-    },
-    { name: 'season', label: 'Сезон', type: 'select', options: options(seasons), required: true },
-    integer('minAge', 'Возраст от'),
-    integer('maxAge', 'Возраст до'),
-    integer('price', 'Стоимость в рублях', false),
-    {
-      name: 'enrollment',
-      label: 'Набор',
-      type: 'select',
-      options: options(enrollment),
-      defaultValue: 'announced',
-      required: true,
+      admin: { description: 'Если оставить пустым, на странице будет название программы.' },
     },
     {
-      name: 'bookingURL',
-      label: 'Ссылка для записи',
-      type: 'text',
-      validate: (v: string | null | undefined) =>
-        !v || validBookingURL(v) || 'Введите HTTPS-ссылку.',
+      type: 'tabs',
+      tabs: [
+        {
+          label: 'Даты и набор',
+          fields: [
+            {
+              type: 'row',
+              fields: [day('startDay', 'Начало'), day('endDay', 'Окончание')],
+            },
+            {
+              type: 'row',
+              fields: [
+                integer('minAge', 'Возраст от, лет'),
+                integer('maxAge', 'Возраст до, лет'),
+                {
+                  name: 'season',
+                  label: 'Сезон',
+                  type: 'select',
+                  options: options(seasons),
+                  required: true,
+                },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'enrollment',
+                  label: 'Набор',
+                  type: 'select',
+                  options: options(enrollment),
+                  defaultValue: 'announced',
+                  required: true,
+                },
+                {
+                  name: 'bookingURL',
+                  label: 'Ссылка для записи',
+                  type: 'text',
+                  admin: { description: 'Обязательна при открытом наборе.' },
+                  validate: (v: string | null | undefined) =>
+                    !v || validBookingURL(v) || 'Введите HTTPS-ссылку.',
+                },
+              ],
+            },
+            {
+              name: 'dayCamp',
+              label: 'Дневная городская смена',
+              type: 'checkbox',
+              defaultValue: false,
+            },
+            {
+              name: 'sessionTheme',
+              type: 'select',
+              label: 'Тема страницы заезда',
+              defaultValue: 'neutral',
+              options: options({
+                neutral: 'Нейтральная (общая)',
+                autumn: seasons.autumn,
+                winter: seasons.winter,
+                spring: seasons.spring,
+                summer: seasons.summer,
+              }),
+              admin: {
+                description:
+                  'Меняет цвета и иллюстрации только на странице этого заезда. Сезон в календаре и фильтрах останется прежним.',
+                isClearable: false,
+              },
+            },
+          ],
+        },
+        {
+          label: 'Вожатые',
+          fields: [
+            {
+              name: 'team',
+              type: 'array',
+              label: 'Вожатые и команда заезда',
+              labels: { singular: 'Участник команды', plural: 'Участники команды' },
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'person',
+                      type: 'relationship',
+                      relationTo: 'people',
+                      required: true,
+                      label: 'Из команды лагеря',
+                    },
+                    { name: 'role', type: 'text', required: true, label: 'Роль в заезде' },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          label: 'Стоимость и скидки',
+          fields: [
+            integer('price', 'Стоимость в рублях', false),
+            {
+              name: 'includedItems',
+              type: 'array',
+              label: 'Что входит в стоимость',
+              admin: tripRows,
+              labels: { singular: 'Услуга', plural: 'Услуги' },
+              fields: [{ name: 'text', type: 'text', label: 'Услуга', required: true }],
+            },
+            {
+              name: 'loyaltyEnabled',
+              type: 'checkbox',
+              defaultValue: false,
+              label: 'Показывать программу лояльности',
+            },
+            {
+              name: 'loyaltyOffers',
+              type: 'array',
+              label: 'Предложения программы лояльности',
+              labels: { singular: 'Предложение', plural: 'Предложения' },
+              admin: { ...tripRows, condition: (data) => Boolean(data.loyaltyEnabled) },
+              fields: [
+                { name: 'text', type: 'textarea', label: 'Предложение и условия', required: true },
+              ],
+            },
+            {
+              name: 'discounts',
+              type: 'textarea',
+              label: 'Дополнительные условия скидок',
+              admin: { condition: (data) => Boolean(data.loyaltyEnabled) },
+            },
+            {
+              name: 'discountUntil',
+              type: 'text',
+              label: 'Скидки действуют до, включительно',
+              admin: {
+                condition: (data) => Boolean(data.loyaltyEnabled),
+                description: 'Дата в формате ГГГГ-ММ-ДД. Оставьте пустым, если срока нет.',
+              },
+              validate: (v?: string | null) => !v || isCalendarDay(v) || 'Нужна календарная дата',
+            },
+          ],
+        },
+        {
+          label: 'Родителям',
+          fields: [
+            { name: 'transfer', type: 'textarea', label: 'Трансфер' },
+            {
+              name: 'accommodation',
+              type: 'textarea',
+              label: 'Особенности размещения на этом заезде',
+            },
+            {
+              name: 'schedule',
+              type: 'textarea',
+              label: 'Распорядок дня',
+              admin: { description: 'Каждое событие с новой строки. Например, «9:30 Завтрак».' },
+            },
+            { name: 'preparation', type: 'textarea', label: 'Что взять и как подготовиться' },
+            {
+              name: 'guides',
+              label: 'Памятки и условия',
+              type: 'relationship',
+              relationTo: 'pages',
+              hasMany: true,
+            },
+            {
+              name: 'questions',
+              label: 'Частые вопросы',
+              admin: tripRows,
+              type: 'array',
+              labels: { singular: 'Вопрос', plural: 'Вопросы' },
+              fields: [
+                { name: 'question', type: 'text', required: true, label: 'Вопрос' },
+                { name: 'answer', type: 'textarea', required: true, label: 'Ответ' },
+              ],
+            },
+          ],
+        },
+      ],
     },
-    { name: 'transfer', type: 'textarea', label: 'Условия трансфера' },
-    { name: 'accommodation', type: 'textarea', label: 'Условия размещения на этом заезде' },
+    {
+      type: 'collapsible',
+      label: 'Архив и служебные данные',
+      admin: { initCollapsed: true },
+      fields: [
+        {
+          name: 'included',
+          type: 'textarea',
+          label: 'Прежний текст об услугах и питании',
+          admin: {
+            description: 'Перенесите актуальные услуги по одной во вкладку «Стоимость и скидки».',
+          },
+        },
+        {
+          name: 'sourceNotes',
+          type: 'textarea',
+          label: 'Архивный текст для сверки условий',
+          access: { read: ({ req }) => Boolean(req.user) },
+          admin: {
+            description: 'Виден только сотрудникам. Сверьте даты и цены перед публикацией.',
+          },
+        },
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'venueTitle',
+              type: 'text',
+              label: 'Место проведения на дату выбора',
+              admin: { readOnly: true },
+            },
+            {
+              name: 'venueLocality',
+              type: 'text',
+              label: 'Населённый пункт на дату выбора',
+              admin: { readOnly: true },
+            },
+          ],
+        },
+        {
+          name: 'timeZone',
+          label: 'Часовой пояс',
+          type: 'text',
+          defaultValue: 'Europe/Moscow',
+          required: true,
+          validate: (value: string | undefined | null) => {
+            try {
+              if (value) {
+                new Intl.DateTimeFormat('ru', { timeZone: value })
+                return true
+              }
+            } catch {
+              return 'Неизвестный часовой пояс.'
+            }
+            return 'Введите часовой пояс IANA, например Europe/Moscow.'
+          },
+        },
+      ],
+    },
+    ...importFields,
   ],
 }

@@ -8,8 +8,12 @@ import { transferFiles } from './lib/content-files'
 import { fillContent } from './lib/content-records'
 
 const [input, mode = '--plan', ...rest] = process.argv.slice(2)
-if (!input || !['--plan', '--apply', '--check', '--files'].includes(mode) || rest.length)
-  throw Error('pnpm import:content <архив> [--plan|--files|--apply|--check]')
+if (
+  !input ||
+  !['--plan', '--apply', '--check', '--files', '--trips', '--check-trips'].includes(mode) ||
+  rest.length
+)
+  throw Error('pnpm import:content <архив> [--plan|--files|--apply|--check|--trips|--check-trips]')
 const root = await realpath(input)
 const content = await readContent(root)
 console.log({
@@ -46,8 +50,22 @@ if (mode !== '--plan') {
           .rows[0].ok
       )
         throw Error('Другой импорт уже запущен')
-      const ids = await transferFiles(db, content, storage, mode !== '--check')
-      if (mode !== '--files') console.log(await fillContent(db, content, ids, mode === '--apply'))
+      const ids = await transferFiles(
+        db,
+        content,
+        storage,
+        mode === '--files' || mode === '--apply',
+      )
+      if (mode !== '--files')
+        console.log(
+          await fillContent(
+            db,
+            content,
+            ids,
+            mode === '--apply' || mode === '--trips',
+            mode === '--trips' || mode === '--check-trips',
+          ),
+        )
     } finally {
       lock.release(true)
     }

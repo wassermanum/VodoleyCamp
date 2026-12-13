@@ -1,25 +1,32 @@
 """Smoke-test server-rendered pages against the disposable HTTP test database."""
 import sys
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
 origin, slug, session = sys.argv[1:]
+session_path = "/sessions/" + session
 paths = [
-    "/", "/programs", "/programs/" + slug, "/sessions/" + session,
+    "/", "/sessions", session_path,
     "/photos", "/photos/" + slug, "/parents", "/parents/" + slug,
     "/news", "/news/" + slug, "/courses", "/courses/" + slug, "/about",
     "/contact", "/info", "/venues", "/team", "/reviews", "/videos",
 ]
 
 
-def visit(page, path):
+def visit(page, path, destination=None):
     response = page.goto(origin + path, wait_until="load")
     assert response.status == 200, (path, response.status)
+    expected = urlsplit(destination or path)
+    actual = urlsplit(page.url)
+    assert (actual.path, actual.query) == (expected.path, expected.query), (path, page.url)
     page.evaluate("document.fonts.ready")
     assert page.locator("main h1").count() == 1, path
     canonical = page.locator('link[rel="canonical"]').get_attribute("href")
-    assert canonical and (urlsplit(canonical).path or "/") == urlsplit(path).path, (path, canonical)
+    assert canonical and (urlsplit(canonical).path or "/") == expected.path, (path, canonical)
+    if expected.path == "/sessions":
+        assert parse_qs(urlsplit(canonical).query) == parse_qs(expected.query), (path, canonical)
+    assert page.locator('a[href^="/programs"]').count() == 0, path
     overflow = page.evaluate("document.documentElement.scrollWidth - innerWidth")
     assert overflow <= 1, (page.viewport_size, path, overflow)
 
@@ -50,12 +57,17 @@ with sync_playwright() as pw:
                     "nodes => nodes.map(n => Math.round(n.getBoundingClientRect().top))")
                 if width <= 640:
                     assert positions == sorted(positions), positions
-            if path == "/programs":
-                cover = page.locator(".catalog-entry img").first
+            if path in ("/", "/sessions"):
+                cards = page.locator(".arrivals a")
+                links = cards.evaluate_all("nodes => nodes.map(n => n.getAttribute('href'))")
+                assert session_path in links and len(set(links)) == len(links), links
+                assert all(link.startswith("/sessions/") for link in links), links
+            if path == "/sessions":
+                cover = page.locator(".session-grid img").first
                 assert cover.get_attribute("loading") != "lazy"
                 cover.evaluate("image => image.decode()")
                 assert cover.evaluate("image => image.naturalWidth > 0")
-            if path == "/sessions/" + session:
+            if path == session_path:
                 assert page.locator("a[href='https://example.invalid/book']").count() == 1
                 assert page.locator(f'main a[href="/photos/{slug}"]').count() == 1
             if path == "/photos/" + slug:
@@ -70,7 +82,7 @@ with sync_playwright() as pw:
     expect(page.locator(".skip")).to_be_focused()
     page.keyboard.press("Enter")
     expect(page.locator("main")).to_be_focused()
-    visit(page, "/sessions/" + session)
+    visit(page, "/programs/" + slug, session_path)
     season = page.locator('main a[href^="/seasons/"]').get_attribute("href")
     venue = page.locator('main a[href^="/venues?venue="]').get_attribute("href")
     visit(page, venue)
@@ -88,9 +100,19 @@ with sync_playwright() as pw:
     expect(page.locator(f'.schedule a[href="/sessions/{session}"]')).to_have_count(1)
     visit(page, "/photos?program=" + slug + "&year=2020")
     expect(page.locator(f'.albums a[href="/photos/{slug}"]')).to_have_count(1)
-    visit(page, "/programs?age=15")
-    expect(page.locator(f'.schedule a[href="/sessions/{session}"]')).to_have_count(0)
+    visit(page, "/programs?age=15", "/sessions?age=15")
+    card = page.locator(f'.session-grid a[href="{session_path}"]')
+    expect(card).to_have_count(0)
     page.get_by_role("link", name="Сбросить фильтры").click()
-    expect(page.locator(f'.schedule a[href="/sessions/{session}"]')).to_have_count(1)
+    expect(card).to_have_count(1)
+    page.locator("select[name=season]").select_option("autumn")
+    page.locator("input[name=age]").fill("8")
+    page.get_by_role("button", name="Показать заезды").click()
+    page.wait_for_url("**/sessions?**#filter")
+    assert parse_qs(urlsplit(page.url).query) == {"season": ["autumn"], "age": ["8"]}
+    expect(card).to_have_count(1)
+    card.click()
+    page.wait_for_url(origin + session_path)
+    expect(page.locator('main a[href="/sessions"]')).to_be_visible()
     browser.close()
     print("Browser passed", len(paths) * 4, "page/viewport combinations and keyboard/filter checks")

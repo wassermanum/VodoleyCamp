@@ -1,67 +1,106 @@
-import { theme } from '@/themes/programs'
-import type { Program } from '@/payload-types'
-import type { ReactNode } from 'react'
-import Link from 'next/link'
-import { Art } from '../journal'
-import { ProgramImage } from '../lists'
+import { Fragment, type ReactNode } from 'react'
+import type { Media, Program } from '@/payload-types'
 import { Photo } from '../photos/album-list'
-import { Pictures } from '../attachments'
-export function ProgramDetails({ program, datesLabel }: { program: Program; datesLabel?: string }) {
-  const style = theme(program.themeKey)
+import { photos, TripGallery } from '../sessions/gallery'
+import { ProgramImage } from '../lists'
+
+// The editor previews the same reusable material that families see inside a trip.
+export function ProgramDetails({ program }: { program: Program }) {
   return (
     <>
-      <div className="crumb">
-        <Link href="/programs">← Все смены</Link>
-      </div>
-      <header className={'feature ' + style.variant}>
+      <header className="feature">
         <div>
-          <p className="eyebrow">{program.eyebrow || 'Программа лагеря'}</p>
+          <p className="eyebrow">Предпросмотр программы</p>
           <h1>{program.title}</h1>
-          <p>{program.summary}</p>
-          {datesLabel && (
-            <a className="feature-link" href="#dates">
-              {datesLabel} <span aria-hidden="true">↓</span>
-            </a>
-          )}
         </div>
         <div className="feature-image">
           <ProgramImage program={program} priority />
-          <Art name={style.icon} className="feature-spot" />
         </div>
       </header>
       <ProgramContent program={program} />
     </>
   )
 }
-export function ProgramContent({ program, storyArt }: { program: Program; storyArt?: ReactNode }) {
-  const style = theme(program.themeKey)
+
+function PhotoRow({ files }: { files: Media[] }) {
+  if (!files.length) return null
   return (
-    <>
-      {program.legend && (
-        <section className="story">
-          {storyArt ?? <Art name={style.accent} />}
-          <div>
-            <h2>{program.legendTitle || 'О программе'}</h2>
-            <p>{program.legend}</p>
-          </div>
-        </section>
-      )}
-      <Pictures files={program.images} />
-      {Boolean(program.activities?.length) && (
-        <section className="journal-section">
-          <h2>Чем займёмся</h2>
-          <div className="activities">
-            {program.activities?.map((a, i) => (
-              <div key={a.id}>
-                <Art name={[style.accent, style.icon, 'paddles'][i % 3]} />
-                <h3>{a.title}</h3>
-                <p>{a.description}</p>
-                <Photo file={a.image} size="thumbnail" />
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-    </>
+    <div className="trip-moments">
+      {files.map((file, i) => (
+        <a key={file.id + '-' + i} href={file.url!}>
+          <Photo file={file} size="card" />
+        </a>
+      ))}
+    </div>
+  )
+}
+
+export function ProgramContent({
+  program,
+  storyArt,
+  edition,
+}: {
+  program: Program
+  storyArt?: ReactNode
+  edition?: string | null
+}) {
+  const frames = photos(program.images)
+  const activities = program.activities?.filter((item) => item.title) ?? []
+  const intro =
+    program.summary && (program.summary !== edition || !program.legend) ? program.summary : null
+  const blocks: ReactNode[] = []
+  function paragraphs(body?: string | null) {
+    for (const text of body?.split(/\n{2,}/) ?? []) if (text.trim()) blocks.push(<p>{text}</p>)
+  }
+  paragraphs(intro)
+  paragraphs(program.legend)
+  if (activities.length)
+    blocks.push(
+      <>
+        <h3>Чем займёмся</h3>
+        <ul className="trip-activities">
+          {activities.map((a, i) => (
+            <li key={a.id || i}>
+              <Photo file={a.image} size="card" />
+              <span>{a.title}</span>
+              {a.description && <p>{a.description}</p>}
+            </li>
+          ))}
+        </ul>
+      </>,
+    )
+  paragraphs(program.notes)
+  if (!blocks.length) blocks.push(null)
+
+  // Keep the first row next to the introduction. Distribute the rest in editorial order.
+  const groups = Math.min(blocks.length, Math.ceil(frames.length / 4))
+  const last =
+    blocks.length > groups && program.gallery?.length ? blocks.length - 2 : blocks.length - 1
+  const rows = new Map<number, Media[]>()
+  for (let i = 0; i < groups; i++) {
+    const after = groups === 1 ? 0 : Math.round((i * last) / (groups - 1))
+    rows.set(
+      after,
+      frames.slice(
+        Math.round((i * frames.length) / groups),
+        Math.round(((i + 1) * frames.length) / groups),
+      ),
+    )
+  }
+  return (
+    <section className="trip-program" id="program">
+      {program.eyebrow && <p className="eyebrow">{program.eyebrow}</p>}
+      <div className="trip-heading">
+        <h2>{program.legendTitle || 'О программе'}</h2>
+        {storyArt}
+      </div>
+      {blocks.map((block, i) => (
+        <Fragment key={i}>
+          {block}
+          <PhotoRow files={rows.get(i) ?? []} />
+        </Fragment>
+      ))}
+      <TripGallery title="Снимки программы" files={program.gallery} />
+    </section>
   )
 }

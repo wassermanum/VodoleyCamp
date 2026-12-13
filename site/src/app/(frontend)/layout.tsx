@@ -28,8 +28,8 @@ export default async function Layout({ children }: { children: ReactNode }) {
           <div className="wrap mast-inner">
             <Brand priority />
             <MainMenu links={menu(contacts).map(({ label, path }) => ({ label, path }))} />
-            <Link className="nav-cta" href="/programs#filter">
-              Выбрать смену <Arrow />
+            <Link className="nav-cta" href="/sessions#filter">
+              Выбрать заезд <Arrow />
             </Link>
           </div>
         </header>

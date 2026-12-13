@@ -4,6 +4,7 @@ import { expect, it } from 'vitest'
 import config from '@payload-config'
 import { additions } from '../../scripts/lib/content-records'
 import { describe as describeTrip } from '../../scripts/lib/content-sections'
+import { tripTerms } from '../../scripts/lib/trip-sections'
 import { newsCategory } from '@/lib/content/site'
 
 it('fills only missing fields, ignores generated row IDs and refuses to replace editor changes', () => {
@@ -17,10 +18,24 @@ it('fills only missing fields, ignores generated row IDs and refuses to replace 
   expect(newsCategory('Новая рубрика')).toBe('Новая рубрика')
 })
 
+it('redistributes only an intact archive import, preserving manual changes and order', () => {
+  const prior = { images: [3, 5, 6], included: 'Проезд' }
+  const split = {
+    images: [3],
+    gallery: [5, 6],
+    included: null,
+    includedItems: [{ text: 'Проезд' }],
+  }
+  expect(additions(prior, split, 'trip', prior)).toEqual(split)
+  expect(additions(split, split, 'trip', prior)).toEqual({})
+  expect(() => additions({ images: [5, 3, 6] }, split, 'trip', prior)).toThrow('images')
+  expect(additions({ included: 'Своё решение' }, { included: null }, 'trip', prior)).toEqual({})
+})
+
 it('keeps contradictory meal counts out of the structured terms', () => {
   const section = (section: number, ...lines: string[]) =>
     lines.map((text) => ({ section, text, type: 'p' }))
-  const result = describeTrip({
+  const page = {
     path: '/spring-2027/',
     title: 'Выезд',
     kind: 'session',
@@ -31,7 +46,12 @@ it('keeps contradictory meal counts out of the structured terms', () => {
       ...section(6, 'ПИТАНИЕ', '4-разовое питание'),
       ...section(7, 'В стоимость входит', 'Пятиразовое питание', 'Проживание'),
     ],
-  })
+  }
+  const result = describeTrip(page)
+  expect(tripTerms(page, result).session.includedItems).toEqual([
+    { text: 'Проживание' },
+    { text: 'Питание' },
+  ])
   expect(result.conflict).toBe(true)
   expect(result.session.included).toBe('Проживание')
   expect(result.session.accommodation).not.toContain('4-разовое')

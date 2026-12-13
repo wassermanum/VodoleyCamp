@@ -70,20 +70,18 @@ export function SeasonHeader({
   theme,
   session,
   title,
-  program,
   status,
 }: {
   theme: Theme
   session: Session
   title: string
-  program: string
   status: string
 }) {
   const { startDay, endDay, season } = session
   return (
     <header className="season-head">
-      <Link className="back" href={program}>
-        <Arrow back /> К программе
+      <Link className="back" href="/sessions">
+        <Arrow back /> Все заезды
       </Link>
       <div className="season-title">
         {season && (

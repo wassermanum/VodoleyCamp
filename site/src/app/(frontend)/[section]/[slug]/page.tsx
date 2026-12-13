@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { communityDetail } from '@/lib/content/community'
+import { sessionLinks } from '@/lib/content/catalog'
 import { newsCategory, sections } from '@/lib/content/site'
 import { PageHead } from '../../journal'
 import { Photo } from '../../photos/album-list'
@@ -21,6 +22,8 @@ export default async function Detail({ params }: Props) {
   const doc = await communityDetail(section, slug)
   if (!doc) notFound()
   if ('section' in doc) return <Guide guide={doc} />
+  const program = 'program' in doc && typeof doc.program === 'object' ? doc.program : null
+  const session = program && (await sessionLinks([program.id])).get(program.id)
   return (
     <>
       <PageHead
@@ -74,9 +77,9 @@ export default async function Detail({ params }: Props) {
                 <p>{doc.fee}</p>
               </>
             )}
-            {'program' in doc && doc.program && typeof doc.program === 'object' && (
+            {program && (
               <p>
-                <Link href={'/programs/' + doc.program.slug}>{doc.program.title}</Link>
+                <Link href={session || '/sessions'}>{session ? program.title : 'Все заезды'}</Link>
               </p>
             )}
             {doc.url ? (

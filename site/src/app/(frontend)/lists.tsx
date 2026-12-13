@@ -1,6 +1,11 @@
 import { theme } from '@/themes/programs'
 import Link from 'next/link'
-import { sessionDetails, type SessionCard } from '@/lib/content/catalog'
+import {
+  sessionDetails,
+  sessionTitle,
+  type SessionCard,
+  type SessionRow,
+} from '@/lib/content/catalog'
 import type { Program } from '@/payload-types'
 import { Arrow, Art } from './journal'
 import { Photo } from './photos/album-list'
@@ -10,15 +15,12 @@ export function SessionList({ rows, now }: { rows: SessionCard[]; now: Date }) {
     <ul className="schedule">
       {rows.map((s) => {
         const view = sessionDetails(s, now)
-        const program = typeof s.program === 'object' && s.program ? s.program.title : null
         const location = [s.venueTitle, s.venueLocality].filter(Boolean).join(', ')
         return (
           <li key={s.id}>
             <Link href={'/sessions/' + s.id}>
               <span>
-                {(s.edition || program) && (
-                  <span className="session-name">{s.edition || program}</span>
-                )}
+                <span className="session-name">{sessionTitle(s)}</span>
                 <time dateTime={s.startDay}>{dateText(s.startDay)}</time> —{' '}
                 <time dateTime={s.endDay}>{dateText(s.endDay)}</time>
                 {location && <small>{location}</small>}
@@ -37,7 +39,7 @@ export function SessionList({ rows, now }: { rows: SessionCard[]; now: Date }) {
     </ul>
   )
 }
-type CardProgram = Pick<Program, 'id' | 'slug' | 'title' | 'summary' | 'cover' | 'themeKey'>
+type CardProgram = Pick<Program, 'cover' | 'themeKey'>
 export function ProgramImage({
   program,
   priority = false,
@@ -53,24 +55,6 @@ export function ProgramImage({
     <Art name={theme(program.themeKey).cover} priority={priority} />
   )
 }
-export function ProgramList({ rows }: { rows: CardProgram[] }) {
-  return (
-    <div className="program-grid">
-      {rows.map((p) => (
-        <Link className="program-card" key={p.id} href={'/programs/' + p.slug}>
-          <div className="card-art">
-            <ProgramImage program={p} />
-          </div>
-          <div className="card-caption">
-            <h3>{p.title}</h3>
-            <span aria-hidden="true">↗</span>
-          </div>
-          <p>{p.summary}</p>
-        </Link>
-      ))}
-    </div>
-  )
-}
 
 const dateLabel = new Intl.DateTimeFormat('ru-RU', {
   day: 'numeric',
@@ -79,30 +63,33 @@ const dateLabel = new Intl.DateTimeFormat('ru-RU', {
   timeZone: 'UTC',
 })
 
-export function Upcoming({
+export function SessionCards({
   rows,
-  programs,
   now,
+  catalog = false,
+  priority = false,
 }: {
-  rows: SessionCard[]
-  programs: CardProgram[]
+  rows: SessionRow[]
   now: Date
+  catalog?: boolean
+  priority?: boolean
 }) {
   return (
-    <ul className="arrivals">
-      {rows.map((row) => {
+    <ul className={catalog ? 'arrivals session-grid' : 'arrivals'}>
+      {rows.map((row, index) => {
         const current = sessionDetails(row, now)
-        const related = typeof row.program === 'object' ? row.program : null
-        const program = programs.find((p) => p.id === (related?.id ?? row.program))
-        const title = related?.title || row.edition
         return (
           <li key={row.id}>
             <Link href={'/sessions/' + row.id}>
-              {program && (
-                <div className="card-art">
-                  <ProgramImage program={program} />
-                </div>
-              )}
+              <div className="card-art" aria-hidden="true">
+                <ProgramImage
+                  program={row.program}
+                  priority={priority && index === 0}
+                  sizes={
+                    catalog ? '(max-width: 700px) 96vw, 360px' : '(max-width: 540px) 96vw, 240px'
+                  }
+                />
+              </div>
               <div className="arrival-copy">
                 <span className="period">
                   <svg
@@ -120,16 +107,13 @@ export function Upcoming({
                   </svg>
                   {dateLabel.formatRange(new Date(row.startDay), new Date(row.endDay))}
                 </span>
-                <h3>{title}</h3>
-                {row.edition &&
-                  row.edition !== title &&
-                  !row.edition.toLowerCase().includes(title?.toLowerCase() ?? '') && (
-                    <p>{row.edition}</p>
-                  )}
+                <h3>{sessionTitle(row)}</h3>
+                {catalog && row.venueTitle && <small>{row.venueTitle}</small>}
                 <span>
-                  {row.minAge}–{row.maxAge} лет · {current.priceText}
+                  {row.minAge}–{row.maxAge} лет ·{' '}
+                  {current.past ? current.status : current.priceText}
                 </span>
-                <small>{current.status}</small>
+                {!current.past && <small>{current.status}</small>}
               </div>
               <Arrow />
             </Link>

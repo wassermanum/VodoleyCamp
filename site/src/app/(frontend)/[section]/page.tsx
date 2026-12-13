@@ -2,7 +2,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { communityList } from '@/lib/content/community'
 import { listGuides, globalContent } from '@/lib/content/editorial'
-import { pageNumber } from '@/lib/content/catalog'
+import { pageNumber, sessionLinks } from '@/lib/content/catalog'
+import { VenueContent } from '../sessions/gallery'
 import { newsCategory, phoneHref, sections } from '@/lib/content/site'
 import { Photo } from '../photos/album-list'
 import { Pictures } from '../attachments'
@@ -59,7 +60,7 @@ async function Contacts() {
         </p>
       ))}
       <nav className="subnav" aria-label="Полезные ссылки">
-        <Link href="/programs#filter">Подобрать смену</Link>
+        <Link href="/sessions#filter">Подобрать заезд</Link>
         <Link href="/parents">Памятки родителям</Link>
       </nav>
     </div>
@@ -76,6 +77,11 @@ export default async function Index({ params, searchParams }: Props) {
         ? await listGuides(page, section)
         : await communityList(section, page, category, venue)
   const about = ['team', 'venues', 'news', 'reviews', 'videos'].includes(section)
+  const links = await sessionLinks(
+    list?.docs.flatMap((d) =>
+      'program' in d && d.program && typeof d.program === 'object' ? [d.program.id] : [],
+    ) ?? [],
+  )
   return (
     <>
       <PageHead
@@ -162,7 +168,10 @@ export default async function Index({ params, searchParams }: Props) {
                   )}
                 </h2>
                 {'locality' in d && (
-                  <p>{[d.locality, d.description].filter(Boolean).join(' · ')}</p>
+                  <>
+                    <p>{d.locality}</p>
+                    <VenueContent venue={d} />
+                  </>
                 )}
                 {'website' in d && d.website && /^https?:\/\//i.test(d.website) && (
                   <a href={d.website}>Сайт площадки</a>
@@ -197,7 +206,7 @@ export default async function Index({ params, searchParams }: Props) {
                 )}
                 {'program' in d && d.program && typeof d.program === 'object' && (
                   <p>
-                    <Link href={'/programs/' + d.program.slug}>{d.program.title}</Link>
+                    <Link href={links.get(d.program.id) ?? '/sessions'}>{d.program.title}</Link>
                   </p>
                 )}
               </article>

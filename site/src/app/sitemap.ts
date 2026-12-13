@@ -9,21 +9,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (!live) return []
   const urls = new Set([
     '/',
-    '/programs',
+    '/sessions',
     '/parents',
     '/photos',
     ...Object.keys(sections).map((s) => '/' + s),
   ])
   const payload = await getPayload({ config })
-  for (const collection of [
-    'programs',
-    'albums',
-    'sessions',
-    'pages',
-    'courses',
-    'news',
-    'people',
-  ] as const) {
+  for (const collection of ['albums', 'sessions', 'pages', 'courses', 'news', 'people'] as const) {
     const where = collection === 'albums' ? await albumsWithPhotos() : undefined
     let page = 1
     for (;;) {
@@ -39,7 +31,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       for (const row of rows.docs) {
         if ('startDay' in row) {
           urls.add('/sessions/' + row.id)
-          urls.add('/seasons/' + row.startDay.slice(0, 4) + '/' + row.season)
+          if (row.enrollment !== 'cancelled')
+            urls.add('/seasons/' + row.startDay.slice(0, 4) + '/' + row.season)
         } else if (row.slug) {
           const prefix =
             'section' in row

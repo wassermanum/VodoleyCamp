@@ -2,12 +2,13 @@ import Link from 'next/link'
 import { ProgramImage, dateText } from '../lists'
 import { PageHead } from '../journal'
 import type { Session } from '@/payload-types'
-import { sessionDetails } from '@/lib/content/catalog'
+import { sessionDetails, sessionTitle } from '@/lib/content/catalog'
 import { theme } from '@/themes/programs'
 import { ProgramContent } from '../programs/details'
-import { isCalendarDay, seasons } from '@/lib/content/calendar'
+import { isCalendarDay, localDay, seasons } from '@/lib/content/calendar'
 import { listAlbums } from '@/lib/content/photos'
-import { AlbumList } from '../photos/album-list'
+import { VenueContent } from './gallery'
+import { Photo, AlbumList } from '../photos/album-list'
 import { FactIcon, SeasonArt, SeasonHeader, seasonalTheme } from './season'
 export async function SessionDetails({ session: s }: { session: Session }) {
   if (!s.program || typeof s.program !== 'object') return <p>Программа пока недоступна.</p>
@@ -15,31 +16,46 @@ export async function SessionDetails({ session: s }: { session: Session }) {
     return <p>Проверьте даты начала и окончания заезда.</p>
   const view = sessionDetails(s, new Date())
   const location = s.venue && typeof s.venue === 'object' ? s.venue : null
-  const place = [s.venueTitle || location?.title, s.venueLocality || location?.locality]
-    .filter(Boolean)
-    .join(', ')
+  // Keep the address as it was for historical trips. Upcoming trips follow changes to the venue.
+  const venueTitle = (view.past && s.venueTitle) || location?.title || s.venueTitle
+  const locality = (view.past && s.venueLocality) || location?.locality || s.venueLocality
+  const place = [venueTitle, locality].filter(Boolean).join(', ')
   const year = s.startDay.slice(0, 4)
-  const albums = await listAlbums({ session: { equals: s.id } })
-  const program = '/programs/' + s.program.slug
+  const program = s.program
+  const albums = await listAlbums({
+    or: [
+      { session: { equals: s.id } },
+      { and: [{ program: { equals: program.id } }, { session: { exists: false } }] },
+    ],
+  })
+  const title = sessionTitle(s)
+  const services = s.includedItems?.length
+    ? s.includedItems.map((item) => item.text)
+    : s.included?.split(/\n+/)
+  const roster =
+    s.team?.flatMap(({ person, role }) =>
+      person && typeof person === 'object' ? [{ person, role }] : [],
+    ) ?? []
+  const offers = s.loyaltyOffers?.filter((item) => item.text?.trim()) ?? []
+  const loyalty =
+    s.loyaltyEnabled &&
+    s.enrollment !== 'cancelled' &&
+    (view.past || !s.discountUntil || s.discountUntil >= localDay(new Date(), s.timeZone)) &&
+    (offers.length > 0 || s.discounts)
+  const timetable = s.schedule?.split(/\n+/).filter(Boolean) ?? []
   const guides = s.guides?.flatMap((g) => (g && typeof g === 'object' ? [g] : []))
   const design = seasonalTheme(s.sessionTheme)
   const page = (
     <>
       {design ? (
-        <SeasonHeader
-          theme={design}
-          session={s}
-          title={s.edition && s.edition !== s.program.summary ? s.edition : s.program.title}
-          program={program}
-          status={view.status}
-        />
+        <SeasonHeader theme={design} session={s} title={title} status={view.status} />
       ) : (
         <PageHead
-          title={s.edition || s.program.title}
+          title={title}
           intro={dateText(s.startDay) + ' — ' + dateText(s.endDay) + ' · ' + view.status}
           art={theme(s.program.themeKey).icon}
-          back={program}
-          backLabel="К программе"
+          back="/sessions"
+          backLabel="Все заезды"
         />
       )}
       <div className="travel-sheet">
@@ -69,15 +85,7 @@ export async function SessionDetails({ session: s }: { session: Session }) {
             {place && (
               <div>
                 <dt>{design && <FactIcon name="place" />}Место</dt>
-                <dd>
-                  {location && !view.past ? (
-                    <Link href={'/venues?venue=' + location.id + '#venue-' + location.id}>
-                      {place}
-                    </Link>
-                  ) : (
-                    place
-                  )}
-                </dd>
+                <dd>{location ? <a href="#venue">{place}</a> : place}</dd>
               </div>
             )}
             {s.transfer && (
@@ -93,9 +101,7 @@ export async function SessionDetails({ session: s }: { session: Session }) {
                 Записаться на заезд
               </a>
             ) : (
-              <Link href={program + '#dates'}>
-                {s.program.archived ? 'Архив заездов' : 'Другие даты программы'}
-              </Link>
+              <a href="#program">О программе</a>
             )}
             <Link className={design && !view.booking ? 'action' : undefined} href="/contact">
               Задать вопрос
@@ -104,66 +110,111 @@ export async function SessionDetails({ session: s }: { session: Session }) {
           </div>
         </div>
       </div>
-      <section className="journal-section session-about">
-        <h2>О смене</h2>
-        <p>{s.program.summary}</p>
-        <nav className="subnav" aria-label="Программа и сезон">
-          <Link href={program}>{s.program.title}</Link>
-          {s.season && (
-            <Link href={'/seasons/' + year + '/' + s.season}>
-              {seasons[s.season]} {year}
-            </Link>
-          )}
-        </nav>
-      </section>
+      {!!services?.length && (
+        <section className="trip-included">
+          <h2>Что входит в стоимость</h2>
+          <ul>
+            {services.map((item, i) => (
+              <li key={i}>{item}</li>
+            ))}
+          </ul>
+        </section>
+      )}
       <ProgramContent
-        program={s.program}
+        program={program}
+        edition={s.edition}
         storyArt={design && <SeasonArt theme={design} part="sprig" />}
       />
-      {(
-        [
-          ['Что входит в стоимость', s.included],
-          ['Размещение', s.accommodation],
-          ['Распорядок дня', s.schedule],
-          ['Как подготовиться', s.preparation],
-          ['Скидки', s.enrollment === 'cancelled' ? null : view.discounts],
-        ] as const
-      ).map(
-        ([label, body]) =>
-          body && (
-            <section key={label} className="reading">
-              <h2>{label}</h2>
-              {label === 'Скидки' && s.discountUntil && (
-                <small>
-                  Действуют по <time dateTime={s.discountUntil}>{dateText(s.discountUntil)}</time>{' '}
-                  включительно
-                </small>
-              )}
-              <p>{body}</p>
-            </section>
-          ),
+      {(location || s.accommodation || place) && (
+        <section className="trip-venue" id="venue">
+          <p className="eyebrow">Место проведения</p>
+          <h2>{venueTitle || 'Размещение'}</h2>
+          <p>{locality}</p>
+          {location ? (
+            <>
+              <VenueContent venue={location} accommodation={s.accommodation} showCover />
+              <nav className="subnav" aria-label="Подробнее о месте проведения">
+                <Link href={'/venues?venue=' + location.id + '#venue-' + location.id}>
+                  О площадке
+                </Link>
+                {location.website && /^https?:\/\//i.test(location.website) && (
+                  <a href={location.website}>Сайт площадки</a>
+                )}
+              </nav>
+            </>
+          ) : (
+            <p>{s.accommodation}</p>
+          )}
+        </section>
       )}
-      {s.team?.some((t) => t.person && typeof t.person === 'object') && (
-        <section>
+      {!!roster.length && (
+        <section className="trip-team">
           <h2>Команда заезда</h2>
-          <ul className="team-list">
-            {s.team.map(
-              ({ person, id, role }) =>
-                person &&
-                typeof person === 'object' && (
-                  <li key={id}>
-                    {person.slug ? (
-                      <Link href={'/team/' + person.slug}>{person.name}</Link>
-                    ) : (
-                      person.name
-                    )}{' '}
-                    · {role}
-                    {person.bio && <p>{person.bio}</p>}
-                  </li>
-                ),
-            )}
+          <ul>
+            {roster.map(({ person, role }, i) => {
+              const card = (
+                <>
+                  <Photo file={person.portrait} size="card" sizes="(max-width:640px) 42vw, 220px" />
+                  <span>{person.name}</span>
+                  <small>{role}</small>
+                </>
+              )
+              return (
+                <li key={person.id + '-' + i}>
+                  {person.slug ? <Link href={'/team/' + person.slug}>{card}</Link> : card}
+                </li>
+              )
+            })}
           </ul>
           <Link href="/team">Команда лагеря</Link>
+        </section>
+      )}
+      {loyalty && (
+        <section className="trip-loyalty">
+          <h2>Программа лояльности</h2>
+          {view.past && <p>Архивные условия этого заезда</p>}
+          {!!offers.length && (
+            <ul>
+              {offers.map((offer, i) => (
+                <li key={offer.id ?? i}>{offer.text}</li>
+              ))}
+            </ul>
+          )}
+          {s.discounts && <p>{s.discounts}</p>}
+          {s.discountUntil && (
+            <small>
+              Срок действия до <time dateTime={s.discountUntil}>{dateText(s.discountUntil)}</time>{' '}
+              включительно
+            </small>
+          )}
+        </section>
+      )}
+      {!!timetable.length && (
+        <section>
+          <h2>Распорядок дня</h2>
+          <ol className="trip-timetable">
+            {timetable.map((line, i) => {
+              const match = line.match(/^(\d{1,2}[:.]\d{2}(?:\s*[-–—]\s*\d{1,2}[:.]\d{2})?)\s+(.+)/)
+              return (
+                <li key={i}>
+                  {match ? (
+                    <>
+                      <strong>{match[1]}</strong>
+                      <span>{match[2]}</span>
+                    </>
+                  ) : (
+                    line
+                  )}
+                </li>
+              )
+            })}
+          </ol>
+        </section>
+      )}
+      {s.preparation && (
+        <section className="reading">
+          <h2>Как подготовиться</h2>
+          <p>{s.preparation}</p>
         </section>
       )}
       {!!s.questions?.length && (
@@ -179,9 +230,9 @@ export async function SessionDetails({ session: s }: { session: Session }) {
       )}
       {!!albums.docs.length && (
         <section>
-          <h2>Фото этого заезда</h2>
+          <h2>Фотодневник</h2>
           <AlbumList albums={albums.docs} />
-          {albums.hasNextPage && <Link href={'/photos?session=' + s.id}>Все альбомы заезда</Link>}
+          {albums.hasNextPage && <Link href={'/photos?program=' + program.slug}>Все альбомы</Link>}
         </section>
       )}
       <section className="session-parents">
@@ -193,6 +244,11 @@ export async function SessionDetails({ session: s }: { session: Session }) {
           </p>
         ))}
         <nav className="subnav" aria-label="Подготовка к поездке">
+          {s.season && (
+            <Link href={'/seasons/' + year + '/' + s.season}>
+              {seasons[s.season]} {year}
+            </Link>
+          )}
           <Link href="/parents">Все памятки</Link>
           <Link href="/info">Условия и документы</Link>
           <Link href="/contact">Контакты лагеря</Link>
@@ -201,10 +257,10 @@ export async function SessionDetails({ session: s }: { session: Session }) {
     </>
   )
   return design ? (
-    <div className="season-page wrap" data-session-theme={design}>
+    <div className="trip season-page wrap" data-session-theme={design}>
       {page}
     </div>
   ) : (
-    page
+    <div className="trip">{page}</div>
   )
 }

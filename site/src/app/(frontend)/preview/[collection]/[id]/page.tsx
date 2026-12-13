@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation'
 import { isCalendarDay } from '@/lib/content/calendar'
 import { recordID } from '../../../query'
 import type { Page, Program, Session } from '@/payload-types'
-import { ProgramOverview } from '../../../programs/overview'
+import { ProgramDetails } from '../../../programs/details'
 import { SessionDetails } from '../../../sessions/details'
 import { Guide } from '../../../parents/guide'
 export const dynamic = 'force-dynamic'
@@ -31,20 +31,28 @@ function Related({ doc }: { doc: Page | Program | Session }) {
   }
   const program = 'summary' in doc ? doc : 'program' in doc ? doc.program : null
   if (program && typeof program === 'object') {
-    for (const file of [program.cover, ...(program.activities ?? []).map((a) => a.image)]) {
+    const venue = 'venue' in doc && typeof doc.venue === 'object' ? doc.venue : null
+    for (const file of [
+      program.cover,
+      ...(program.images ?? []),
+      ...(program.gallery ?? []),
+      venue?.cover,
+      ...(venue?.gallery ?? []),
+      ...(program.activities ?? []).map((a) => a.image),
+    ]) {
       if (file && typeof file === 'object' && !file.approved) pending.add(file.alt)
     }
   }
   if (!pending.size) return null
   return (
-    <aside className="preview-notice">
-      <strong>Связанные черновики и файлы без допуска</strong>
+    <details className="preview-notice">
+      <summary>Связанные черновики и файлы без допуска ({pending.size})</summary>
       <ul>
         {[...pending].map((name) => (
           <li key={name}>{name}</li>
         ))}
       </ul>
-    </aside>
+    </details>
   )
 }
 
@@ -59,10 +67,8 @@ function validTimeZone(timeZone: string) {
 }
 export default async function Preview({
   params,
-  searchParams,
 }: {
   params: Promise<{ collection: string; id: string }>
-  searchParams: Promise<{ page?: string; archive?: string }>
 }) {
   const { collection, id } = await params
   if (!['programs', 'sessions', 'pages'].includes(collection) || !recordID(id)) notFound()
@@ -86,7 +92,7 @@ export default async function Preview({
       return (
         <>
           <Related doc={program} />
-          <ProgramOverview program={program} query={await searchParams} />
+          <ProgramDetails program={program} />
         </>
       )
     }
@@ -125,8 +131,7 @@ export default async function Preview({
       <aside className="preview-notice">
         <strong>Предпросмотр для редактора</strong>
         <p>
-          Сохранённый черновик может содержать неопубликованные материалы. Расписание и альбомы
-          программы доступны в опубликованной версии.
+          Здесь видны сохранённые черновики. Проверьте связанные материалы перед публикацией заезда.
         </p>
         <Link href={'/admin/collections/' + collection + '/' + id}>Вернуться к редактированию</Link>
       </aside>

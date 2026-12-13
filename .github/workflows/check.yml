@@ -70,7 +70,7 @@ jobs:
       - name: Back up a database with referenced files
         run: |
           curl --retry 25 --retry-all-errors --retry-delay 3 -fsS "$SITE_URL/health"
-          curl -fsS "$SITE_URL/programs" > /dev/null
+          curl -fsS "$SITE_URL/sessions" > /dev/null
           docker compose -f compose.deploy.yaml exec -T web sh -ec '
             mkdir -p /data/uploads/documents
             printf original > /data/media/example.png

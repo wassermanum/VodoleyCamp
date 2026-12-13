@@ -170,7 +170,7 @@ export const SiteSettings: GlobalConfig = {
           label: 'Путь на сайте',
           validate: (v?: string | null) =>
             Boolean(v && /^\/[a-z0-9/?&=#_-]*$/.test(v) && !v.startsWith('//')) ||
-            'Укажите внутренний путь, например /programs',
+            'Укажите внутренний путь, например /sessions',
         },
         { name: 'footerOnly', type: 'checkbox', label: 'Только в подвале' },
       ],
@@ -201,6 +201,7 @@ export const Homepage: GlobalConfig = {
       relationTo: 'programs',
       hasMany: true,
       label: 'Избранные программы по порядку',
+      admin: { hidden: true },
     },
     { name: 'intro', type: 'textarea', label: 'Вступление' },
     { name: 'cover', type: 'upload', relationTo: 'media', label: 'Главная фотография' },

@@ -3,7 +3,7 @@ import {
   type CollectionBeforeChangeHook,
   type CollectionBeforeDeleteHook,
   type CollectionBeforeOperationHook,
-  type Field,
+  type TextField,
 } from 'payload'
 import { sql } from '@payloadcms/db-postgres'
 
@@ -73,7 +73,8 @@ export const guardUpload: CollectionBeforeDeleteHook = async ({ req, id, collect
  union all select 'Версия занятий',_parent_id from _programs_v_version_activities where image_id=${key}
  union all select 'Портрет',id from people where portrait_id=${key}
  union all select 'Версия портрета',id from _people_v where version_portrait_id=${key}
- union all select 'Площадка',id from venues where cover_id=${key}
+ union all select 'Место проведения',id from venues where cover_id=${key}
+ union all select 'Галерея места проведения',parent_id from venues_rels where media_id=${key}
  union all select 'Обложка главной',id from homepage where cover_id=${key}
  union all select 'Главная',parent_id from homepage_rels where media_id=${key}
  union all select 'Программа',parent_id from programs_rels where media_id=${key}
@@ -104,7 +105,7 @@ export const guardUpload: CollectionBeforeDeleteHook = async ({ req, id, collect
     )
 }
 
-export const address: Field = {
+export const address: TextField = {
   name: 'slug',
   label: 'Постоянный адрес',
   type: 'text',

@@ -54,7 +54,9 @@ try {
   const { program, venue, session, album } = await pilotRecords(save)
   await payload.db.commitTransaction(tx)
   console.log(
-    'Программа /programs/puteshestvie-v-hogvarts, заезд /sessions/' +
+    'Шаблон /admin/collections/programs/' +
+      program +
+      ', заезд /sessions/' +
       session +
       ', альбом /photos/hogwarts-2024. ID:',
     { program, venue, session, album },

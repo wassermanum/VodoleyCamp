@@ -63,13 +63,13 @@ async function create(collection, data) {
   records.push(collection + '/' + doc.id)
   return doc
 }
-async function visibleText(path) {
+async function renderedHTML(path) {
   const response = await fetch(origin + path)
   assert.equal(response.status, 200, path)
-  return (await response.text())
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/gu, ' ')
+  return (await response.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '')
+}
+async function visibleText(path) {
+  return (await renderedHTML(path)).replace(/<[^>]+>/g, ' ').replace(/\s+/gu, ' ')
 }
 try {
   let ready = false
@@ -103,63 +103,8 @@ try {
     assert.equal(response.status, 409, 'Нельзя убрать последнего администратора.')
     assert.equal((await api('GET', 'users/' + user.id)).role, 'admin')
   }
-  const venue = await create('venues', { title: 'Проверочная база', locality: 'Тест' })
-  const program = await create('programs', {
-    slug,
-    title: 'Контрольная программа',
-    summary: 'Вымышленная запись',
-    _status: 'published',
-  })
-  const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10)
-  const data = {
-    program: program.id,
-    venue: venue.id,
-    startDay: day(10),
-    endDay: day(14),
-    season: 'autumn',
-    minAge: 8,
-    maxAge: 14,
-    price: 12345,
-    enrollment: 'open',
-    bookingURL: 'https://example.invalid/book',
-    _status: 'published',
-  }
-  const first = await create('sessions', { ...data, edition: program.summary })
-  const second = await create('sessions', { ...data, price: 21000 })
-  await api('PATCH', 'sessions/' + first.id, { price: 15678, _status: 'published' })
-  for (const path of ['/', '/programs', '/programs/' + slug, '/sessions/' + first.id]) {
-    assert.match(await visibleText(path), /15 678 ₽/, path)
-  }
-  assert.match(await visibleText('/sessions/' + second.id), /21 000 ₽/)
-  for (const sessionTheme of ['autumn', 'winter', 'spring', 'summer', 'neutral']) {
-    const { doc } = await api('PATCH', 'sessions/' + first.id, {
-      sessionTheme,
-      _status: 'published',
-    })
-    assert.equal(doc.season, data.season)
-    const response = await fetch(origin + '/sessions/' + first.id)
-    assert.equal(response.status, 200)
-    const html = (await response.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '')
-    assert.ok(html.includes('href="' + data.bookingURL + '"'))
-    if (sessionTheme === 'neutral') {
-      assert.doesNotMatch(html, /data-session-theme=|\/journal\/seasons\//)
-    } else {
-      assert.ok(html.includes('data-session-theme="' + sessionTheme + '"'))
-      for (const art of ['scene', 'air', 'friend', 'sprig']) {
-        const path = '/journal/seasons/' + sessionTheme + '/' + art + '.webp'
-        assert.ok(html.includes(path), path)
-        const asset = await fetch(origin + path)
-        assert.equal(asset.status, 200, path)
-        const metadata = await sharp(Buffer.from(await asset.arrayBuffer())).metadata()
-        assert.equal(metadata.hasAlpha, true, path)
-      }
-    }
-  }
-  assert.doesNotMatch(
-    await (await fetch(origin + '/sessions/' + second.id)).text(),
-    /data-session-theme=/,
-  )
-  assert.equal((await visibleText('/programs')).split(program.summary).length, 2)
+  // Create media and reusable content before their dependants so reverse cleanup
+  // removes all relationships (including version history) before the upload.
   const png = await sharp({
     create: { width: 480, height: 400, channels: 3, background: '#0080ff' },
   })
@@ -187,6 +132,174 @@ try {
     }
   }
   await api('PATCH', 'media/' + media.id, { approved: true })
+  const venue = await create('venues', {
+    title: 'Проверочная база',
+    locality: 'Тест',
+    description: 'Берег лесного озера',
+    lodging: 'Комнаты в главном корпусе',
+    meals: 'Пять приёмов пищи',
+    grounds: 'Спортивная площадка и причал',
+    website: 'https://example.invalid/venue',
+    gallery: [media.id],
+  })
+  // At this point only the venue gallery holds a reference.
+  const protectedFile = await fetch(origin + '/api/media/' + media.id, {
+    method: 'DELETE',
+    headers: { Authorization: 'JWT ' + token },
+  })
+  assert.equal(protectedFile.status, 409, 'Нельзя удалить файл из галереи места проведения')
+  const person = await create('people', {
+    slug,
+    name: 'Проверочный инструктор',
+    bio: 'Тест',
+    portrait: media.id,
+    _status: 'published',
+  })
+  const template = await create('programs', {
+    title: 'Отдельный шаблон',
+    summary: 'Программа без заездов',
+    _status: 'published',
+  })
+  assert.match(template.slug, /^program-[a-f0-9-]+$/)
+  assert.equal((await fetch(origin + '/programs/' + template.slug)).url, origin + '/sessions')
+  assert.doesNotMatch(await visibleText('/sessions'), /Отдельный шаблон/)
+  const program = await create('programs', {
+    slug,
+    title: 'Контрольная программа',
+    summary: 'Вымышленная запись',
+    legendTitle: 'Исследователи острова',
+    legend: 'Идём по следам экспедиции.\n\nИщем старый маяк.',
+    activities: [{ title: 'Школа навигации', description: 'Учимся читать карты', image: media.id }],
+    notes: 'Для похода нужен фонарик.',
+    cover: media.id,
+    images: [media.id],
+    gallery: [media.id],
+    _status: 'published',
+  })
+  const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10)
+  const data = {
+    program: program.id,
+    venue: venue.id,
+    startDay: day(10),
+    endDay: day(14),
+    season: 'autumn',
+    minAge: 8,
+    maxAge: 14,
+    price: 12345,
+    enrollment: 'open',
+    bookingURL: 'https://example.invalid/book',
+    _status: 'published',
+  }
+  const first = await create('sessions', {
+    ...data,
+    edition: program.summary,
+    accommodation: 'Размещение в летнем корпусе',
+    included: 'Устаревший текст об услугах',
+    includedItems: [{ text: 'Трансфер от вокзала' }, { text: 'Прокат снаряжения' }],
+    loyaltyEnabled: true,
+    loyaltyOffers: [
+      { text: 'Скидка для братьев и сестёр' },
+      { text: 'Бонус за повторную поездку' },
+    ],
+    discounts: 'Предложения не суммируются',
+    discountUntil: day(5),
+    schedule: '08:15 Завтрак у ручья\n10:30–11:45 Занятия с инструктором',
+    preparation: 'Возьмите дождевик.',
+    questions: [{ question: 'Где встречаемся?', answer: 'У входа в вокзал.' }],
+  })
+  const second = await create('sessions', {
+    ...data,
+    edition: 'Вторая экспедиция',
+    included: 'Походное питание',
+    price: 21000,
+  })
+  const firstPage = '/sessions/' + first.id
+  const secondPage = '/sessions/' + second.id
+  const updateFirst = (fields) =>
+    api('PATCH', 'sessions/' + first.id, { ...fields, _status: 'published' })
+  await updateFirst({ price: 15678 })
+  for (const path of ['/', '/sessions', '/programs', '/programs/' + slug, firstPage]) {
+    assert.match(await visibleText(path), /15 678 ₽/, path)
+  }
+  for (const path of ['/', '/sessions']) {
+    const listing = await renderedHTML(path)
+    for (const href of [firstPage, secondPage]) {
+      assert.equal(listing.split('href="' + href + '"').length - 1, 1, path + ' → ' + href)
+    }
+    assert.doesNotMatch(listing, /href="\/programs|Вымышленная запись/)
+    assert.match(listing, /Контрольная программа/)
+    assert.match(listing, /Вторая экспедиция/)
+  }
+  const trip = await renderedHTML(firstPage)
+  assert.match(trip, /<h1[^>]*>Контрольная программа<\/h1>/)
+  assert.match(trip, /Трансфер от вокзала[\s\S]*Прокат снаряжения/)
+  assert.doesNotMatch(trip, /Устаревший текст об услугах|Комнаты в главном корпусе/)
+  assert.match(trip, /Исследователи острова[\s\S]*Ищем старый маяк/)
+  assert.match(trip, /Школа навигации[\s\S]*Учимся читать карты[\s\S]*Для похода нужен фонарик/)
+  assert.match(trip, /class="trip-moments"[^>]*>[\s\S]*?<img\b/)
+  assert.match(trip, /aria-label="Снимки программы"/)
+  assert.match(trip, /aria-label="Фотографии места проведения"/)
+  assert.match(trip, /href="#venue"/)
+  assert.ok(trip.includes('href="/venues?venue=' + venue.id + '#venue-' + venue.id + '"'))
+  assert.ok(trip.includes('href="' + venue.website + '"'))
+  assert.match(trip, /Берег лесного озера[\s\S]*Размещение в летнем корпусе/)
+  assert.match(trip, /Пять приёмов пищи[\s\S]*Спортивная площадка и причал/)
+  assert.match(trip, /08:15[\s\S]*Завтрак у ручья[\s\S]*Занятия с инструктором/)
+  assert.match(trip, /Возьмите дождевик[\s\S]*Где встречаемся[\s\S]*У входа в вокзал/)
+  const sibling = await visibleText(secondPage)
+  assert.match(sibling, /21 000 ₽/)
+  assert.match(sibling, /Походное питание/)
+  assert.match(sibling, /Комнаты в главном корпусе/)
+  assert.doesNotMatch(
+    sibling,
+    /Размещение в летнем корпусе|Трансфер от вокзала|Программа лояльности/,
+  )
+
+  // Both sessions reuse the venue, but only the first has an accommodation override.
+  await api('PATCH', 'venues/' + venue.id, {
+    title: 'Новое название базы',
+    meals: 'Завтрак и горячий обед',
+  })
+  for (const path of [firstPage, secondPage, '/venues?venue=' + venue.id]) {
+    const updated = await visibleText(path)
+    assert.match(updated, /Новое название базы/)
+    assert.match(updated, /Завтрак и горячий обед/)
+    assert.doesNotMatch(updated, /Пять приёмов пищи/)
+  }
+
+  const loyalty =
+    /Программа лояльности|Скидка для братьев и сестёр|Бонус за повторную поездку|Предложения не суммируются/
+  assert.match(
+    trip,
+    /Программа лояльности[\s\S]*Скидка для братьев и сестёр[\s\S]*Бонус за повторную поездку/,
+  )
+  assert.match(trip, /Предложения не суммируются/)
+  await updateFirst({ loyaltyEnabled: false })
+  assert.doesNotMatch(await visibleText(firstPage), loyalty)
+  await updateFirst({ loyaltyEnabled: true, discountUntil: day(-2) })
+  assert.doesNotMatch(await visibleText(firstPage), loyalty)
+  await updateFirst({ discountUntil: day(4) })
+  assert.match(await visibleText(firstPage), /Скидка для братьев и сестёр/)
+  for (const sessionTheme of ['autumn', 'winter', 'spring', 'summer', 'neutral']) {
+    const { doc } = await updateFirst({ sessionTheme })
+    assert.equal(doc.season, data.season)
+    const html = await renderedHTML(firstPage)
+    assert.ok(html.includes('href="' + data.bookingURL + '"'))
+    if (sessionTheme === 'neutral') {
+      assert.doesNotMatch(html, /data-session-theme=|\/journal\/seasons\//)
+    } else {
+      assert.ok(html.includes('data-session-theme="' + sessionTheme + '"'))
+      for (const art of ['scene', 'air', 'friend', 'sprig']) {
+        const path = '/journal/seasons/' + sessionTheme + '/' + art + '.webp'
+        assert.ok(html.includes(path), path)
+        const asset = await fetch(origin + path)
+        assert.equal(asset.status, 200, path)
+        const metadata = await sharp(Buffer.from(await asset.arrayBuffer())).metadata()
+        assert.equal(metadata.hasAlpha, true, path)
+      }
+    }
+  }
+  assert.doesNotMatch(await renderedHTML(secondPage), /data-session-theme=/)
   const album = await create('albums', {
     title: 'Проверочный альбом',
     year: 2020,
@@ -201,6 +314,8 @@ try {
     _status: 'draft',
   })
   assert.match(await visibleText('/photos/' + slug), /Опубликованная подпись/)
+  assert.match(await visibleText(firstPage), /Проверочный альбом/)
+  assert.doesNotMatch(await visibleText(secondPage), /Проверочный альбом/)
   assert.match(await visibleText('/programs/' + slug), /Проверочный альбом/)
   const preview = origin + '/preview/albums/' + album.id
   assert.equal((await fetch(preview)).status, 404)
@@ -214,18 +329,14 @@ try {
   assert.match(await editorView.text(), /Черновая подпись/)
   assert.doesNotMatch(await visibleText('/photos/' + slug), /Черновая подпись/)
   assert.equal((await fetch(origin + '/api/archive-entries')).status, 403)
-  const person = await create('people', {
-    name: 'Проверочный инструктор',
-    bio: 'Тест',
-    _status: 'published',
-  })
-  await api('PATCH', 'sessions/' + first.id, {
-    team: [{ person: person.id, role: 'Инструктор' }],
-    _status: 'published',
-  })
-  assert.match(await visibleText('/sessions/' + first.id), /Проверочный инструктор/)
+  await updateFirst({ team: [{ person: person.id, role: 'Инструктор' }] })
+  const withTeam = await renderedHTML(firstPage)
+  assert.match(withTeam, /Команда заезда[\s\S]*Проверочный инструктор[\s\S]*Инструктор/)
+  assert.ok(withTeam.includes('href="/team/' + slug + '"'))
+  assert.doesNotMatch(await visibleText(secondPage), /Проверочный инструктор/)
   await create('news', {
     slug,
+    program: program.id,
     title: 'Летняя новость',
     body: 'Анонс программы',
     category: 'Лето',
@@ -257,6 +368,11 @@ try {
   assert.match(await visibleText('/reviews'), /Открытый отзыв/)
   assert.match(await visibleText('/courses/' + slug), /Мастерская/)
   assert.match(await visibleText('/news/' + slug), /Анонс программы/)
+  for (const path of ['/news', '/news/' + slug, '/photos/' + slug]) {
+    const related = await renderedHTML(path)
+    assert.ok(related.includes('href="' + firstPage + '"'), path)
+    assert.doesNotMatch(related, /href="\/programs/)
+  }
   assert.match(await visibleText('/'), /Летняя новость/)
   assert.match(await visibleText('/seasons/' + day(10).slice(0, 4) + '/autumn'), /15 678 ₽/)
   for (const path of [

@@ -231,44 +231,45 @@ export interface Media {
   };
 }
 /**
+ * Опишите место один раз, чтобы выбирать его в разных заездах.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "venues".
  */
 export interface Venue {
   id: number;
-  importKey?: string | null;
-  importDigest?: string | null;
-  /**
-   * Снятие отметки не меняет историческое место опубликованных заездов.
-   */
-  listed?: boolean | null;
   title: string;
   locality: string;
-  cover?: (number | null) | Media;
   description?: string | null;
+  lodging?: string | null;
+  meals?: string | null;
+  grounds?: string | null;
   website?: string | null;
+  cover?: (number | null) | Media;
+  gallery?: (number | Media)[] | null;
+  /**
+   * В истории заездов сохраняются название и населённый пункт на дату выбора.
+   */
+  listed?: boolean | null;
+  importKey?: string | null;
+  importDigest?: string | null;
   updatedAt: string;
   createdAt: string;
 }
 /**
+ * Сюжет и занятия для разных заездов. Место, даты и стоимость выбираются в заезде.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "programs".
  */
 export interface Program {
   id: number;
-  importKey?: string | null;
-  importDigest?: string | null;
   title: string;
-  /**
-   * Можно исправить до первой публикации.
-   */
-  slug: string;
-  /**
-   * Убирает программу из текущего каталога и ближайших заездов. Архив по годам и прямые ссылки сохраняются.
-   */
-  archived?: boolean | null;
   summary: string;
+  eyebrow?: string | null;
+  legendTitle?: string | null;
   legend?: string | null;
+  notes?: string | null;
   activities?:
     | {
         title: string;
@@ -279,55 +280,33 @@ export interface Program {
     | null;
   cover?: (number | null) | Media;
   images?: (number | Media)[] | null;
-  eyebrow?: string | null;
-  legendTitle?: string | null;
+  gallery?: (number | Media)[] | null;
+  /**
+   * Убирает программу из текущего каталога и ближайших заездов. Архив по годам и прямые ссылки сохраняются.
+   */
+  archived?: boolean | null;
   themeKey: string;
+  slug: string;
+  importKey?: string | null;
+  importDigest?: string | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Выберите программу и место, укажите даты, состав команды и условия заезда.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "sessions".
  */
 export interface Session {
   id: number;
-  importKey?: string | null;
-  importDigest?: string | null;
-  /**
-   * Меняет цвета и иллюстрации только на странице этого заезда. Сезон в календаре и фильтрах останется прежним.
-   */
-  sessionTheme?: ('neutral' | 'autumn' | 'winter' | 'spring' | 'summer') | null;
-  /**
-   * Виден только сотрудникам. Сверьте даты и цены перед публикацией.
-   */
-  sourceNotes?: string | null;
-  edition?: string | null;
-  dayCamp?: boolean | null;
-  venueTitle?: string | null;
-  venueLocality?: string | null;
-  included?: string | null;
-  schedule?: string | null;
-  preparation?: string | null;
-  discounts?: string | null;
-  discountUntil?: string | null;
-  guides?: (number | Page)[] | null;
-  questions?:
-    | {
-        question: string;
-        answer: string;
-        id?: string | null;
-      }[]
-    | null;
-  team?:
-    | {
-        person: number | Person;
-        role: string;
-        id?: string | null;
-      }[]
-    | null;
   program: number | Program;
   venue: number | Venue;
+  /**
+   * Если оставить пустым, на странице будет название программы.
+   */
+  edition?: string | null;
   /**
    * Календарная дата в формате ГГГГ-ММ-ДД.
    */
@@ -336,15 +315,92 @@ export interface Session {
    * Календарная дата в формате ГГГГ-ММ-ДД.
    */
   endDay: string;
-  timeZone: string;
-  season: 'winter' | 'spring' | 'summer' | 'autumn';
   minAge: number;
   maxAge: number;
-  price?: number | null;
+  season: 'winter' | 'spring' | 'summer' | 'autumn';
   enrollment: 'announced' | 'open' | 'full' | 'closed' | 'cancelled';
+  /**
+   * Обязательна при открытом наборе.
+   */
   bookingURL?: string | null;
+  dayCamp?: boolean | null;
+  /**
+   * Меняет цвета и иллюстрации только на странице этого заезда. Сезон в календаре и фильтрах останется прежним.
+   */
+  sessionTheme?: ('neutral' | 'autumn' | 'winter' | 'spring' | 'summer') | null;
+  team?:
+    | {
+        person: number | Person;
+        role: string;
+        id?: string | null;
+      }[]
+    | null;
+  price?: number | null;
+  includedItems?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  loyaltyEnabled?: boolean | null;
+  loyaltyOffers?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  discounts?: string | null;
+  /**
+   * Дата в формате ГГГГ-ММ-ДД. Оставьте пустым, если срока нет.
+   */
+  discountUntil?: string | null;
   transfer?: string | null;
   accommodation?: string | null;
+  /**
+   * Каждое событие с новой строки. Например, «9:30 Завтрак».
+   */
+  schedule?: string | null;
+  preparation?: string | null;
+  guides?: (number | Page)[] | null;
+  questions?:
+    | {
+        question: string;
+        answer: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Перенесите актуальные услуги по одной во вкладку «Стоимость и скидки».
+   */
+  included?: string | null;
+  /**
+   * Виден только сотрудникам. Сверьте даты и цены перед публикацией.
+   */
+  sourceNotes?: string | null;
+  venueTitle?: string | null;
+  venueLocality?: string | null;
+  timeZone: string;
+  importKey?: string | null;
+  importDigest?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "people".
+ */
+export interface Person {
+  id: number;
+  importKey?: string | null;
+  importDigest?: string | null;
+  name: string;
+  slug?: string | null;
+  listed?: boolean | null;
+  sortOrder?: number | null;
+  bio?: string | null;
+  portrait?: (number | null) | Media;
+  images?: (number | Media)[] | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -407,25 +463,6 @@ export interface Document {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "people".
- */
-export interface Person {
-  id: number;
-  importKey?: string | null;
-  importDigest?: string | null;
-  name: string;
-  slug?: string | null;
-  listed?: boolean | null;
-  sortOrder?: number | null;
-  bio?: string | null;
-  portrait?: (number | null) | Media;
-  images?: (number | Media)[] | null;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -822,14 +859,18 @@ export interface MediaSelect<T extends boolean = true> {
  * via the `definition` "venues_select".
  */
 export interface VenuesSelect<T extends boolean = true> {
-  importKey?: T;
-  importDigest?: T;
-  listed?: T;
   title?: T;
   locality?: T;
-  cover?: T;
   description?: T;
+  lodging?: T;
+  meals?: T;
+  grounds?: T;
   website?: T;
+  cover?: T;
+  gallery?: T;
+  listed?: T;
+  importKey?: T;
+  importDigest?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -838,13 +879,12 @@ export interface VenuesSelect<T extends boolean = true> {
  * via the `definition` "programs_select".
  */
 export interface ProgramsSelect<T extends boolean = true> {
-  importKey?: T;
-  importDigest?: T;
   title?: T;
-  slug?: T;
-  archived?: T;
   summary?: T;
+  eyebrow?: T;
+  legendTitle?: T;
   legend?: T;
+  notes?: T;
   activities?:
     | T
     | {
@@ -855,9 +895,12 @@ export interface ProgramsSelect<T extends boolean = true> {
       };
   cover?: T;
   images?: T;
-  eyebrow?: T;
-  legendTitle?: T;
+  gallery?: T;
+  archived?: T;
   themeKey?: T;
+  slug?: T;
+  importKey?: T;
+  importDigest?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -867,19 +910,45 @@ export interface ProgramsSelect<T extends boolean = true> {
  * via the `definition` "sessions_select".
  */
 export interface SessionsSelect<T extends boolean = true> {
-  importKey?: T;
-  importDigest?: T;
-  sessionTheme?: T;
-  sourceNotes?: T;
+  program?: T;
+  venue?: T;
   edition?: T;
+  startDay?: T;
+  endDay?: T;
+  minAge?: T;
+  maxAge?: T;
+  season?: T;
+  enrollment?: T;
+  bookingURL?: T;
   dayCamp?: T;
-  venueTitle?: T;
-  venueLocality?: T;
-  included?: T;
-  schedule?: T;
-  preparation?: T;
+  sessionTheme?: T;
+  team?:
+    | T
+    | {
+        person?: T;
+        role?: T;
+        id?: T;
+      };
+  price?: T;
+  includedItems?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  loyaltyEnabled?: T;
+  loyaltyOffers?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
   discounts?: T;
   discountUntil?: T;
+  transfer?: T;
+  accommodation?: T;
+  schedule?: T;
+  preparation?: T;
   guides?: T;
   questions?:
     | T
@@ -888,26 +957,13 @@ export interface SessionsSelect<T extends boolean = true> {
         answer?: T;
         id?: T;
       };
-  team?:
-    | T
-    | {
-        person?: T;
-        role?: T;
-        id?: T;
-      };
-  program?: T;
-  venue?: T;
-  startDay?: T;
-  endDay?: T;
+  included?: T;
+  sourceNotes?: T;
+  venueTitle?: T;
+  venueLocality?: T;
   timeZone?: T;
-  season?: T;
-  minAge?: T;
-  maxAge?: T;
-  price?: T;
-  enrollment?: T;
-  bookingURL?: T;
-  transfer?: T;
-  accommodation?: T;
+  importKey?: T;
+  importDigest?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;

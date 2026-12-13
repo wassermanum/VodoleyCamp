@@ -32,7 +32,7 @@ export default async function Season(props: Props) {
   const visible = age === undefined ? rows : rows.filter((s) => s.minAge <= age && age <= s.maxAge)
   return (
     <>
-      <PageHead title={title} art="compass" back="/programs" backLabel="Все смены" />
+      <PageHead title={title} art="compass" back="/sessions" backLabel="Все заезды" />
       <form
         key={age ?? 'any'}
         className="filter"
@@ -52,8 +52,8 @@ export default async function Season(props: Props) {
         <p>В этом сезоне нет заездов для указанного возраста.</p>
       )}
       <nav className="subnav" aria-label="Другие варианты">
-        <Link href={listURL('/programs', { season, year, age })}>Смотреть по программам</Link>
-        <Link href={listURL('/programs', { age })}>Подобрать другой сезон</Link>
+        <Link href={listURL('/sessions', { year, age })}>Все заезды за {year} год</Link>
+        <Link href={listURL('/sessions', { age })}>Подобрать другой сезон</Link>
       </nav>
     </>
   )

@@ -57,6 +57,13 @@ const server = spawn(process.execPath, [next, 'start', '-H', '127.0.0.1', '-p', 
 })
 const stopped = once(server, 'exit')
 const manual = (path) => fetch(origin + path, { redirect: 'manual' })
+async function checkRedirect(path, status, expected) {
+  const response = await manual(path)
+  assert.equal(response.status, status, path)
+  const location = response.headers.get('location')
+  assert.ok(location, path)
+  assert.equal(new URL(location, origin).href, origin + expected, path)
+}
 try {
   for (let i = 0; i < 60; i++) {
     if (
@@ -80,8 +87,10 @@ try {
     (await (await manual('/robots.txt')).text()).includes('Sitemap: ' + origin + '/sitemap.xml'),
   )
   const sitemap = await (await manual('/sitemap.xml')).text()
+  assert.ok(sitemap.includes('<loc>' + origin + '/sessions</loc>'))
   assert.ok(sitemap.includes('<loc>' + origin + target + '</loc>'))
   assert.doesNotMatch(sitemap, /\/(admin|preview|api)\//)
+  assert.ok(!sitemap.includes(origin + '/programs'))
   assert.ok(!sitemap.includes('/photos/hogwarts-2024'))
   assert.equal((await manual('/photos/hogwarts-2024')).status, 404)
   assert.ok(!(await (await manual('/photos')).text()).includes('/photos/hogwarts-2024'))
@@ -90,7 +99,19 @@ try {
   assert.equal((await manual(album)).status, 404)
   assert.equal((await manual('/legacy-route?source=' + autumn)).status, 404)
   assert.equal((await manual('/wp-content/uploads/non-existent.jpg')).status, 404)
-  assert.equal((await manual('/programs')).status, 200)
+  await checkRedirect('/programs', 308, '/sessions')
+  await checkRedirect(
+    '/programs?age=7&year=2026&season=autumn&campaign=ignored&page=2',
+    308,
+    '/sessions?season=autumn&year=2026&age=7&page=2',
+  )
+  await checkRedirect('/programs/puteshestvie-v-hogvarts', 307, target)
+  assert.equal((await manual('/programs/no-such-program')).status, 404)
+  const catalog = await manual('/sessions?season=autumn&year=2026&age=7')
+  assert.equal(catalog.status, 200)
+  const cards = (await catalog.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '')
+  assert.ok(cards.includes('href="' + target + '"'))
+  assert.doesNotMatch(cards, /href="\/programs/)
   console.log('Legacy pilot redirects verified, empty album remains unavailable.')
 } finally {
   server.kill()

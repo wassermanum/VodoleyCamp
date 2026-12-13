@@ -1,6 +1,6 @@
 import { SessionDetails } from '../details'
 import { notFound } from 'next/navigation'
-import { getSession } from '@/lib/content/catalog'
+import { getSession, sessionTitle } from '@/lib/content/catalog'
 import { recordID } from '../../query'
 export const dynamic = 'force-dynamic'
 export default async function SessionPage({ params }: { params: Promise<{ id: string }> }) {
@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const data = await getSession(id)
   return data && typeof data.program === 'object' && data.program
     ? {
-        title: (data.edition || data.program.title) + ' · ' + data.startDay,
+        title: sessionTitle(data) + ' · ' + data.startDay,
         description: data.program.summary,
         alternates: { canonical: '/sessions/' + id },
       }

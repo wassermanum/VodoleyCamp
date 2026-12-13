@@ -1,7 +1,7 @@
 import { Pagination } from '../pagination'
 import Link from 'next/link'
 import { PageHead } from '../journal'
-import { pageNumber } from '@/lib/content/catalog'
+import { pageNumber, sessionLinks } from '@/lib/content/catalog'
 import { listAlbums } from '@/lib/content/photos'
 import { AlbumList } from './album-list'
 import { listURL, recordID, yearValue } from '../query'
@@ -39,20 +39,21 @@ export default async function Gallery({ searchParams }: Props) {
   )
   const parameters = listURL('', { program, session, year })
   const first = result.docs[0]
-  const title =
-    program && first?.program && typeof first.program === 'object' ? first.program.title : null
+  const related =
+    program && first?.program && typeof first.program === 'object' ? first.program : null
+  const target =
+    session && first?.session && typeof first.session === 'object'
+      ? '/sessions/' + session
+      : related && (await sessionLinks([related.id])).get(related.id)
   return (
     <>
       <PageHead
         title="Фотодневник"
-        intro={title || (session ? 'Альбомы заезда' : 'Альбомы смен по годам.')}
+        intro={related?.title || (session ? 'Альбомы заезда' : 'Альбомы смен по годам.')}
         art="twig"
       />
       <nav className="subnav" aria-label="Разделы фотодневника">
-        {program && title && <Link href={'/programs/' + program}>К программе</Link>}
-        {session && first?.session && typeof first.session === 'object' && (
-          <Link href={'/sessions/' + session}>К заезду</Link>
-        )}
+        {target && <Link href={target}>К заезду</Link>}
         <Link href="/videos">Видео лагеря</Link>
       </nav>
       <form

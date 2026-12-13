@@ -6,7 +6,7 @@ import { useRef } from 'react'
 
 export function MainMenu({ links }: { links: { label: string; path: string }[] }) {
   const path = usePathname()
-  const section = /^\/(sessions|seasons)\//.test(path) ? '/programs' : path
+  const section = path.startsWith('/seasons/') ? '/sessions' : path
   const menu = useRef<HTMLDetailsElement>(null)
   function close() {
     if (menu.current) menu.current.open = false

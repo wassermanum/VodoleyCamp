@@ -25,11 +25,20 @@ try {
         await m.up(args)
       }
       await tx.execute(
-        sql`select version_venue_title, version_session_theme from _sessions_v limit 1`,
+        sql`select version_venue_title, version_session_theme, version_loyalty_enabled from _sessions_v limit 1`,
       )
-      await tx.execute(sql`select session_theme from sessions limit 1`)
-      await tx.execute(sql`select version_archived from _programs_v limit 1`)
-      await tx.execute(sql`select archived from programs limit 1`)
+      await tx.execute(sql`select session_theme, loyalty_enabled from sessions limit 1`)
+      await tx.execute(sql`select version_archived, version_notes from _programs_v limit 1`)
+      await tx.execute(sql`select archived, notes from programs limit 1`)
+      await tx.execute(sql`select lodging, meals, grounds from venues limit 1`)
+      await tx.execute(sql`select media_id from venues_rels limit 1`)
+      await tx.execute(sql`
+        select text from sessions_included_items
+        union all select text from sessions_loyalty_offers
+        union all select text from _sessions_v_version_included_items
+        union all select text from _sessions_v_version_loyalty_offers
+        limit 1
+      `)
       throw rollback
     })
     .catch((e) => {

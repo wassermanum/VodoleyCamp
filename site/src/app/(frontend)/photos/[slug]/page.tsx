@@ -3,7 +3,7 @@ import { legacyAlbumLink } from '@/lib/content/site'
 import Link from 'next/link'
 import { PageHead } from '../../journal'
 import { notFound } from 'next/navigation'
-import { pageNumber } from '@/lib/content/catalog'
+import { pageNumber, sessionLinks } from '@/lib/content/catalog'
 import { albumItems, getAlbum } from '@/lib/content/photos'
 import { reader } from '@/lib/content/reader'
 import { Gallery } from '../gallery'
@@ -23,25 +23,26 @@ export default async function AlbumPage({
   const album = await getAlbum((await params).slug)
   if (!album) notFound()
   const source = legacyAlbumLink(album.sourceURL)
-  const photos = await albumItems(album.id, pageNumber((await searchParams).page))
+  const program = typeof album.program === 'object' ? album.program : null
+  const linked = album.session && typeof album.session === 'object' ? album.session : null
+  const page = pageNumber((await searchParams).page)
+  const [photos, links] = await Promise.all([
+    albumItems(album.id, page),
+    program && !linked ? sessionLinks([program.id]) : null,
+  ])
+  const session = linked ? '/sessions/' + linked.id : program && links?.get(program.id)
   return (
     <>
       <PageHead
         title={albumHeading(album)}
-        art={
-          theme(album.program && typeof album.program === 'object' ? album.program.themeKey : null)
-            .accent
-        }
+        art={theme(program?.themeKey).accent}
         back="/photos"
         backLabel="Фотодневник"
       />
-      {album.program && typeof album.program === 'object' && (
+      {program && (
         <nav className="subnav" aria-label="Ссылки альбома">
-          <Link href={'/programs/' + album.program.slug}>{album.program.title}</Link>
-          {album.session && typeof album.session === 'object' && (
-            <Link href={'/sessions/' + album.session.id}>К заезду</Link>
-          )}
-          <Link href={'/photos?program=' + album.program.slug}>Все альбомы программы</Link>
+          <Link href={session || '/sessions'}>{session ? program.title : 'Все заезды'}</Link>
+          <Link href={'/photos?program=' + program.slug}>Все альбомы по теме</Link>
         </nav>
       )}
       {album.description && <p>{album.description}</p>}

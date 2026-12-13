@@ -10,7 +10,7 @@ export function newsCategory(value: string) {
   return value
 }
 export const defaultMenu = [
-  { label: 'Смены', path: '/programs' },
+  { label: 'Заезды', path: '/sessions' },
   { label: 'О лагере', path: '/about' },
   { label: 'Занятия', path: '/courses' },
   { label: 'Фото', path: '/photos' },
@@ -19,7 +19,11 @@ export const defaultMenu = [
 ]
 export function menu(settings: SiteSetting, footer = false) {
   const links = settings.navigation?.filter((item) => footer || !item.footerOnly)
-  return links?.length ? links : defaultMenu
+  if (!links?.length) return defaultMenu
+  return links.map(({ label, path }) => ({
+    label,
+    path: path.replace(/^\/programs\/?(?=$|[?#])/, '/sessions'),
+  }))
 }
 export function legacyAlbumLink(url?: string | null) {
   if (!url) return null
