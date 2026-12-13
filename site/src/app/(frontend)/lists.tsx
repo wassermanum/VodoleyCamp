@@ -45,7 +45,7 @@ export function ProgramImage({
   program: CardProgram
   priority?: boolean
 }) {
-  return program.cover && typeof program.cover === 'object' ? (
+  return program.cover && typeof program.cover === 'object' && program.cover.url ? (
     <Photo file={program.cover} size="card" priority={priority} />
   ) : (
     <Art name={theme(program.themeKey).cover} priority={priority} />

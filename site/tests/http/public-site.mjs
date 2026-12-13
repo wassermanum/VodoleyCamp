@@ -123,13 +123,14 @@ try {
     bookingURL: 'https://example.invalid/book',
     _status: 'published',
   }
-  const first = await create('sessions', data)
+  const first = await create('sessions', { ...data, edition: program.summary })
   const second = await create('sessions', { ...data, price: 21000 })
   await api('PATCH', 'sessions/' + first.id, { price: 15678, _status: 'published' })
   for (const path of ['/', '/programs', '/programs/' + slug, '/sessions/' + first.id]) {
     assert.match(await visibleText(path), /15 678 ₽/, path)
   }
   assert.match(await visibleText('/sessions/' + second.id), /21 000 ₽/)
+  assert.equal((await visibleText('/programs')).split(program.summary).length, 2)
   const png = await sharp({
     create: { width: 480, height: 400, channels: 3, background: '#0080ff' },
   })
@@ -232,10 +233,10 @@ try {
     '/news',
     '/courses',
     '/health',
-    '/robots.txt',
-    '/sitemap.xml',
   ])
     await visibleText(path)
+  assert.match(await visibleText('/robots.txt'), /Disallow: \/(?: |$)/)
+  assert.equal((await visibleText('/sitemap.xml')).trim(), '')
   assert.equal((await fetch(origin + '/not-an-index')).status, 404)
   const pdfForm = new FormData()
   pdfForm.set(

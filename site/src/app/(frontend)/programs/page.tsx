@@ -66,7 +66,7 @@ export default async function Programs({ searchParams }: Props) {
             min="1000"
             max="9999"
             type="number"
-            placeholder="Ближайшие"
+            placeholder="ГГГГ"
             name="year"
             defaultValue={year}
           />
@@ -83,8 +83,8 @@ export default async function Programs({ searchParams }: Props) {
       )}
       {result.docs.length ? (
         <>
-          {result.docs.map((p) => {
-            const rows = groups.get(p.id) ?? []
+          {result.docs.map((p, index) => {
+            const rows = (groups.get(p.id) ?? []).slice(0, 6)
             return (
               <article className="catalog-entry" key={p.id}>
                 <Link
@@ -93,15 +93,17 @@ export default async function Programs({ searchParams }: Props) {
                   aria-label={p.title}
                   tabIndex={-1}
                 >
-                  <ProgramImage program={p} />
+                  <ProgramImage program={p} priority={index === 0} />
                 </Link>
                 <div>
                   <h2>
                     <Link href={'/programs/' + p.slug}>{p.title}</Link>
                   </h2>
-                  <p>{p.summary}</p>
+                  {p.summary && !rows.some((row) => row.edition === p.summary) && (
+                    <p>{p.summary}</p>
+                  )}
                   {rows.length ? (
-                    <SessionList rows={rows.slice(0, 6)} now={now} />
+                    <SessionList rows={rows} now={now} />
                   ) : (
                     <p>Новые даты пока не объявлены.</p>
                   )}

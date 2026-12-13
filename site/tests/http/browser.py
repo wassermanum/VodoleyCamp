@@ -36,6 +36,11 @@ with sync_playwright() as pw:
                     "nodes => nodes.map(n => Math.round(n.getBoundingClientRect().top))")
                 if width <= 640:
                     assert positions == sorted(positions), positions
+            if path == "/programs":
+                cover = page.locator(".catalog-entry img").first
+                assert cover.get_attribute("loading") != "lazy"
+                cover.evaluate("image => image.decode()")
+                assert cover.evaluate("image => image.naturalWidth > 0")
             if path == "/sessions/" + session:
                 assert page.locator("a[href='https://example.invalid/book']").count() == 1
                 assert page.locator(f'main a[href="/photos/{slug}"]').count() == 1
