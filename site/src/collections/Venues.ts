@@ -6,7 +6,12 @@ export const Venues: CollectionConfig = {
   slug: 'venues',
   labels: { singular: 'База', plural: 'Базы' },
   admin: { useAsTitle: 'title' },
-  access: { create: staff, update: staff, delete: admin, read: () => true },
+  access: {
+    create: staff,
+    update: staff,
+    delete: admin,
+    read: ({ req }) => (req.user ? true : { listed: { equals: true } }),
+  },
   hooks: {
     beforeDelete: [
       async ({ id, req }) => {
@@ -21,6 +26,13 @@ export const Venues: CollectionConfig = {
   },
   fields: [
     ...importFields,
+    {
+      name: 'listed',
+      type: 'checkbox',
+      label: 'Показывать в справочнике баз',
+      defaultValue: true,
+      admin: { description: 'Снятие отметки не меняет историческое место опубликованных заездов.' },
+    },
     { name: 'title', type: 'text', label: 'Название', required: true },
     { name: 'locality', type: 'text', label: 'Населённый пункт', required: true },
     { name: 'cover', type: 'upload', relationTo: 'media', label: 'Фотография' },

@@ -4,6 +4,7 @@ import * as migration_20261210_204901_editorial from './20261210_204901_editoria
 import * as migration_20261210_205241_pilot_sources from './20261210_205241_pilot_sources';
 import * as migration_20261210_212121_trial_program_themes from './20261210_212121_trial_program_themes';
 import * as migration_20261212_171609_site_foundation from './20261212_171609_site_foundation';
+import * as migration_20261213_061615_editorial_transfer from './20261213_061615_editorial_transfer';
 
 export const migrations = [
   {
@@ -34,6 +35,11 @@ export const migrations = [
   {
     up: migration_20261212_171609_site_foundation.up,
     down: migration_20261212_171609_site_foundation.down,
-    name: '20261212_171609_site_foundation'
+    name: '20261212_171609_site_foundation',
+  },
+  {
+    up: migration_20261213_061615_editorial_transfer.up,
+    down: migration_20261213_061615_editorial_transfer.down,
+    name: '20261213_061615_editorial_transfer'
   },
 ];

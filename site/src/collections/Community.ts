@@ -2,6 +2,7 @@ import type { CollectionConfig, Field, Where } from 'payload'
 import { publicContent } from '../access/content'
 import { validBookingURL } from '../lib/content/calendar'
 import { address, protectSlug } from './guards'
+import { importFields } from './import-fields'
 
 const title: Field = { name: 'title', type: 'text', required: true, label: 'Заголовок' }
 const body: Field = { name: 'body', type: 'textarea', required: true, label: 'Текст' }
@@ -29,6 +30,7 @@ export const News: CollectionConfig = {
   labels: { singular: 'Новость', plural: 'Новости' },
   hooks: { beforeChange: [protectSlug] },
   fields: [
+    ...importFields,
     title,
     address,
     { name: 'publishedAt', type: 'date', label: 'Дата публикации', required: true, index: true },
@@ -44,6 +46,7 @@ export const Courses: CollectionConfig = {
   labels: { singular: 'Курс', plural: 'Регулярные занятия' },
   hooks: { beforeChange: [protectSlug] },
   fields: [
+    ...importFields,
     title,
     address,
     order,
@@ -77,6 +80,7 @@ export const Reviews: CollectionConfig = {
         : { and: [{ approved: { equals: true } }, { _status: { equals: 'published' } }] },
   },
   fields: [
+    ...importFields,
     title,
     body,
     { name: 'signature', label: 'Подпись для публикации', type: 'text' },

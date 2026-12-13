@@ -231,6 +231,10 @@ export interface Venue {
   id: number;
   importKey?: string | null;
   importDigest?: string | null;
+  /**
+   * Снятие отметки не меняет историческое место опубликованных заездов.
+   */
+  listed?: boolean | null;
   title: string;
   locality: string;
   cover?: (number | null) | Media;
@@ -277,6 +281,10 @@ export interface Session {
   id: number;
   importKey?: string | null;
   importDigest?: string | null;
+  /**
+   * Виден только сотрудникам. Сверьте даты и цены перед публикацией.
+   */
+  sourceNotes?: string | null;
   edition?: string | null;
   dayCamp?: boolean | null;
   venueTitle?: string | null;
@@ -330,6 +338,8 @@ export interface Session {
  */
 export interface Page {
   id: number;
+  importKey?: string | null;
+  importDigest?: string | null;
   title: string;
   /**
    * Можно исправить до первой публикации.
@@ -383,6 +393,8 @@ export interface Document {
  */
 export interface Person {
   id: number;
+  importKey?: string | null;
+  importDigest?: string | null;
   name: string;
   slug?: string | null;
   listed?: boolean | null;
@@ -443,6 +455,8 @@ export interface AlbumItem {
  */
 export interface News {
   id: number;
+  importKey?: string | null;
+  importDigest?: string | null;
   title: string;
   /**
    * Можно исправить до первой публикации.
@@ -463,6 +477,8 @@ export interface News {
  */
 export interface Course {
   id: number;
+  importKey?: string | null;
+  importDigest?: string | null;
   title: string;
   /**
    * Можно исправить до первой публикации.
@@ -489,6 +505,8 @@ export interface Course {
  */
 export interface Review {
   id: number;
+  importKey?: string | null;
+  importDigest?: string | null;
   title: string;
   body: string;
   signature?: string | null;
@@ -723,6 +741,7 @@ export interface MediaSelect<T extends boolean = true> {
 export interface VenuesSelect<T extends boolean = true> {
   importKey?: T;
   importDigest?: T;
+  listed?: T;
   title?: T;
   locality?: T;
   cover?: T;
@@ -764,6 +783,7 @@ export interface ProgramsSelect<T extends boolean = true> {
 export interface SessionsSelect<T extends boolean = true> {
   importKey?: T;
   importDigest?: T;
+  sourceNotes?: T;
   edition?: T;
   dayCamp?: T;
   venueTitle?: T;
@@ -849,6 +869,8 @@ export interface AlbumItemsSelect<T extends boolean = true> {
  * via the `definition` "pages_select".
  */
 export interface PagesSelect<T extends boolean = true> {
+  importKey?: T;
+  importDigest?: T;
   title?: T;
   slug?: T;
   section?: T;
@@ -864,6 +886,8 @@ export interface PagesSelect<T extends boolean = true> {
  * via the `definition` "people_select".
  */
 export interface PeopleSelect<T extends boolean = true> {
+  importKey?: T;
+  importDigest?: T;
   name?: T;
   slug?: T;
   listed?: T;
@@ -898,6 +922,8 @@ export interface DocumentsSelect<T extends boolean = true> {
  * via the `definition` "news_select".
  */
 export interface NewsSelect<T extends boolean = true> {
+  importKey?: T;
+  importDigest?: T;
   title?: T;
   slug?: T;
   publishedAt?: T;
@@ -914,6 +940,8 @@ export interface NewsSelect<T extends boolean = true> {
  * via the `definition` "courses_select".
  */
 export interface CoursesSelect<T extends boolean = true> {
+  importKey?: T;
+  importDigest?: T;
   title?: T;
   slug?: T;
   sortOrder?: T;
@@ -938,6 +966,8 @@ export interface CoursesSelect<T extends boolean = true> {
  * via the `definition` "reviews_select".
  */
 export interface ReviewsSelect<T extends boolean = true> {
+  importKey?: T;
+  importDigest?: T;
   title?: T;
   body?: T;
   signature?: T;

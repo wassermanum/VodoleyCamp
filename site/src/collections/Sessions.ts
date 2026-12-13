@@ -93,6 +93,13 @@ export const Sessions: CollectionConfig = {
   },
   fields: [
     ...importFields,
+    {
+      name: 'sourceNotes',
+      type: 'textarea',
+      label: 'Архивный текст для сверки условий',
+      access: { read: ({ req }) => Boolean(req.user) },
+      admin: { description: 'Виден только сотрудникам. Сверьте даты и цены перед публикацией.' },
+    },
     { name: 'edition', label: 'Название конкретной смены', type: 'text' },
     { name: 'dayCamp', label: 'Дневная городская смена', type: 'checkbox', defaultValue: false },
     {

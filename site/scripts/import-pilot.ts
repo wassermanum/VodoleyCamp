@@ -1,12 +1,9 @@
 import 'dotenv/config'
-import { createHash } from 'node:crypto'
+import { digest, importState, requireLocalDatabase } from './lib/import-state'
 import { getPayload, type RequiredDataFromCollectionSlug } from 'payload'
 import config from '../src/payload.config'
 
-const connection = new URL(process.env.DATABASE_URL || '')
-if (!['localhost', '127.0.0.1', '[::1]'].includes(connection.hostname)) {
-  throw new Error('Пилот подготовлен для локальной базы. Укажите её в DATABASE_URL.')
-}
+requireLocalDatabase(process.env.DATABASE_URL)
 const payload = await getPayload({ config })
 const tx = await payload.db.beginTransaction()
 if (tx == null) throw new Error('Не удалось начать транзакцию.')
@@ -17,18 +14,24 @@ async function save<C extends Imported>(
   importKey: string,
   data: RequiredDataFromCollectionSlug<C>,
 ) {
-  const importDigest = createHash('sha256').update(JSON.stringify(data)).digest('hex')
+  const importDigest = digest(data)
   const existing = (
     await payload.find({
       collection,
       req,
       overrideAccess: true,
       depth: 0,
+      draft: collection !== 'venues',
       limit: 1,
       where: { importKey: { equals: importKey } },
     })
   ).docs[0]
-  if (existing?.importDigest === importDigest) return existing.id
+  const state = importState(existing, data)
+  if (state === 'unchanged') return existing.id
+  if (state === 'edited' || state === 'conflict')
+    throw new Error(
+      'Обнаружены редакторские изменения. Автоматическая замена отменена. ' + importKey,
+    )
   if (process.argv.includes('--check'))
     throw new Error('Проверка обнаружила изменение: ' + importKey)
   if (existing && !process.argv.includes('--accept-source-update'))

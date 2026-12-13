@@ -1,4 +1,5 @@
 import { address, protectSlug, guardUpload } from './guards'
+import { importFields } from './import-fields'
 import path from 'node:path'
 import type { CollectionConfig, Field, GlobalConfig } from 'payload'
 import {
@@ -59,6 +60,7 @@ export const Pages: CollectionConfig = {
   versions: { drafts: true },
   access: publicContent(),
   fields: [
+    ...importFields,
     { name: 'title', type: 'text', label: 'Название', required: true },
     address,
     {
@@ -111,6 +113,7 @@ export const People: CollectionConfig = {
   versions: { drafts: true },
   labels: { singular: 'Участник команды', plural: 'Команда лагеря' },
   fields: [
+    ...importFields,
     { name: 'name', type: 'text', required: true, label: 'Публичное имя' },
     {
       name: 'slug',
