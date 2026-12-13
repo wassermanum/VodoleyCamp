@@ -7,6 +7,8 @@ const __filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(__filename)
 
 const nextConfig: NextConfig = {
+  // Keep the original internal origin for rewrites, including 127.0.0.1 in containers.
+  skipProxyUrlNormalize: true,
   distDir: process.env.TRIAL_BUILD === '1' ? '.next-trial' : '.next',
   images: {
     unoptimized: true,
