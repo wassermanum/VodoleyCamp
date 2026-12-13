@@ -17,6 +17,10 @@ export const Media: CollectionConfig = {
     beforeDelete: [guardUpload],
   },
   upload: {
+    // Process the full-size file as well as derivatives. Without Sharp options
+    // Payload can copy the original JPEG, including EXIF location, unchanged.
+    constructorOptions: { failOn: 'warning' },
+    withMetadata: false,
     modifyResponseHeaders: ({ headers }) => {
       headers.set('Cache-Control', 'private, no-store')
       return headers

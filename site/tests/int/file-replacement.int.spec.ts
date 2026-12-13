@@ -34,6 +34,39 @@ async function png(background: string) {
   return { data, name: slug + '.png', size: data.length, mimetype: 'image/png' }
 }
 
+it('removes private camera metadata from the full-size JPEG and all generated sizes', async () => {
+  const marker = 'private-test-author'
+  const data = await sharp({
+    create: { width: 1900, height: 1700, channels: 3, background: '#efefef' },
+  })
+    .jpeg()
+    .withExif({ IFD0: { Artist: marker } })
+    .withMetadata({ orientation: 6 })
+    .toBuffer()
+  expect((await sharp(data).metadata()).exif?.includes(marker)).toBe(true)
+  expect((await sharp(data).metadata()).orientation).toBe(6)
+  const photo = await db.create({
+    collection: 'media',
+    data: { alt: 'Кадр', kind: 'photo', source: slug, approvalBasis: 'Тест', approved: true },
+    file: { data, name: slug + '.jpg', size: data.length, mimetype: 'image/jpeg' },
+  })
+  try {
+    for (const name of [
+      photo.filename,
+      photo.sizes?.thumbnail?.filename,
+      photo.sizes?.card?.filename,
+      photo.sizes?.large?.filename,
+    ]) {
+      if (!name) throw new Error('Expected file not generated')
+      const meta = await sharp(path.join(process.env.LOCAL_STORAGE_ROOT!, 'media', name)).metadata()
+      expect(meta.exif).toBeUndefined()
+      expect(meta.width).toBeLessThan(meta.height!)
+    }
+  } finally {
+    await db.delete({ collection: 'media', id: photo.id })
+  }
+})
+
 it('keeps all image bytes and approval intact, then switches a gallery to a separately approved file', async () => {
   const data = { alt: 'Первый снимок', kind: 'illustration' as const, source: slug }
   const original = await db.create({
