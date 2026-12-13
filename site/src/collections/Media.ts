@@ -1,4 +1,4 @@
-import { guardUpload } from './guards'
+import { guardUpload, protectUpload, replacementGuide } from './guards'
 import path from 'node:path'
 import type { CollectionConfig } from 'payload'
 import { admin, staff } from '../access/content'
@@ -13,16 +13,8 @@ export const Media: CollectionConfig = {
     read: ({ req }) => (req.user ? true : { approved: { equals: true } }),
   },
   hooks: {
+    beforeOperation: [protectUpload],
     beforeDelete: [guardUpload],
-    beforeChange: [
-      ({ data, operation, req }) => {
-        if (operation === 'update' && req.file) {
-          data.approved = false
-          data.approvalBasis = null
-        }
-        return data
-      },
-    ],
   },
   upload: {
     modifyResponseHeaders: ({ headers }) => {
@@ -65,7 +57,13 @@ export const Media: CollectionConfig = {
         )
       },
     },
-    { name: 'alt', type: 'text', label: 'Описание фотографии', required: true },
+    {
+      name: 'alt',
+      type: 'text',
+      label: 'Описание фотографии',
+      required: true,
+      admin: { description: replacementGuide },
+    },
     { name: 'source', type: 'text', label: 'Источник', required: true },
     {
       name: 'approved',

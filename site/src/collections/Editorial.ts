@@ -1,4 +1,4 @@
-import { address, protectSlug, guardUpload } from './guards'
+import { address, protectSlug, guardUpload, protectUpload, replacementGuide } from './guards'
 import { importFields } from './import-fields'
 import path from 'node:path'
 import type { CollectionConfig, Field, GlobalConfig } from 'payload'
@@ -27,13 +27,8 @@ export const Documents: CollectionConfig = {
     read: ({ req }) => (req.user ? true : { approved: { equals: true } }),
   },
   hooks: {
+    beforeOperation: [protectUpload],
     beforeDelete: [guardUpload],
-    beforeChange: [
-      ({ operation, req, data }) => {
-        if (operation === 'update' && req.file) data.approved = false
-        return data
-      },
-    ],
   },
   upload: {
     staticDir: path.resolve(process.env.LOCAL_STORAGE_ROOT || '.', 'uploads/documents'),
@@ -48,7 +43,13 @@ export const Documents: CollectionConfig = {
     },
   },
   fields: [
-    { type: 'text', name: 'title', label: 'Название', required: true },
+    {
+      type: 'text',
+      name: 'title',
+      label: 'Название',
+      required: true,
+      admin: { description: replacementGuide },
+    },
     { type: 'checkbox', name: 'approved', label: 'Разрешено публиковать', defaultValue: false },
   ],
 }

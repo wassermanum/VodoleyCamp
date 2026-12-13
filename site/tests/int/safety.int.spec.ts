@@ -85,13 +85,15 @@ it('guards files referenced by versions, drafts and public indexes, including bu
   } finally {
     await db.delete({ collection: 'albums', id: album.id })
   }
-  const changed = await db.update({
-    collection: 'media',
-    id: media.id,
-    data: { approved: true },
-    file: { ...file, name: slug + '-2.png' },
-  })
-  expect(changed.approved).toBe(false)
+  await expect(
+    db.update({
+      collection: 'media',
+      id: media.id,
+      data: { approved: true },
+      file: { ...file, name: slug + '-2.png' },
+    }),
+  ).rejects.toThrow(/новую запись/)
+  expect(await digest()).toEqual(original)
   await db.delete({ collection: 'media', id: media.id })
 }, 30000)
 

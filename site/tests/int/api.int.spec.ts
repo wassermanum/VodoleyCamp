@@ -14,11 +14,13 @@ import {
 } from '@/lib/content/catalog'
 import { isCalendarDay } from '@/lib/content/calendar'
 import type { Program, Session, User, Venue } from '@/payload-types'
+import { removeTestAccount } from './admin-fixture'
 
 let db: Payload
 let program: Program
 let venue: Venue
 let editor: User
+const accounts: User[] = []
 let first: Session
 let second: Session
 const slug = 'test-' + randomUUID()
@@ -29,6 +31,7 @@ beforeAll(async () => {
     collection: 'users',
     data: { email: slug + '@example.invalid', password: randomUUID(), role: 'editor' },
   })
+  accounts.push(editor)
   // The initial account is promoted during bootstrap. Add a regular editor in that case.
   if (editor.role === 'admin') {
     editor = await db.create({
@@ -39,6 +42,7 @@ beforeAll(async () => {
         role: 'editor',
       },
     })
+    accounts.push(editor)
   }
   venue = await db.create({
     collection: 'venues',
@@ -91,10 +95,7 @@ afterAll(async () => {
     await db.delete({ collection: 'programs', id: program.id })
   }
   if (venue) await db.delete({ collection: 'venues', id: venue.id })
-  await db.delete({
-    collection: 'users',
-    where: { email: { in: [slug + '@example.invalid', 'editor-' + slug + '@example.invalid'] } },
-  })
+  for (const account of accounts.reverse()) await removeTestAccount(db, account)
   await db.destroy()
 })
 

@@ -26,13 +26,25 @@ const child = spawn(
   [require.resolve('next/dist/bin/next'), 'start', '-H', '127.0.0.1', '-p', String(port)],
   {
     stdio: 'inherit',
-    env: { ...process.env, LOCAL_STORAGE_ROOT: storage, SITE_URL: origin },
+    env: {
+      ...process.env,
+      LOCAL_STORAGE_ROOT: storage,
+      SITE_URL: origin,
+      SITE_MODE: 'staging',
+      LEGACY_ROUTES_FILE: '',
+      SMTP_HOST: '',
+      SMTP_PORT: '',
+      SMTP_FROM_ADDRESS: '',
+      SMTP_USER: '',
+      SMTP_PASSWORD: '',
+    },
     windowsHide: true,
   },
 )
 const stopped = once(child, 'exit')
 const records = []
 let token
+let testAdmin
 async function api(method, path, body) {
   const multi = body instanceof FormData
   const headers = token ? { Authorization: 'JWT ' + token } : {}
@@ -75,9 +87,21 @@ try {
   const slug = 'http-' + randomUUID()
   const account = { email: slug + '@example.invalid', password: randomUUID() }
   const { user } = await api('POST', 'users/first-register', account)
+  testAdmin = { id: user.id, email: account.email }
   token = (await api('POST', 'users/login', account)).token
-  records.push('users/' + user.id)
   assert.equal(user.role, 'admin')
+  for (const method of ['PATCH', 'DELETE']) {
+    const response = await fetch(origin + '/api/users/' + user.id, {
+      method,
+      headers: {
+        Authorization: 'JWT ' + token,
+        ...(method === 'PATCH' && { 'Content-Type': 'application/json' }),
+      },
+      body: method === 'PATCH' ? JSON.stringify({ role: 'editor' }) : undefined,
+    })
+    assert.equal(response.status, 409, 'Нельзя убрать последнего администратора.')
+    assert.equal((await api('GET', 'users/' + user.id)).role, 'admin')
+  }
   const venue = await create('venues', { title: 'Проверочная база', locality: 'Тест' })
   const program = await create('programs', {
     slug,
@@ -128,6 +152,7 @@ try {
     for (const name of [media.filename, media.sizes.thumbnail.filename]) {
       const r = await fetch(origin + '/api/media/file/' + name)
       assert.ok(approved ? r.status === 200 : [403, 404].includes(r.status), name)
+      if (approved) assert.match(r.headers.get('cache-control') || '', /no-store/)
       await r.arrayBuffer()
     }
   }
@@ -222,6 +247,10 @@ try {
   )
   pdfForm.set('_payload', JSON.stringify({ title: 'Контрольный PDF', approved: true }))
   const pdf = await create('documents', pdfForm)
+  const documentResponse = await fetch(origin + '/api/documents/file/' + pdf.filename)
+  assert.equal(documentResponse.status, 200)
+  assert.match(documentResponse.headers.get('cache-control') || '', /no-store/)
+  await documentResponse.arrayBuffer()
   const guide = await create('pages', {
     slug,
     title: 'Памятка перед выездом',
@@ -306,6 +335,22 @@ try {
   } finally {
     child.kill()
     await stopped
-    await rm(storage, { recursive: true, force: true })
+    try {
+      if (testAdmin) {
+        const cleanup = spawn(
+          process.execPath,
+          ['--import', 'tsx', 'tests/http/cleanup-admin.ts', String(testAdmin.id), testAdmin.email],
+          {
+            stdio: 'inherit',
+            env: { ...process.env, LOCAL_STORAGE_ROOT: storage, DISABLE_PAYLOAD_HMR: 'true' },
+            windowsHide: true,
+          },
+        )
+        const [exit] = await once(cleanup, 'exit')
+        assert.equal(exit, 0, 'Не удалось убрать тестовую учётную запись.')
+      }
+    } finally {
+      await rm(storage, { recursive: true, force: true })
+    }
   }
 }

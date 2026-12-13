@@ -182,6 +182,9 @@ export interface Media {
   id: number;
   kind?: ('photo' | 'illustration') | null;
   approvalBasis?: string | null;
+  /**
+   * Чтобы заменить файл, создайте новую запись. Проверьте и одобрите её, выберите в нужных материалах и снимите допуск со старой записи.
+   */
   alt: string;
   source: string;
   approved?: boolean | null;
@@ -373,6 +376,9 @@ export interface Page {
  */
 export interface Document {
   id: number;
+  /**
+   * Чтобы заменить файл, создайте новую запись. Проверьте и одобрите её, выберите в нужных материалах и снимите допуск со старой записи.
+   */
   title: string;
   approved?: boolean | null;
   updatedAt: string;

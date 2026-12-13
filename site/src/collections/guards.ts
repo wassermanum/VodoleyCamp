@@ -2,9 +2,38 @@ import {
   APIError,
   type CollectionBeforeChangeHook,
   type CollectionBeforeDeleteHook,
+  type CollectionBeforeOperationHook,
   type Field,
 } from 'payload'
 import { sql } from '@payloadcms/db-postgres'
+
+export const replacementGuide =
+  'Чтобы заменить файл, создайте новую запись. Проверьте и одобрите её, выберите в нужных материалах и снимите допуск со старой записи.'
+
+// Payload replaces old bytes before field validation and beforeChange.
+// Keep originals and generated sizes immutable, including on bulk updates.
+export const protectUpload: CollectionBeforeOperationHook<'media' | 'documents'> = ({
+  operation,
+  args,
+  req,
+}) => {
+  if (operation !== 'create' && operation !== 'update') return
+  if (args.overwriteExistingFiles) throw new APIError(replacementGuide, 409)
+  if (operation !== 'update') return
+  const edits = req.query?.uploadEdits as
+    | {
+        crop?: unknown
+        heightInPixels?: number
+        widthInPixels?: number
+        focalPoint?: { x: number; y: number }
+      }
+    | undefined
+  // The admin UI can submit an unchanged focal point on a metadata-only save.
+  const point = edits?.focalPoint
+  const refocus = point && (point.x !== args.data?.focalX || point.y !== args.data?.focalY)
+  if (req.file || edits?.crop || edits?.heightInPixels || edits?.widthInPixels || refocus)
+    throw new APIError(replacementGuide, 409)
+}
 
 // Check every persisted reference, including historical versions, before Payload touches the disk.
 // A failed FK constraint alone cannot restore the original or its derivatives.
