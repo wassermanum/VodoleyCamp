@@ -50,26 +50,57 @@ jobs:
           BROWSER_CHECK: '1'
       - run: pnpm import:pilot
       - run: pnpm import:pilot --check
+      - run: node tests/http/legacy.mjs
       - run: pnpm exec payload migrate
       - run: pnpm test:migrations
       - run: pnpm audit --prod --audit-level high
   deployment:
-    name: Docker Compose smoke test
+    name: Docker Compose and recovery
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 30
     env:
       SITE_URL: http://127.0.0.1:3000
       POSTGRES_PASSWORD: disposablelocaldb
       PAYLOAD_SECRET: ephemeral-only-for-the-github-runner
     steps:
       - uses: actions/checkout@v4
+      - run: mkdir -p backups/redirects
       - run: docker compose -f compose.deploy.yaml --profile https config --quiet
       - run: docker compose -f compose.deploy.yaml up --build -d
-      - run: |
+      - name: Back up a database with referenced files
+        run: |
           curl --retry 25 --retry-all-errors --retry-delay 3 -fsS "$SITE_URL/health"
           curl -fsS "$SITE_URL/programs" > /dev/null
-          docker compose -f compose.deploy.yaml exec -T web test -w /data/media
-          sh deploy/backup.sh
-          (cd backups/* && sha256sum -c SHA256SUMS)
+          docker compose -f compose.deploy.yaml exec -T web sh -ec '
+            mkdir -p /data/uploads/documents
+            printf original > /data/media/example.png
+            printf thumbnail > /data/media/thumb.png
+            printf document > /data/uploads/documents/test.pdf'
+          docker compose -f compose.deploy.yaml exec -T db psql -U vodoley -d vodoley -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO media (alt,source,filename,sizes_thumbnail_filename)
+            VALUES ('Recovery check','CI','example.png','thumb.png');
+          INSERT INTO documents (title,filename) VALUES ('Recovery check','test.pdf');
+          SQL
+          BACKUP_ROOT=backups/smoke sh deploy/backup.sh
+          (cd backups/smoke/* && sha256sum -c SHA256SUMS)
+          python3 deploy/snapshot.py verify backups/smoke/*
+      - name: Restore into independent volumes and refuse reuse
+        run: |
+          python3 deploy/snapshot.py restore backups/smoke/* --compose --project vodoley_restore_ci
+          curl --retry 10 --retry-all-errors --retry-delay 3 -fsS http://127.0.0.1:3101/health
+          curl -fsS "$SITE_URL/health"
+          docker compose -p vodoley_restore_ci -f compose.deploy.yaml exec -T web sh -ec '
+            test "$(cat /data/media/example.png)" = original
+            test "$(cat /data/media/thumb.png)" = thumbnail
+            test "$(cat /data/uploads/documents/test.pdf)" = document'
+          if python3 deploy/snapshot.py restore backups/smoke/* --compose --project vodoley_restore_ci; then
+            exit 1
+          fi
+          printf 'changed' >> backups/smoke/*/files.tar
+          if python3 deploy/snapshot.py verify backups/smoke/*; then
+            exit 1
+          fi
       - if: failure()
-        run: docker compose -f compose.deploy.yaml logs --tail 80
+        run: |
+          docker compose -f compose.deploy.yaml logs --tail 80
+          docker compose -p vodoley_restore_ci -f compose.deploy.yaml logs --tail 80

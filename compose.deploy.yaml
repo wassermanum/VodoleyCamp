@@ -20,6 +20,8 @@ services:
       timeout: 5s
       retries: 20
     restart: unless-stopped
+    logging:
+      driver: local
   migrate:
     build:
       context: site
@@ -29,15 +31,29 @@ services:
       db:
         condition: service_healthy
     restart: "no"
+    logging:
+      driver: local
   web:
+    init: true
+    stop_grace_period: 30s
     build:
       context: site
       target: web
-    environment: *config
+    environment:
+      <<: *config
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_ADDRESS: ${SMTP_FROM_ADDRESS:-}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-}
+      SMTP_SECURE: ${SMTP_SECURE:-}
+      LEGACY_ROUTES_FILE: ${LEGACY_ROUTES_FILE:-}
     ports:
       - "127.0.0.1:${SITE_PORT:-3000}:3000"
     volumes:
       - files:/data
+      - ${LEGACY_ROUTES_DIR:-./backups/redirects}:/runtime/legacy:ro
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -57,6 +73,8 @@ services:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - tls:/data
     restart: unless-stopped
+    logging:
+      driver: local
 volumes:
   db:
   files:
