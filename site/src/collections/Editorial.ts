@@ -1,5 +1,6 @@
 import { address, protectSlug, guardUpload, protectUpload, replacementGuide } from './guards'
 import { importFields } from './import-fields'
+import { imagesField } from './Archive'
 import path from 'node:path'
 import type { CollectionConfig, Field, GlobalConfig } from 'payload'
 import {
@@ -104,6 +105,7 @@ export const Pages: CollectionConfig = {
       hasMany: true,
       label: 'Документы',
     },
+    imagesField(),
   ],
 }
 export const People: CollectionConfig = {
@@ -128,6 +130,7 @@ export const People: CollectionConfig = {
     { name: 'sortOrder', type: 'number', label: 'Порядок', defaultValue: 0 },
     { name: 'bio', type: 'textarea', label: 'Представление' },
     { name: 'portrait', type: 'upload', relationTo: 'media', label: 'Портрет' },
+    imagesField(),
   ],
 }
 const urlField: Field = {
@@ -200,5 +203,17 @@ export const Homepage: GlobalConfig = {
       label: 'Избранные программы по порядку',
     },
     { name: 'intro', type: 'textarea', label: 'Вступление' },
+    { name: 'cover', type: 'upload', relationTo: 'media', label: 'Главная фотография' },
+    {
+      name: 'highlights',
+      label: 'О лагере',
+      type: 'array',
+      fields: [
+        { name: 'title', type: 'text', label: 'Заголовок', required: true },
+        { name: 'description', type: 'textarea', label: 'Описание', required: true },
+      ],
+    },
+    { name: 'about', type: 'textarea', label: 'О выездных программах' },
+    imagesField(),
   ],
 }

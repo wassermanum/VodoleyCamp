@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Art } from '../journal'
 import { ProgramImage } from '../lists'
 import { Photo } from '../photos/album-list'
+import { Pictures } from '../attachments'
 export function ProgramDetails({ program, datesLabel }: { program: Program; datesLabel?: string }) {
   const style = theme(program.themeKey)
   return (
@@ -44,6 +45,7 @@ export function ProgramContent({ program }: { program: Program }) {
           </div>
         </section>
       )}
+      <Pictures files={program.images} />
       {Boolean(program.activities?.length) && (
         <section className="journal-section">
           <h2>Чем займёмся</h2>

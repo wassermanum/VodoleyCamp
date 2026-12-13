@@ -80,7 +80,9 @@ export interface Config {
     news: News;
     courses: Course;
     reviews: Review;
+    clips: Clip;
     videos: Video;
+    'archive-entries': ArchiveEntry;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -101,7 +103,9 @@ export interface Config {
     news: NewsSelect<false> | NewsSelect<true>;
     courses: CoursesSelect<false> | CoursesSelect<true>;
     reviews: ReviewsSelect<false> | ReviewsSelect<true>;
+    clips: ClipsSelect<false> | ClipsSelect<true>;
     videos: VideosSelect<false> | VideosSelect<true>;
+    'archive-entries': ArchiveEntriesSelect<false> | ArchiveEntriesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -242,6 +246,7 @@ export interface Venue {
   locality: string;
   cover?: (number | null) | Media;
   description?: string | null;
+  website?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -269,6 +274,7 @@ export interface Program {
       }[]
     | null;
   cover?: (number | null) | Media;
+  images?: (number | Media)[] | null;
   eyebrow?: string | null;
   legendTitle?: string | null;
   themeKey: string;
@@ -366,6 +372,7 @@ export interface Page {
     [k: string]: unknown;
   };
   documents?: (number | Document)[] | null;
+  images?: (number | Media)[] | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -407,6 +414,7 @@ export interface Person {
   sortOrder?: number | null;
   bio?: string | null;
   portrait?: (number | null) | Media;
+  images?: (number | Media)[] | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -471,6 +479,8 @@ export interface News {
   publishedAt: string;
   category?: string | null;
   body: string;
+  images?: (number | Media)[] | null;
+  documents?: (number | Document)[] | null;
   program?: (number | null) | Program;
   url?: string | null;
   updatedAt: string;
@@ -492,6 +502,7 @@ export interface Course {
   slug: string;
   sortOrder?: number | null;
   body: string;
+  images?: (number | Media)[] | null;
   period: string;
   groups: {
     ages: string;
@@ -515,6 +526,7 @@ export interface Review {
   importDigest?: string | null;
   title: string;
   body: string;
+  images?: (number | Media)[] | null;
   signature?: string | null;
   year?: number | null;
   program?: (number | null) | Program;
@@ -526,17 +538,66 @@ export interface Review {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "clips".
+ */
+export interface Clip {
+  id: number;
+  /**
+   * Чтобы заменить файл, создайте новую запись. Проверьте и одобрите её, выберите в нужных материалах и снимите допуск со старой записи.
+   */
+  title: string;
+  approved?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "videos".
  */
 export interface Video {
   id: number;
+  importKey?: string | null;
+  importDigest?: string | null;
   title: string;
   url: string;
   sortOrder?: number | null;
   program?: (number | null) | Program;
+  clip?: (number | null) | Clip;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "archive-entries".
+ */
+export interface ArchiveEntry {
+  id: number;
+  source: string;
+  title: string;
+  kind: string;
+  body?: string | null;
+  details:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  checksum: string;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -615,8 +676,16 @@ export interface PayloadLockedDocument {
         value: number | Review;
       } | null)
     | ({
+        relationTo: 'clips';
+        value: number | Clip;
+      } | null)
+    | ({
         relationTo: 'videos';
         value: number | Video;
+      } | null)
+    | ({
+        relationTo: 'archive-entries';
+        value: number | ArchiveEntry;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -752,6 +821,7 @@ export interface VenuesSelect<T extends boolean = true> {
   locality?: T;
   cover?: T;
   description?: T;
+  website?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -775,6 +845,7 @@ export interface ProgramsSelect<T extends boolean = true> {
         id?: T;
       };
   cover?: T;
+  images?: T;
   eyebrow?: T;
   legendTitle?: T;
   themeKey?: T;
@@ -883,6 +954,7 @@ export interface PagesSelect<T extends boolean = true> {
   sortOrder?: T;
   body?: T;
   documents?: T;
+  images?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -900,6 +972,7 @@ export interface PeopleSelect<T extends boolean = true> {
   sortOrder?: T;
   bio?: T;
   portrait?: T;
+  images?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -935,6 +1008,8 @@ export interface NewsSelect<T extends boolean = true> {
   publishedAt?: T;
   category?: T;
   body?: T;
+  images?: T;
+  documents?: T;
   program?: T;
   url?: T;
   updatedAt?: T;
@@ -952,6 +1027,7 @@ export interface CoursesSelect<T extends boolean = true> {
   slug?: T;
   sortOrder?: T;
   body?: T;
+  images?: T;
   period?: T;
   groups?:
     | T
@@ -976,6 +1052,7 @@ export interface ReviewsSelect<T extends boolean = true> {
   importDigest?: T;
   title?: T;
   body?: T;
+  images?: T;
   signature?: T;
   year?: T;
   program?: T;
@@ -987,16 +1064,52 @@ export interface ReviewsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "clips_select".
+ */
+export interface ClipsSelect<T extends boolean = true> {
+  title?: T;
+  approved?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "videos_select".
  */
 export interface VideosSelect<T extends boolean = true> {
+  importKey?: T;
+  importDigest?: T;
   title?: T;
   url?: T;
   sortOrder?: T;
   program?: T;
+  clip?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "archive-entries_select".
+ */
+export interface ArchiveEntriesSelect<T extends boolean = true> {
+  source?: T;
+  title?: T;
+  kind?: T;
+  body?: T;
+  details?: T;
+  checksum?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1047,6 +1160,16 @@ export interface Homepage {
   title?: string | null;
   featured?: (number | Program)[] | null;
   intro?: string | null;
+  cover?: (number | null) | Media;
+  highlights?:
+    | {
+        title: string;
+        description: string;
+        id?: string | null;
+      }[]
+    | null;
+  about?: string | null;
+  images?: (number | Media)[] | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1093,6 +1216,16 @@ export interface HomepageSelect<T extends boolean = true> {
   title?: T;
   featured?: T;
   intro?: T;
+  cover?: T;
+  highlights?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        id?: T;
+      };
+  about?: T;
+  images?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

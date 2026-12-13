@@ -25,6 +25,9 @@ CREATE TABLE homepage(id int);
 CREATE TABLE album_items(id int);
 CREATE TABLE albums(id int);
 CREATE TABLE documents(filename text);
+CREATE TABLE clips(filename text);
+CREATE TABLE archive_entries(id int);
+INSERT INTO clips VALUES ('clip.mp4');
 CREATE TABLE media(filename text, sizes_thumbnail_filename text,
                    sizes_card_filename text, sizes_large_filename text);
 INSERT INTO users VALUES (1);
@@ -63,6 +66,8 @@ class SnapshotTest(unittest.TestCase):
         self.call("psql", "-X", "-v", "ON_ERROR_STOP=1", "-d", "snapshot_test", "-c", DDL)
         (self.files / "media").mkdir(parents=True)
         (self.files / "uploads/documents").mkdir(parents=True)
+        (self.files / "uploads/clips").mkdir(parents=True)
+        (self.files / "uploads/clips/clip.mp4").write_bytes(b"video")
         (self.files / "media/one.jpg").write_bytes(b"original")
         (self.files / "media/preview.jpg").write_bytes(b"preview")
         (self.files / "uploads/documents/guide.docx").write_bytes(b"document")
@@ -88,6 +93,7 @@ class SnapshotTest(unittest.TestCase):
         self.assertEqual(self.call("psql", "-XAt", "-d", "vodoley_restore_trial",
                                    "-c", "select id from programs"), b"42")
         self.assertEqual((self.copy / "uploads/documents/guide.docx").read_bytes(), b"document")
+        self.assertEqual((self.copy / "uploads/clips/clip.mp4").read_bytes(), b"video")
         self.assertEqual((self.copy / "media/Пример 1.png").read_bytes(), b"extra")
         self.assertFalse((self.copy / "not-public.txt").exists())
         self.call(*restore[:-3], "vodoley_restore_again", "--storage", self.copy, success=False)

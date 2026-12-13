@@ -1,3 +1,4 @@
+import { reader } from './reader'
 import { cache } from 'react'
 import { getPayload, type Where } from 'payload'
 import config from '@payload-config'
@@ -61,7 +62,7 @@ export function sessionDetails(session: SessionCard, now: Date) {
 export async function listPrograms(page = 1, ids?: number[]) {
   return (await db()).find({
     collection: 'programs',
-    ...publicRead,
+    ...(await reader()),
     depth: 1,
     page,
     limit: 24,
@@ -75,7 +76,7 @@ export const getProgram = cache(async (slug: string) => {
     await db()
   ).find({
     collection: 'programs',
-    ...publicRead,
+    ...(await reader()),
     depth: 1,
     where: { slug: { equals: slug } },
     limit: 1,
@@ -85,7 +86,7 @@ export const getProgram = cache(async (slug: string) => {
 export async function sessions(where: Where = {}, page = 1, order: 'asc' | 'desc' = 'asc') {
   return (await db()).find({
     collection: 'sessions',
-    ...publicRead,
+    ...(await reader()),
     depth: 1,
     where,
     sort: [order === 'desc' ? '-startDay' : 'startDay', 'id'],
@@ -99,7 +100,7 @@ export const getSession = cache(async (id: number) => {
       await db()
     ).find({
       collection: 'sessions',
-      ...publicRead,
+      ...(await reader()),
       depth: 2,
       where: { id: { equals: id } },
       limit: 1,
@@ -148,7 +149,7 @@ export async function scheduleRows(
   for (;;) {
     const result = await payload.find({
       collection: 'sessions',
-      ...publicRead,
+      ...(await reader()),
       depth: withProgram ? 1 : 0,
       limit: 100,
       page,

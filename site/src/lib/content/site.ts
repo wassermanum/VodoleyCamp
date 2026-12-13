@@ -3,6 +3,12 @@ export const trial = process.env.TRIAL_BUILD === '1'
 export const live = !trial && process.env.SITE_MODE === 'public'
 export const siteURL = new URL(process.env.SITE_URL || 'http://localhost:3000')
 export const phoneHref = (phone: string) => 'tel:' + phone.replace(/[^0-9+]/g, '')
+export function newsCategory(value: string) {
+  if (value === 'news') return 'Новости'
+  if (value === 'announce') return 'Анонсы'
+  if (value === 'лагерь') return 'Лагерь'
+  return value
+}
 export const defaultMenu = [
   { label: 'Смены', path: '/programs' },
   { label: 'О лагере', path: '/about' },

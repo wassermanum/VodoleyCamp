@@ -1,3 +1,48 @@
+/* Wide banners from the previous home page reserve the left side for the headline. */
+.postcard-art.wide-banner img {
+  object-position: right center;
+}
+.article-pictures,
+.home-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1.25rem;
+  margin: 1.5rem 0 2.5rem;
+}
+.article-pictures img,
+.reading .article-pictures img {
+  display: block;
+  width: 100%;
+  margin: 0;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+.article-pictures > a:only-child img {
+  object-fit: contain;
+  aspect-ratio: auto;
+  max-height: 72vh;
+}
+.archive-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16/9;
+  background: #14261f;
+  margin-bottom: 0.8rem;
+}
+.story p {
+  white-space: pre-line;
+}
+.reading summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.rich-text,
+.payload-richtext,
+.story,
+.activities,
+.home-facts {
+  overflow-wrap: anywhere;
+}
 .mast-inner,
 .foot-inner,
 .mast nav,

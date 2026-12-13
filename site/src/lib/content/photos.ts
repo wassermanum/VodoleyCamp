@@ -1,7 +1,7 @@
 import { cache } from 'react'
 import { getPayload, type Where } from 'payload'
 import config from '@payload-config'
-import { publicRead } from './catalog'
+import { reader } from './reader'
 import { live } from './site'
 
 // Use the publication index with the visitor's permissions. Filtering before
@@ -30,7 +30,7 @@ export async function listAlbums(where: Where = {}, page = 1) {
   const payload = await getPayload({ config })
   return payload.find({
     collection: 'albums',
-    ...publicRead,
+    ...(await reader()),
     page,
     where: live ? { and: [where, await albumsWithPhotos()] } : where,
     sort: ['-year', 'id'],
@@ -50,9 +50,34 @@ export async function listAlbums(where: Where = {}, page = 1) {
 }
 export async function albumItems(id: number, page = 1) {
   const payload = await getPayload({ config })
+  const access = await reader()
+  if (access.user) {
+    const album = await payload.findByID({ collection: 'albums', id, ...access, depth: 0 })
+    const all = album.photos ?? []
+    const frames = all.slice((page - 1) * 24, page * 24)
+    const ids = frames.map((r) => (typeof r.file === 'object' ? r.file?.id : r.file))
+    const files = ids.length
+      ? (
+          await payload.find({
+            collection: 'media',
+            ...access,
+            depth: 0,
+            limit: 24,
+            where: { id: { in: ids } },
+          })
+        ).docs
+      : []
+    const byId = new Map(files.map((f) => [f.id, f]))
+    return {
+      docs: frames.map((r, i) => ({ ...r, file: byId.get(ids[i]) })),
+      totalDocs: all.length,
+      prevPage: page > 1 ? page - 1 : null,
+      nextPage: page * 24 < all.length ? page + 1 : null,
+    }
+  }
   return payload.find({
     collection: 'album-items',
-    ...publicRead,
+    ...access,
     page,
     limit: 24,
     sort: ['position', 'id'],

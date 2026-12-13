@@ -1,4 +1,5 @@
 import { globalContent } from '@/lib/content/editorial'
+import { editorPreview, reader } from '@/lib/content/reader'
 import { live, trial, menu, phoneHref, siteURL } from '@/lib/content/site'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
@@ -15,6 +16,7 @@ export const metadata = {
 export const dynamic = 'force-dynamic'
 export default async function Layout({ children }: { children: ReactNode }) {
   const contacts = await globalContent('site-settings')
+  const review = editorPreview && (await reader()).user
   function navigation(footer = false) {
     return (
       <nav aria-label={footer ? 'Меню в подвале' : 'Основное меню'}>
@@ -32,6 +34,20 @@ export default async function Layout({ children }: { children: ReactNode }) {
         <a className="skip" href="#content">
           Перейти к содержанию
         </a>
+        {editorPreview && (
+          <aside className="trial-note">
+            {review ? (
+              <>
+                Предпросмотр для редактора. Черновики и архивные условия.{' '}
+                <Link href="/admin">Управление сайтом</Link>
+              </>
+            ) : (
+              <>
+                <Link href="/admin/login">Войти в редакцию</Link> для просмотра черновиков
+              </>
+            )}
+          </aside>
+        )}
         {trial && (
           <aside className="trial-note">
             Пробная версия. Примерные даты и стоковые фотографии.

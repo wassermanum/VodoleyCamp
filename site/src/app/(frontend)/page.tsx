@@ -4,7 +4,8 @@ import Link from 'next/link'
 import { globalContent, listGuides } from '@/lib/content/editorial'
 import { listPrograms, nextSessions } from '@/lib/content/catalog'
 import { listAlbums } from '@/lib/content/photos'
-import { AlbumList } from './photos/album-list'
+import { AlbumList, Photo } from './photos/album-list'
+import { Pictures } from './attachments'
 import { ProgramList, SessionList } from './lists'
 import { Art, ArrowLink, SectionHead } from './journal'
 export const dynamic = 'force-dynamic'
@@ -23,6 +24,8 @@ export default async function Home() {
   const featured = ids.length ? (await listPrograms(1, ids)).docs : []
   const ordered = ids.flatMap((id) => featured.filter((p) => p.id === id))
   const title = home.title || 'Каникулы с историей'
+  const cover = home.cover && typeof home.cover === 'object' ? home.cover : null
+  const banner = cover?.width && cover.height && cover.width / cover.height > 2.25
   return (
     <>
       <section className="opening">
@@ -40,12 +43,16 @@ export default async function Home() {
           </ArrowLink>
         </div>
         <figure className="postcard">
-          <div className="postcard-art">
-            <Art
-              name="lake"
-              priority
-              alt="Рисованная открытка с палатками и лодкой у лесного озера"
-            />
+          <div className={banner ? 'postcard-art wide-banner' : 'postcard-art'}>
+            {cover?.url ? (
+              <Photo file={cover} size="large" priority />
+            ) : (
+              <Art
+                name="lake"
+                priority
+                alt="Рисованная открытка с палатками и лодкой у лесного озера"
+              />
+            )}
           </div>
           <figcaption>
             <span>Из лагерного дневника</span>
@@ -91,6 +98,26 @@ export default async function Home() {
         <section className="journal-section">
           <SectionHead title="Программы смен" href="/programs" action="Все программы" />
           <ProgramList rows={ordered.length ? ordered : programs.docs.slice(0, 6)} />
+        </section>
+      )}
+      {!!home.highlights?.length && (
+        <section className="journal-section">
+          <SectionHead title="О лагере" href="/about" action="Подробнее" />
+          <div className="home-facts">
+            {home.highlights.map((item) => (
+              <div key={item.id}>
+                <h3>{item.title}</h3>
+                <p>{item.description}</p>
+              </div>
+            ))}
+          </div>
+          <Pictures files={home.images} />
+          {home.about && (
+            <details className="reading">
+              <summary>Выезды на школьные каникулы</summary>
+              <p>{home.about}</p>
+            </details>
+          )}
         </section>
       )}
       {news?.docs.length ? (

@@ -5,6 +5,7 @@ import { PageHead } from '../../journal'
 import { notFound } from 'next/navigation'
 import { pageNumber } from '@/lib/content/catalog'
 import { albumItems, getAlbum } from '@/lib/content/photos'
+import { reader } from '@/lib/content/reader'
 import { Gallery } from '../gallery'
 import { listURL } from '../../query'
 export const dynamic = 'force-dynamic'
@@ -45,7 +46,7 @@ export default async function AlbumPage({
           <a href={source}>Исходный альбом</a>
         </p>
       )}
-      <Gallery rows={photos.docs} />
+      <Gallery rows={photos.docs} preview={Boolean((await reader()).user)} />
       {(photos.prevPage || photos.nextPage) && (
         <nav className="pagination" aria-label="Страницы альбома">
           {photos.prevPage && (

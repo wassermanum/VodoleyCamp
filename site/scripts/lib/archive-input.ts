@@ -16,6 +16,8 @@ export type Entry = {
   fooId?: number
   count?: number
   coverAsset?: string
+  assets?: string[]
+  links?: { href: string }[]
   offer?: { start: string; end: string; minAge: number; maxAge: number; rub: number }
 }
 export const files = [
@@ -209,7 +211,7 @@ export const sessions = [
   { path: '/winter2027/', title: 'Рождество с Хранителями снов', slug: 'hraniteli-snov' },
   { path: '/spring-2027/', title: 'Навстречу Стране Чудес', slug: 'strana-chudes' },
 ]
-export function season(date: string) {
+export function season(date: string): 'winter' | 'spring' | 'summer' | 'autumn' {
   const month = Number(date.slice(5, 7))
   return month === 12 || month < 3
     ? 'winter'

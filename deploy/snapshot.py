@@ -33,12 +33,16 @@ SELECT json_build_object(
   'albums', (SELECT count(*) FROM albums),
   'media', (SELECT count(*) FROM media),
   'documents', (SELECT count(*) FROM documents),
+  'clips', (SELECT count(*) FROM clips),
+  'archive_entries', (SELECT count(*) FROM archive_entries),
   'references', ARRAY(
     SELECT 'media/' || name FROM media,
     LATERAL unnest(ARRAY[filename,sizes_thumbnail_filename,
                         sizes_card_filename,sizes_large_filename]) AS name
     WHERE name IS NOT NULL
     UNION ALL SELECT 'uploads/documents/' || filename FROM documents
+    WHERE filename IS NOT NULL
+    UNION ALL SELECT 'uploads/clips/' || filename FROM clips
     WHERE filename IS NOT NULL
   )
 )

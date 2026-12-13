@@ -4,10 +4,20 @@ import { PageHead } from '../journal'
 import Link from 'next/link'
 import { sections } from '@/lib/content/site'
 import type { Page } from '@/payload-types'
+import { Downloads, Pictures } from '../attachments'
 export function Guide({ guide }: { guide: Page }) {
-  const docs = (guide.documents || []).flatMap((doc) =>
-    doc && typeof doc === 'object' && doc.url ? [doc] : [],
-  )
+  const body = guide.body
+  const first = body?.root.children[0]
+  const text =
+    first?.type === 'paragraph' &&
+    Array.isArray(first.children) &&
+    first.children.length === 1 &&
+    first.children[0]?.type === 'text' &&
+    first.children[0].text
+  const content =
+    body && typeof text === 'string' && text.trim() === guide.title.trim()
+      ? { ...body, root: { ...body.root, children: body.root.children.slice(1) } }
+      : body
   return (
     <article>
       <PageHead
@@ -16,9 +26,9 @@ export function Guide({ guide }: { guide: Page }) {
         back={'/' + guide.section}
         backLabel={guide.section === 'parents' ? 'Родителям' : sections[guide.section]}
       />
-      {guide.body && (
+      {content && (
         <RichText
-          data={guide.body}
+          data={content}
           converters={({ defaultConverters }) => ({
             ...defaultConverters,
             ...LinkJSXConverter({
@@ -32,20 +42,8 @@ export function Guide({ guide }: { guide: Page }) {
           })}
         />
       )}
-      {docs.length > 0 && (
-        <section>
-          <h2>Документы</h2>
-          <ul>
-            {docs.map((doc) => (
-              <li key={doc.id}>
-                <a href={doc.url!}>
-                  {doc.title} ({doc.filename?.toLowerCase().endsWith('.docx') ? 'DOCX' : 'PDF'})
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <Pictures files={guide.images} />
+      <Downloads documents={guide.documents} />
       <nav className="subnav" aria-label="Другие материалы">
         {guide.section !== 'parents' && <Link href="/parents">Памятки родителям</Link>}
         {guide.section !== 'info' && <Link href="/info">Условия и документы</Link>}

@@ -18,7 +18,8 @@
     "test:http": "node tests/http/public-site.mjs",
     "import:pilot": "cross-env DISABLE_PAYLOAD_HMR=true tsx scripts/import-pilot.ts",
     "import:archive": "cross-env DISABLE_PAYLOAD_HMR=true tsx scripts/import-archive.ts",
-    "import:photos": "cross-env DISABLE_PAYLOAD_HMR=true tsx scripts/import-photos.ts"
+    "import:photos": "cross-env DISABLE_PAYLOAD_HMR=true tsx scripts/import-photos.ts",
+    "import:content": "cross-env DISABLE_PAYLOAD_HMR=true tsx scripts/import-content.ts"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "3.95.0",

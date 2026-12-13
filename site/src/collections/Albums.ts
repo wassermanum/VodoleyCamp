@@ -108,10 +108,11 @@ export const Albums: CollectionConfig = {
           const linked = await req.payload.findByID({
             collection: 'sessions',
             id: session,
+            draft: (data._status ?? originalDoc?._status) === 'draft',
             depth: 0,
             req,
           })
-          if (linked.program !== program)
+          if (relationID(linked.program) !== program)
             throw new APIError('У альбома и заезда должны совпадать программы.', 400)
         }
         const photos = data.photos as { file?: number }[] | undefined

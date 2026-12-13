@@ -1,7 +1,7 @@
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { cache } from 'react'
-import { publicRead } from './catalog'
+import { reader } from './reader'
 import { getGuide } from './editorial'
 
 export async function communityList(
@@ -11,7 +11,7 @@ export async function communityList(
   venueID?: number,
 ) {
   const payload = await getPayload({ config })
-  const options = { ...publicRead, page, limit: 12, depth: 1 }
+  const options = { ...(await reader()), page, limit: 12, depth: 1 }
   switch (section) {
     case 'team':
       return payload.find({
@@ -55,7 +55,7 @@ export const communityDetail = cache(async (section: string, slug: string) => {
   return (
     await payload.find({
       collection: section === 'team' ? 'people' : section,
-      ...publicRead,
+      ...(await reader()),
       limit: 1,
       depth: 1,
       where: { slug: { equals: slug } },

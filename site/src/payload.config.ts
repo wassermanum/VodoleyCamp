@@ -12,6 +12,7 @@ import { Programs } from './collections/Programs'
 import { Sessions } from './collections/Sessions'
 import { Pages, People, Documents, Homepage, SiteSettings } from './collections/Editorial'
 import { Albums, AlbumItems } from './collections/Albums'
+import { ArchiveEntries, Clips } from './collections/Archive'
 import { Venues } from './collections/Venues'
 import { emailTransport, runtime } from './lib/runtime'
 
@@ -37,7 +38,9 @@ export default buildConfig({
     News,
     Courses,
     Reviews,
+    Clips,
     Videos,
+    ArchiveEntries,
   ],
   globals: [Homepage, SiteSettings],
   editor: lexicalEditor(),

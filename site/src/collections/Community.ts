@@ -3,6 +3,7 @@ import { publicContent } from '../access/content'
 import { validBookingURL } from '../lib/content/calendar'
 import { address, protectSlug } from './guards'
 import { importFields } from './import-fields'
+import { imagesField } from './Archive'
 
 const title: Field = { name: 'title', type: 'text', required: true, label: 'Заголовок' }
 const body: Field = { name: 'body', type: 'textarea', required: true, label: 'Текст' }
@@ -36,6 +37,14 @@ export const News: CollectionConfig = {
     { name: 'publishedAt', type: 'date', label: 'Дата публикации', required: true, index: true },
     { name: 'category', type: 'text', label: 'Рубрика' },
     body,
+    imagesField(),
+    {
+      name: 'documents',
+      type: 'relationship',
+      relationTo: 'documents',
+      hasMany: true,
+      label: 'Документы',
+    },
     program,
     url,
   ],
@@ -51,6 +60,7 @@ export const Courses: CollectionConfig = {
     address,
     order,
     body,
+    imagesField(),
     { name: 'period', type: 'text', required: true, label: 'Учебный период' },
     {
       name: 'groups',
@@ -83,6 +93,7 @@ export const Reviews: CollectionConfig = {
     ...importFields,
     title,
     body,
+    imagesField(),
     { name: 'signature', label: 'Подпись для публикации', type: 'text' },
     { name: 'year', label: 'Год', type: 'number', min: 1900, max: 9999 },
     program,
@@ -111,5 +122,12 @@ export const Videos: CollectionConfig = {
   ...shared,
   slug: 'videos',
   labels: { singular: 'Видеозапись', plural: 'Видео' },
-  fields: [title, { ...url, required: true }, order, program],
+  fields: [
+    ...importFields,
+    title,
+    { ...url, required: true },
+    order,
+    program,
+    { name: 'clip', type: 'upload', relationTo: 'clips', label: 'Файл для просмотра на сайте' },
+  ],
 }

@@ -31,6 +31,7 @@ const child = spawn(
       LOCAL_STORAGE_ROOT: storage,
       SITE_URL: origin,
       SITE_MODE: 'staging',
+      SITE_EDITOR_PREVIEW: '1',
       LEGACY_ROUTES_FILE: '',
       SMTP_HOST: '',
       SMTP_PORT: '',
@@ -178,6 +179,13 @@ try {
   const privateView = await fetch(preview, { headers: { Authorization: 'JWT ' + token } })
   assert.equal(privateView.status, 200)
   assert.match(await privateView.text(), /Черновая подпись/)
+  const editorView = await fetch(origin + '/photos/' + slug, {
+    headers: { Authorization: 'JWT ' + token },
+  })
+  assert.equal(editorView.status, 200)
+  assert.match(await editorView.text(), /Черновая подпись/)
+  assert.doesNotMatch(await visibleText('/photos/' + slug), /Черновая подпись/)
+  assert.equal((await fetch(origin + '/api/archive-entries')).status, 403)
   const person = await create('people', {
     name: 'Проверочный инструктор',
     bio: 'Тест',

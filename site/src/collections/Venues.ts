@@ -37,5 +37,12 @@ export const Venues: CollectionConfig = {
     { name: 'locality', type: 'text', label: 'Населённый пункт', required: true },
     { name: 'cover', type: 'upload', relationTo: 'media', label: 'Фотография' },
     { name: 'description', type: 'textarea', label: 'Описание базы' },
+    {
+      name: 'website',
+      type: 'text',
+      label: 'Сайт площадки',
+      validate: (v?: string | null) =>
+        !v || /^https?:\/\/[^\s]+$/i.test(v) || 'Введите адрес сайта.',
+    },
   ],
 }

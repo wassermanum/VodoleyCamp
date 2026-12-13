@@ -1,10 +1,11 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { communityDetail } from '@/lib/content/community'
-import { sections } from '@/lib/content/site'
+import { newsCategory, sections } from '@/lib/content/site'
 import { PageHead } from '../../journal'
 import { Photo } from '../../photos/album-list'
 import { Guide } from '../../parents/guide'
+import { Downloads, Pictures } from '../../attachments'
 type Props = { params: Promise<{ section: string; slug: string }> }
 export async function generateMetadata({ params }: Props) {
   const { section, slug } = await params
@@ -45,12 +46,21 @@ export default async function Detail({ params }: Props) {
                 </time>{' '}
                 {doc.category && (
                   <Link href={'/news?category=' + encodeURIComponent(doc.category)}>
-                    {doc.category}
+                    {newsCategory(doc.category)}
                   </Link>
                 )}
               </p>
             )}
-            <p>{doc.body}</p>
+            {doc.body && (
+              <p>
+                {doc.body.replace(/^([^\n]+)\n\n/, (match, line: string) =>
+                  line.trim().toLocaleLowerCase('ru') === doc.title.trim().toLocaleLowerCase('ru')
+                    ? ''
+                    : match,
+                )}
+              </p>
+            )}
+            {'documents' in doc && <Downloads documents={doc.documents} />}
             {'groups' in doc && (
               <>
                 <h2>{doc.period}</h2>
@@ -79,6 +89,7 @@ export default async function Detail({ params }: Props) {
           </>
         )}
       </article>
+      <Pictures files={doc.images} />
     </>
   )
 }

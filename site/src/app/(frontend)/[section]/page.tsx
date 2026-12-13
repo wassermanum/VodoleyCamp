@@ -3,8 +3,9 @@ import { notFound } from 'next/navigation'
 import { communityList } from '@/lib/content/community'
 import { listGuides, globalContent } from '@/lib/content/editorial'
 import { pageNumber } from '@/lib/content/catalog'
-import { phoneHref, sections } from '@/lib/content/site'
+import { newsCategory, phoneHref, sections } from '@/lib/content/site'
 import { Photo } from '../photos/album-list'
+import { Pictures } from '../attachments'
 import { Pagination } from '../pagination'
 import { PageHead } from '../journal'
 import { listURL, recordID } from '../query'
@@ -102,7 +103,7 @@ export default async function Index({ params, searchParams }: Props) {
       {section === 'videos' && <Link href="/photos">Фотодневник</Link>}
       {category && (
         <p>
-          Новости рубрики «{category}» · <Link href="/news">Все новости</Link>
+          Рубрика «{newsCategory(category)}» · <Link href="/news">Все новости</Link>
         </p>
       )}
       {venue && <Link href="/venues">Все базы отдыха</Link>}
@@ -136,7 +137,7 @@ export default async function Index({ params, searchParams }: Props) {
                   </time>{' '}
                   {d.category && (
                     <Link href={'/news?category=' + encodeURIComponent(d.category)}>
-                      {d.category}
+                      {newsCategory(d.category)}
                     </Link>
                   )}
                 </small>
@@ -151,10 +152,16 @@ export default async function Index({ params, searchParams }: Props) {
                 )}
               </h2>
               {'locality' in d && <p>{[d.locality, d.description].filter(Boolean).join(' · ')}</p>}
-              {'name' in d && <p>{d.bio}</p>}
+              {'website' in d && d.website && /^https?:\/\//i.test(d.website) && (
+                <a href={d.website}>Сайт площадки</a>
+              )}
+              {'name' in d && d.bio && (
+                <p>{d.slug ? d.bio.split(/\n{2,}/).find((line) => line.length > 45) : d.bio}</p>
+              )}
               {'approved' in d && (
                 <>
                   <p>{d.body}</p>
+                  <Pictures files={d.images} />
                   <small>{[d.year, d.signature].filter(Boolean).join(' · ')}</small>
                 </>
               )}
@@ -163,7 +170,19 @@ export default async function Index({ params, searchParams }: Props) {
                   {d.period} · {d.fee}
                 </p>
               )}
-              {'url' in d && section === 'videos' && d.url && <a href={d.url}>Смотреть видео</a>}
+              {'clip' in d && d.clip && typeof d.clip === 'object' && d.clip.url && (
+                <video
+                  className="archive-video"
+                  controls
+                  preload="none"
+                  playsInline
+                  aria-label={d.title}
+                  src={d.clip.url}
+                />
+              )}
+              {'url' in d && section === 'videos' && d.url && (
+                <a href={d.url}>Смотреть видео у источника</a>
+              )}
               {'program' in d && d.program && typeof d.program === 'object' && (
                 <p>
                   <Link href={'/programs/' + d.program.slug}>{d.program.title}</Link>
