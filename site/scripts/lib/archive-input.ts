@@ -14,6 +14,8 @@ export type Entry = {
   inTeamList?: boolean
   year?: string
   fooId?: number
+  count?: number
+  coverAsset?: string
   offer?: { start: string; end: string; minAge: number; maxAge: number; rub: number }
 }
 export const files = [
