@@ -6,7 +6,8 @@ import { listPrograms, nextSessions } from '@/lib/content/catalog'
 import { listAlbums } from '@/lib/content/photos'
 import { AlbumList, Photo } from './photos/album-list'
 import { Pictures } from './attachments'
-import { ProgramList, SessionList } from './lists'
+import { ProgramList, Upcoming } from './lists'
+import { Postcard } from './postcard'
 import { Art, ArrowLink, SectionHead } from './journal'
 export const dynamic = 'force-dynamic'
 export const metadata = { alternates: { canonical: '/' } }
@@ -24,46 +25,65 @@ export default async function Home() {
   const featured = ids.length ? (await listPrograms(1, ids)).docs : []
   const ordered = ids.flatMap((id) => featured.filter((p) => p.id === id))
   const title = home.title || 'Каникулы с историей'
-  const cover = home.cover && typeof home.cover === 'object' ? home.cover : null
-  const banner = cover?.width && cover.height && cover.width / cover.height > 2.25
+  const words = title.trim().split(/\s+/)
+  const accent = words.length === 2 ? words.pop() : null
+  const frames = [home.cover, ...(home.images || [])]
+    .flatMap((file) => (file && typeof file === 'object' && file.url ? [file] : []))
+    .filter((file, i, all) => all.findIndex((f) => f.id === file.id) === i)
+    .slice(0, 6)
   return (
     <>
       <section className="opening">
         <div className="opening-copy">
           <p className="eyebrow">
-            <span /> Тематические смены
+            <svg
+              width="37"
+              height="24"
+              viewBox="0 0 37 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="M3 21h31M9 21a9.5 9.5 0 0 1 19 0" />
+              <path d="M18 2v5M7 6l3.5 4M29 5l-3 5M1.5 14l4.5 1M35 13l-4 2" stroke="var(--sun)" />
+            </svg>
+            Лагерь «Водолей»
           </p>
-          <h1>{title}</h1>
+          <h1>
+            {words.join(' ')}
+            {accent && (
+              <>
+                {' '}
+                <em>{accent}</em>
+              </>
+            )}
+          </h1>
           <p className="lead">
-            {home.intro ||
+            {home.intro?.replace(/от (\d+) до (\d+) лет/g, 'от\u00a0$1 до\u00a0$2\u00a0лет') ||
               'Игры, мастерские и долгие вечера у костра. Здесь каждая смена становится отдельной историей.'}
           </p>
           <ArrowLink button href={rows.length ? '#upcoming' : '/programs'}>
             {rows.length ? 'Ближайшие заезды' : 'Смотреть смены'}
           </ArrowLink>
         </div>
-        <figure className="postcard">
-          <div className={banner ? 'postcard-art wide-banner' : 'postcard-art'}>
-            {cover?.url ? (
-              <Photo file={cover} size="large" priority />
-            ) : (
+        <Postcard
+          slides={frames.map((file, index) => ({
+            label: file.alt.split(' · фото')[0],
+            image: <Photo key={file.id} file={file} size="large" priority={index === 0} />,
+            wide: Boolean(file.width && file.height && file.width / file.height > 2.25),
+          }))}
+          fallback={
+            frames.length ? null : (
               <Art
                 name="lake"
                 priority
                 alt="Рисованная открытка с палатками и лодкой у лесного озера"
               />
-            )}
-          </div>
-          <figcaption>
-            <span>Из лагерного дневника</span>
-            <span aria-hidden="true">∼ Водолей</span>
-          </figcaption>
-          <div className="seal" aria-hidden="true">
-            <b>ВОДОЛЕЙ</b>
-            <span>☀</span>
-            <b>ПОЧТА</b>
-          </div>
-        </figure>
+            )
+          }
+        />
       </section>
       {rows.length ? (
         <section className="journal-section" id="upcoming">
@@ -72,7 +92,7 @@ export default async function Home() {
             href="/programs#filter"
             action="Подобрать по возрасту"
           />
-          <SessionList rows={rows} now={now} />
+          <Upcoming rows={rows} programs={programs.docs} now={now} />
           <nav className="subnav" aria-label="Сезоны">
             {[
               ...new Map(

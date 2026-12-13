@@ -20,24 +20,45 @@ export function Art({
       width={name === 'lake' || name === 'owl-study' ? 1200 : 240}
       height={name === 'lake' || name === 'owl-study' ? 800 : 240}
       alt={alt}
-      priority={priority}
+      preload={priority}
       unoptimized
     />
   )
 }
-export function Brand() {
+export function Brand({ priority = false }: { priority?: boolean }) {
   return (
     <Link className="brand" href="/" aria-label="Детский лагерь Водолей — главная">
-      <span className="brand-mark" aria-hidden="true">
-        <i />
-        <b>≋</b>
-      </span>
-      <span>
-        Водолей<small>детский лагерь</small>
-      </span>
+      <Image
+        src="/journal/vodoleycamp.png"
+        alt="VODOLEYCAMP"
+        width={2051}
+        height={767}
+        unoptimized
+        preload={priority}
+      />
     </Link>
   )
 }
+
+export function Arrow({ back = false }: { back?: boolean }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className="arrow"
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="1.8"
+    >
+      <path d={back ? 'M20 12H4m7-7-7 7 7 7' : 'M4 12h16m-7-7 7 7-7 7'} />
+    </svg>
+  )
+}
+
 export function ArrowLink({
   href,
   children,
@@ -50,7 +71,7 @@ export function ArrowLink({
   return (
     <Link className={button ? 'action' : 'arrow-link'} href={href}>
       {children}
-      <span aria-hidden="true">↗</span>
+      <Arrow />
     </Link>
   )
 }

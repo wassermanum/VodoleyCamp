@@ -1,13 +1,13 @@
 .feature {
   display: grid;
   grid-template-columns: 1fr 1.04fr;
-  background: #293f37;
-  color: #fff5da;
+  background: var(--mist);
+  color: var(--ink);
+  border-radius: calc(var(--radius) * 1.5);
   align-items: stretch;
 }
 .feature.magic {
-  background: #352e35;
-  color: #f9ecd4;
+  background: #f1eef8;
 }
 .feature > div:first-child {
   padding: clamp(25px, 3.8vw, 60px);
@@ -17,10 +17,10 @@
 .feature h2 {
   color: inherit;
   font-size: clamp(40px, 4.7vw, 73px);
-  line-height: 0.97;
+  line-height: 1.03;
 }
 .feature .eyebrow {
-  color: #ecca83;
+  color: var(--link);
 }
 .feature p:not(.eyebrow) {
   line-height: 1.45;
@@ -31,10 +31,10 @@
   color: inherit;
 }
 .feature-link:hover {
-  color: #ecca83;
+  color: var(--link);
 }
 .feature-link:focus-visible {
-  outline-color: #ecca83;
+  outline-color: var(--link);
 }
 .feature-image {
   position: relative;
@@ -45,6 +45,7 @@
   height: 100%;
   object-fit: cover;
   min-height: 260px;
+  border-radius: var(--radius);
 }
 .feature-image .feature-spot {
   position: absolute;
@@ -53,7 +54,7 @@
   width: 96px;
   height: 90px;
   object-fit: contain;
-  filter: drop-shadow(0 3px 1px #311b1824);
+  filter: drop-shadow(0 3px 1px #133c5124);
 }
 .story {
   padding: 48px 0 38px;
@@ -67,7 +68,7 @@
   object-fit: contain;
 }
 .story p {
-  font-size: 20px;
+  font-size: var(--copy);
 }
 .activities {
   display: grid;
@@ -90,32 +91,46 @@
   align-items: flex-end;
   gap: 16px;
   flex-wrap: wrap;
-  border-block: 1px solid var(--line);
-  padding: 20px 0;
+  background: var(--mist);
+  border-radius: var(--radius);
+  padding: clamp(16px, 2.2vw, 28px);
   margin-bottom: 25px;
 }
 .filter label {
-  font-size: 15px;
+  flex: 1 1 8rem;
+  max-width: 17rem;
+  min-width: 0;
+  font-size: 16px;
   font-weight: 600;
   display: grid;
-  gap: 3px;
+  gap: 6px;
 }
 .filter input,
 .filter select {
-  background: #fffaf1;
-  border: 1px solid #909783;
+  width: 100%;
+  background: var(--sheet);
+  border: 1px solid #729293;
   font: inherit;
   color: var(--ink);
   padding: 9px 12px;
   min-width: 110px;
   min-height: 44px;
-  border-radius: 2px;
+  border-radius: 10px;
 }
 .filter button {
   font: 600 16px var(--sans);
-  border-radius: 3px;
+  padding-block: 10px;
   cursor: pointer;
   min-height: 44px;
+}
+@media (min-width: 641px) {
+  .filter:not(:has(select)) {
+    width: fit-content;
+    max-width: 100%;
+  }
+  .filter:not(:has(select)) label {
+    flex: 0 1 12rem;
+  }
 }
 .filter > a {
   display: inline-flex;
@@ -181,7 +196,7 @@
   color: var(--muted);
 }
 .schedule .enrolling {
-  color: var(--ink);
+  color: var(--link);
   font-weight: 600;
 }
 main {
@@ -193,7 +208,7 @@ main > article:not(.catalog-entry) {
 }
 article:not(.catalog-entry) p,
 .rich-text p {
-  font-size: 20px;
+  font-size: var(--copy);
 }
 article:not(.catalog-entry) h2 {
   margin: 1em 0 0.3em;
@@ -246,11 +261,34 @@ article:not(.catalog-entry) h2 {
   width: 100%;
   aspect-ratio: 1.45;
   object-fit: cover;
-  border: 6px solid #fffaf0;
-  outline: 1px solid var(--line);
+  border-radius: var(--radius);
 }
 .gallery-grid figcaption {
   font-size: 15px;
   color: var(--muted);
   margin: 7px 0;
+}
+.gallery-grid a {
+  display: block;
+  transition: transform 0.25s ease;
+}
+.gallery-grid a:hover {
+  transform: translateY(-3px);
+}
+.schedule a:hover {
+  background: var(--mist);
+}
+.schedule a:hover .session-name,
+.program-card:hover h3,
+.albums a:hover :is(h2, h3) {
+  color: var(--link);
+}
+.schedule a {
+  color: var(--body);
+}
+.catalog-entry .card-art:hover img {
+  transform: scale(1.025);
+}
+.filter :is(input, select):hover {
+  border-color: var(--link);
 }

@@ -9,6 +9,10 @@ import { reader } from '@/lib/content/reader'
 import { Gallery } from '../gallery'
 import { listURL } from '../../query'
 export const dynamic = 'force-dynamic'
+
+function albumHeading({ title, year }: { title: string; year: number }) {
+  return title.includes(String(year)) ? title : title + ' · ' + year
+}
 export default async function AlbumPage({
   params,
   searchParams,
@@ -23,7 +27,7 @@ export default async function AlbumPage({
   return (
     <>
       <PageHead
-        title={album.title + ' · ' + album.year}
+        title={albumHeading(album)}
         art={
           theme(album.program && typeof album.program === 'object' ? album.program.themeKey : null)
             .accent
@@ -76,7 +80,7 @@ export async function generateMetadata({
   const data = await getAlbum(slug)
   return (
     data && {
-      title: data.title + ' · ' + data.year,
+      title: albumHeading(data),
       alternates: {
         canonical: listURL('/photos/' + slug, { page: pageNumber((await searchParams).page) }),
       },

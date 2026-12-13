@@ -29,7 +29,7 @@ export default async function Detail({ params }: Props) {
         backLabel={sections[section as keyof typeof sections]}
         art="twig"
       />
-      <article className="reading">
+      <article className={'name' in doc ? 'reading profile' : 'reading'}>
         {'name' in doc ? (
           <>
             <Photo file={doc.portrait} size="card" />

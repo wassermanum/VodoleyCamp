@@ -4,4 +4,5 @@
 @import '../../themes/journal/inner.css';
 @import '../../themes/journal/responsive.css';
 @import './sections.css';
+@import '../../themes/journal/opening.css';
 @import '../../themes/plain.css';

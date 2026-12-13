@@ -1,0 +1,300 @@
+/* A single landscape runs behind the copy and the photograph. */
+main:has(> .opening) {
+  --content: min(1224px, 90vw);
+  width: 100%;
+  overflow: clip;
+  padding-inline: calc((100% - var(--content)) / 2);
+}
+.opening {
+  --shore: clamp(185px, 17vw, 314px);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 41fr 51fr;
+  gap: 8%;
+  align-items: center;
+  padding: clamp(54px, 5vw, 86px) 2.5% calc(var(--shore) * 0.63);
+}
+.opening::before,
+.opening::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline: calc((var(--content) - 100vw) / 2);
+  pointer-events: none;
+  z-index: -1;
+}
+.opening::before {
+  background:
+    url('/journal/shore.svg') center bottom/100% var(--shore) no-repeat,
+    radial-gradient(ellipse at 18% 21%, #fffdf3 0%, transparent 55%),
+    linear-gradient(#f4fcfb, #e1f7f6 64%, #fcfcde);
+}
+.opening::after {
+  background: url('/journal/grain.png');
+  opacity: 0.22;
+  mix-blend-mode: multiply;
+}
+.opening-copy {
+  position: relative;
+  min-width: 0;
+  padding: 0 0 12px;
+}
+.opening h1 {
+  font-size: clamp(4.5rem, 7.85vw, 7.4rem);
+  line-height: 0.91;
+  letter-spacing: -0.055em;
+  text-wrap: initial;
+}
+.opening h1 em {
+  position: relative;
+  display: table;
+  color: var(--action);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  padding-right: 0.09em;
+}
+.opening h1 em::after {
+  content: '';
+  position: absolute;
+  bottom: -0.15em;
+  left: 1%;
+  width: 102%;
+  height: 0.18em;
+  background: url('/journal/underline.svg') center/100% 100% no-repeat;
+}
+.lead {
+  font-size: clamp(1.13rem, 1.52vw, 1.4rem);
+  max-width: 35ch;
+  line-height: 1.42;
+  text-wrap: balance;
+  margin: clamp(25px, 2.55vw, 42px) 0 1.65rem;
+}
+.opening .action {
+  min-height: 56px;
+  gap: 22px;
+  box-shadow: 0 5px 0 #0469811c;
+}
+.opening .action:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 0 #04698122;
+}
+.opening .action:active {
+  transform: translateY(1px);
+}
+.postcard {
+  --mat: clamp(9px, 0.93vw, 14px);
+  position: relative;
+  margin: 0;
+  padding: var(--mat) var(--mat) 0;
+  background: var(--sheet);
+  border-radius: 12px;
+  transform: rotate(2.5deg);
+  box-shadow:
+    0 2px 3px #154a4b11,
+    0 16px 38px #20667724;
+}
+.postcard::before {
+  position: absolute;
+  content: '';
+  inset: -10% auto auto -23%;
+  width: 28%;
+  aspect-ratio: 1.05;
+  transform: rotate(-5deg);
+  background: url('/journal/plane.svg') center/contain no-repeat;
+  pointer-events: none;
+}
+.postcard::after {
+  content: '';
+  position: absolute;
+  top: -8%;
+  right: -8%;
+  width: 12%;
+  aspect-ratio: 1;
+  background: url('/journal/spark.svg') center/contain no-repeat;
+  pointer-events: none;
+}
+.postcard-art {
+  background: var(--mist);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.postcard-art img {
+  width: 100%;
+  aspect-ratio: 1.54;
+  object-fit: cover;
+}
+.postcard-art.wide-banner img {
+  object-position: right center;
+}
+.tape {
+  position: absolute;
+  top: 0;
+  left: 36%;
+  width: 28%;
+  height: 8%;
+  transform: translateY(-47%) rotate(-7deg);
+  opacity: 0.86;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 5px, #ffffef32 5px 7px),
+    url('/journal/grain.png'), #f9db79;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    98% 17%,
+    100% 34%,
+    98% 51%,
+    100% 68%,
+    98% 85%,
+    100% 100%,
+    0 100%,
+    2% 83%,
+    0 66%,
+    2% 49%,
+    0 32%,
+    2% 15%
+  );
+}
+.postcard figcaption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: clamp(54px, 4.7vw, 72px);
+  padding: 7px 6px;
+  font: italic 600 clamp(1.14rem, 1.64vw, 1.62rem)/1.12 var(--display);
+  color: var(--ink);
+}
+.heart {
+  flex: none;
+  color: var(--coral);
+  transform: rotate(-10deg);
+}
+.postcard-turn {
+  display: flex;
+  gap: 9px;
+  margin-left: auto;
+}
+.postcard-turn button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: var(--mist);
+  color: var(--link);
+  border: none;
+  border-radius: 100%;
+  cursor: pointer;
+}
+.postcard-turn button:hover {
+  color: var(--sheet);
+  background: var(--action);
+}
+.postcard-turn button:active {
+  transform: scale(0.94);
+}
+@media (max-width: 900px) {
+  .opening {
+    gap: 5%;
+    padding-inline: 1%;
+    --shore: 165px;
+  }
+  .opening h1 {
+    font-size: clamp(3.75rem, 8.75vw, 5.25rem);
+  }
+  .opening .eyebrow {
+    margin-bottom: 14px;
+  }
+  .postcard::before {
+    width: 23%;
+    top: -21%;
+    left: -18%;
+  }
+  .postcard::after {
+    right: -6%;
+  }
+  .postcard figcaption {
+    padding-inline: 0;
+    gap: 6px;
+    font-size: 1.125rem;
+  }
+  .postcard-turn {
+    gap: 5px;
+  }
+  .postcard-turn button {
+    width: 36px;
+    height: 36px;
+  }
+  .heart {
+    width: 21px;
+  }
+}
+@media (max-width: 700px) {
+  main:has(> .opening) {
+    --content: min(100vw - 2.5rem, 34rem);
+  }
+  .opening {
+    grid-template-columns: 100%;
+    gap: 44px;
+    padding: 36px 0 99px;
+    --shore: 158px;
+  }
+  .opening-copy {
+    padding: 0 4px;
+  }
+  .opening h1 {
+    font-size: clamp(3.6rem, 14vw, 5.3rem);
+    line-height: 1;
+  }
+  .opening h1 em {
+    display: inline-block;
+  }
+  .lead {
+    margin: 23px 0 19px;
+    font-size: 1.125rem;
+    max-width: 38ch;
+  }
+  .opening .action {
+    min-height: 49px;
+    padding: 13px 22px;
+    font-size: 1.0625rem;
+  }
+  .postcard {
+    margin: 0 5px;
+    transform: rotate(1.7deg);
+    --mat: 8px;
+  }
+  .postcard::before {
+    top: -84px;
+    left: auto;
+    right: 4%;
+    width: 20%;
+    transform: rotate(-4deg);
+  }
+  .postcard::after {
+    top: -5%;
+    right: -5%;
+    width: 10%;
+  }
+  .opening::before {
+    background-size:
+      140% var(--shore),
+      auto,
+      auto;
+    background-position:
+      29% bottom,
+      center,
+      center;
+  }
+  .postcard figcaption {
+    min-height: 50px;
+  }
+}
+@media (max-width: 365px) {
+  .postcard figcaption {
+    font-size: 1rem;
+  }
+  .postcard .heart,
+  .postcard::before {
+    display: none;
+  }
+}

@@ -32,6 +32,20 @@ with sync_playwright() as pw:
         for path in paths:
             visit(page, path)
             if path == "/":
+                logo = page.locator(".mast .brand img")
+                expect(logo).to_have_attribute("src", "/journal/vodoleycamp.png")
+                logo.evaluate("img => img.decode()")
+                assert logo.evaluate("img => img.naturalWidth > 0 && img.clientWidth >= 120")
+                if width <= 768:
+                    summary = page.locator(".compact-menu summary")
+                    summary.focus()
+                    page.keyboard.press("Enter")
+                    expect(page.locator(".compact-menu nav")).to_be_visible()
+                    page.keyboard.press("Escape")
+                    expect(page.locator(".compact-menu nav")).to_be_hidden()
+                    expect(summary).to_be_focused()
+                else:
+                    expect(page.locator(".mast .main-links")).to_be_visible()
                 positions = page.locator(".mast a:visible").evaluate_all(
                     "nodes => nodes.map(n => Math.round(n.getBoundingClientRect().top))")
                 if width <= 640:

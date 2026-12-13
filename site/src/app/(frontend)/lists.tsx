@@ -2,7 +2,7 @@ import { theme } from '@/themes/programs'
 import Link from 'next/link'
 import { sessionDetails, type SessionCard } from '@/lib/content/catalog'
 import type { Program } from '@/payload-types'
-import { Art } from './journal'
+import { Arrow, Art } from './journal'
 import { Photo } from './photos/album-list'
 export const dateText = (date: string) => date.split('-').reverse().join('.')
 export function SessionList({ rows, now }: { rows: SessionCard[]; now: Date }) {
@@ -67,5 +67,73 @@ export function ProgramList({ rows }: { rows: CardProgram[] }) {
         </Link>
       ))}
     </div>
+  )
+}
+
+const dateLabel = new Intl.DateTimeFormat('ru-RU', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+
+export function Upcoming({
+  rows,
+  programs,
+  now,
+}: {
+  rows: SessionCard[]
+  programs: CardProgram[]
+  now: Date
+}) {
+  return (
+    <ul className="arrivals">
+      {rows.map((row) => {
+        const current = sessionDetails(row, now)
+        const related = typeof row.program === 'object' ? row.program : null
+        const program = programs.find((p) => p.id === (related?.id ?? row.program))
+        const title = related?.title || row.edition
+        return (
+          <li key={row.id}>
+            <Link href={'/sessions/' + row.id}>
+              {program && (
+                <div className="card-art">
+                  <ProgramImage program={program} />
+                </div>
+              )}
+              <div className="arrival-copy">
+                <span className="period">
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    stroke="currentColor"
+                    aria-hidden="true"
+                  >
+                    <rect x="3" y="5" width="18" height="16" rx="3" />
+                    <path d="M3 10h18M8 3v4M16 3v4" />
+                  </svg>
+                  {dateLabel.formatRange(new Date(row.startDay), new Date(row.endDay))}
+                </span>
+                <h3>{title}</h3>
+                {row.edition &&
+                  row.edition !== title &&
+                  !row.edition.toLowerCase().includes(title?.toLowerCase() ?? '') && (
+                    <p>{row.edition}</p>
+                  )}
+                <span>
+                  {row.minAge}–{row.maxAge} лет · {current.priceText}
+                </span>
+                <small>{current.status}</small>
+              </div>
+              <Arrow />
+            </Link>
+          </li>
+        )
+      })}
+    </ul>
   )
 }

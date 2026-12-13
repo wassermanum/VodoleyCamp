@@ -41,7 +41,7 @@ async function Contacts() {
     ...(info.contacts ?? []),
   ].filter((c) => c.phone || c.email)
   return (
-    <div className="reading">
+    <div className="reading contacts">
       {info.address && <p>{info.address}</p>}
       {!info.address && !contacts.length && !info.links?.length && (
         <p>Контакты пока не опубликованы.</p>
@@ -120,76 +120,89 @@ export default async function Index({ params, searchParams }: Props) {
                     : 'Материалы пока не опубликованы.'}
             </p>
           )}
-          {list.docs.map((d) => (
-            <article
-              className="reading"
-              key={d.id}
-              id={section === 'venues' ? 'venue-' + d.id : undefined}
-            >
-              {'portrait' in d && <Photo file={d.portrait} size="thumbnail" />}
-              {'cover' in d && <Photo file={d.cover} size="card" />}
-              {'publishedAt' in d && (
-                <small>
-                  <time dateTime={d.publishedAt}>
-                    {new Date(d.publishedAt).toLocaleDateString('ru-RU', {
-                      timeZone: 'Europe/Moscow',
-                    })}
-                  </time>{' '}
-                  {d.category && (
-                    <Link href={'/news?category=' + encodeURIComponent(d.category)}>
-                      {newsCategory(d.category)}
+          <div className={'directory directory-' + section}>
+            {list.docs.map((d) => (
+              <article
+                className="reading"
+                key={d.id}
+                id={section === 'venues' ? 'venue-' + d.id : undefined}
+              >
+                {'portrait' in d &&
+                  (d.slug && d.portrait && typeof d.portrait === 'object' && d.portrait.url ? (
+                    <Link href={'/team/' + d.slug} aria-label={d.name} tabIndex={-1}>
+                      <Photo file={d.portrait} size="card" />
                     </Link>
-                  )}
-                </small>
-              )}
-              <h2>
-                {'slug' in d && d.slug ? (
-                  <Link href={'/' + section + '/' + d.slug}>{'name' in d ? d.name : d.title}</Link>
-                ) : 'name' in d ? (
-                  d.name
-                ) : (
-                  d.title
+                  ) : (
+                    <Photo file={d.portrait} size="card" />
+                  ))}
+                {'cover' in d && <Photo file={d.cover} size="card" />}
+                {'publishedAt' in d && (
+                  <small>
+                    <time dateTime={d.publishedAt}>
+                      {new Date(d.publishedAt).toLocaleDateString('ru-RU', {
+                        timeZone: 'Europe/Moscow',
+                      })}
+                    </time>{' '}
+                    {d.category && (
+                      <Link href={'/news?category=' + encodeURIComponent(d.category)}>
+                        {newsCategory(d.category)}
+                      </Link>
+                    )}
+                  </small>
                 )}
-              </h2>
-              {'locality' in d && <p>{[d.locality, d.description].filter(Boolean).join(' · ')}</p>}
-              {'website' in d && d.website && /^https?:\/\//i.test(d.website) && (
-                <a href={d.website}>Сайт площадки</a>
-              )}
-              {'name' in d && d.bio && (
-                <p>{d.slug ? d.bio.split(/\n{2,}/).find((line) => line.length > 45) : d.bio}</p>
-              )}
-              {'approved' in d && (
-                <>
-                  <p>{d.body}</p>
-                  <Pictures files={d.images} />
-                  <small>{[d.year, d.signature].filter(Boolean).join(' · ')}</small>
-                </>
-              )}
-              {'period' in d && (
-                <p>
-                  {d.period} · {d.fee}
-                </p>
-              )}
-              {'clip' in d && d.clip && typeof d.clip === 'object' && d.clip.url && (
-                <video
-                  className="archive-video"
-                  controls
-                  preload="none"
-                  playsInline
-                  aria-label={d.title}
-                  src={d.clip.url}
-                />
-              )}
-              {'url' in d && section === 'videos' && d.url && (
-                <a href={d.url}>Смотреть видео у источника</a>
-              )}
-              {'program' in d && d.program && typeof d.program === 'object' && (
-                <p>
-                  <Link href={'/programs/' + d.program.slug}>{d.program.title}</Link>
-                </p>
-              )}
-            </article>
-          ))}
+                <h2>
+                  {'slug' in d && d.slug ? (
+                    <Link href={'/' + section + '/' + d.slug}>
+                      {'name' in d ? d.name : d.title}
+                    </Link>
+                  ) : 'name' in d ? (
+                    d.name
+                  ) : (
+                    d.title
+                  )}
+                </h2>
+                {'locality' in d && (
+                  <p>{[d.locality, d.description].filter(Boolean).join(' · ')}</p>
+                )}
+                {'website' in d && d.website && /^https?:\/\//i.test(d.website) && (
+                  <a href={d.website}>Сайт площадки</a>
+                )}
+                {'name' in d && d.bio && (
+                  <p>{d.slug ? d.bio.split(/\n{2,}/).find((line) => line.length > 45) : d.bio}</p>
+                )}
+                {'approved' in d && (
+                  <>
+                    <p>{d.body}</p>
+                    <Pictures files={d.images} />
+                    <small>{[d.year, d.signature].filter(Boolean).join(' · ')}</small>
+                  </>
+                )}
+                {'period' in d && (
+                  <p>
+                    {d.period} · {d.fee}
+                  </p>
+                )}
+                {'clip' in d && d.clip && typeof d.clip === 'object' && d.clip.url && (
+                  <video
+                    className="archive-video"
+                    controls
+                    preload="none"
+                    playsInline
+                    aria-label={d.title}
+                    src={d.clip.url}
+                  />
+                )}
+                {'url' in d && section === 'videos' && d.url && (
+                  <a href={d.url}>Смотреть видео у источника</a>
+                )}
+                {'program' in d && d.program && typeof d.program === 'object' && (
+                  <p>
+                    <Link href={'/programs/' + d.program.slug}>{d.program.title}</Link>
+                  </p>
+                )}
+              </article>
+            ))}
+          </div>
           <Pagination result={list} query={listURL('', { category, venue })} />
         </>
       )}

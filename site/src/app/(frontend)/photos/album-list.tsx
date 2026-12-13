@@ -54,7 +54,7 @@ export function AlbumList({
                 <span className="album-placeholder">Архив · {album.year}</span>
               )}
             </div>
-            <small>{album.year}</small>
+            {!album.title.includes(String(album.year)) && <small>{album.year}</small>}
             <Heading>{album.title}</Heading>
           </Link>
         </li>

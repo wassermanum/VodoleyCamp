@@ -4,12 +4,11 @@ body[data-theme='plain'] {
   --paper: #ffffff;
   --line: #c8dce2;
   --body: #213944;
-  --red: #9f3c23;
+  --action: #14687a;
   --display: var(--sans);
   background-image: none;
 }
-[data-theme='plain']
-  :is(.seal, .postcard-art, .head-spot, .feature-spot, .brand-mark, .parents-strip > img) {
+[data-theme='plain'] :is(.postcard-art, .head-spot, .feature-spot, .parents-strip > img) {
   display: none;
 }
 [data-theme='plain'] .postcard {
@@ -29,7 +28,8 @@ body[data-theme='plain'] {
 [data-theme='plain'] .parents-strip > div {
   grid-column: 1;
 }
-[data-theme='plain'] .brand {
-  font-size: 28px;
-  line-height: 1;
+[data-theme='plain'] .opening::before,
+[data-theme='plain'] .opening::after,
+[data-theme='plain'] .opening h1 em::after {
+  display: none;
 }
