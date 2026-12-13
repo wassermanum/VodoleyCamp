@@ -45,7 +45,7 @@ export const Sessions: CollectionConfig = {
   admin: {
     preview: (doc) => (doc.id ? '/preview/sessions/' + doc.id : null),
     useAsTitle: 'startDay',
-    defaultColumns: ['program', 'startDay', 'endDay', 'enrollment', '_status'],
+    defaultColumns: ['program', 'startDay', 'endDay', 'enrollment', 'sessionTheme', '_status'],
   },
   access: publicContent('program'),
   versions: { drafts: true },
@@ -93,6 +93,24 @@ export const Sessions: CollectionConfig = {
   },
   fields: [
     ...importFields,
+    {
+      name: 'sessionTheme',
+      type: 'select',
+      label: 'Тема страницы заезда',
+      defaultValue: 'neutral',
+      options: options({
+        neutral: 'Нейтральная (общая)',
+        autumn: seasons.autumn,
+        winter: seasons.winter,
+        spring: seasons.spring,
+        summer: seasons.summer,
+      }),
+      admin: {
+        description:
+          'Меняет цвета и иллюстрации только на странице этого заезда. Сезон в календаре и фильтрах останется прежним.',
+        isClearable: false,
+      },
+    },
     {
       name: 'sourceNotes',
       type: 'textarea',

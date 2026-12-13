@@ -4,10 +4,12 @@ import type { Album, Media } from '@/payload-types'
 export function Photo({
   file,
   size,
+  sizes = '(max-width: 640px) 96vw, (max-width: 1024px) 48vw, 560px',
   priority = false,
 }: {
   file?: Media | number | null
   size: 'thumbnail' | 'card' | 'large'
+  sizes?: string
   priority?: boolean
 }) {
   if (!file || typeof file === 'number' || !file.url) return null
@@ -25,7 +27,7 @@ export function Photo({
       srcSet={
         Array.from(variants, ([width, url]) => url + ' ' + width + 'w').join(', ') || undefined
       }
-      sizes="(max-width: 640px) 96vw, (max-width: 1024px) 48vw, 560px"
+      sizes={sizes}
       loading={priority ? 'eager' : 'lazy'}
       fetchPriority={priority ? 'high' : undefined}
       src={image?.url || file.url}

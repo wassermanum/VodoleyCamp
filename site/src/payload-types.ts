@@ -263,6 +263,10 @@ export interface Program {
    * Можно исправить до первой публикации.
    */
   slug: string;
+  /**
+   * Убирает программу из текущего каталога и ближайших заездов. Архив по годам и прямые ссылки сохраняются.
+   */
+  archived?: boolean | null;
   summary: string;
   legend?: string | null;
   activities?:
@@ -290,6 +294,10 @@ export interface Session {
   id: number;
   importKey?: string | null;
   importDigest?: string | null;
+  /**
+   * Меняет цвета и иллюстрации только на странице этого заезда. Сезон в календаре и фильтрах останется прежним.
+   */
+  sessionTheme?: ('neutral' | 'autumn' | 'winter' | 'spring' | 'summer') | null;
   /**
    * Виден только сотрудникам. Сверьте даты и цены перед публикацией.
    */
@@ -834,6 +842,7 @@ export interface ProgramsSelect<T extends boolean = true> {
   importDigest?: T;
   title?: T;
   slug?: T;
+  archived?: T;
   summary?: T;
   legend?: T;
   activities?:
@@ -860,6 +869,7 @@ export interface ProgramsSelect<T extends boolean = true> {
 export interface SessionsSelect<T extends boolean = true> {
   importKey?: T;
   importDigest?: T;
+  sessionTheme?: T;
   sourceNotes?: T;
   edition?: T;
   dayCamp?: T;

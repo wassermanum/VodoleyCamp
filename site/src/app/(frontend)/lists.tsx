@@ -41,12 +41,14 @@ type CardProgram = Pick<Program, 'id' | 'slug' | 'title' | 'summary' | 'cover' |
 export function ProgramImage({
   program,
   priority = false,
+  sizes,
 }: {
   program: CardProgram
   priority?: boolean
+  sizes?: string
 }) {
   return program.cover && typeof program.cover === 'object' && program.cover.url ? (
-    <Photo file={program.cover} size="card" priority={priority} />
+    <Photo file={program.cover} size="card" sizes={sizes} priority={priority} />
   ) : (
     <Art name={theme(program.themeKey).cover} priority={priority} />
   )

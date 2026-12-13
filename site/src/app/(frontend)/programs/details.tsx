@@ -1,5 +1,6 @@
 import { theme } from '@/themes/programs'
 import type { Program } from '@/payload-types'
+import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { Art } from '../journal'
 import { ProgramImage } from '../lists'
@@ -32,13 +33,13 @@ export function ProgramDetails({ program, datesLabel }: { program: Program; date
     </>
   )
 }
-export function ProgramContent({ program }: { program: Program }) {
+export function ProgramContent({ program, storyArt }: { program: Program; storyArt?: ReactNode }) {
   const style = theme(program.themeKey)
   return (
     <>
       {program.legend && (
         <section className="story">
-          <Art name={style.accent} />
+          {storyArt ?? <Art name={style.accent} />}
           <div>
             <h2>{program.legendTitle || 'О программе'}</h2>
             <p>{program.legend}</p>

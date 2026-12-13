@@ -59,7 +59,10 @@ export function sessionDetails(session: SessionCard, now: Date) {
           : new Intl.NumberFormat('ru-RU').format(session.price) + ' ₽',
   }
 }
-export async function listPrograms(page = 1, ids?: number[]) {
+export async function listPrograms(page = 1, ids?: number[], includeArchived = false) {
+  const where: Where = {}
+  if (ids) where.id = { in: ids }
+  if (!includeArchived) where.archived = { not_equals: true }
   return (await db()).find({
     collection: 'programs',
     ...(await reader()),
@@ -67,7 +70,7 @@ export async function listPrograms(page = 1, ids?: number[]) {
     page,
     limit: 24,
     sort: ['title', 'id'],
-    where: ids ? { id: { in: ids } } : undefined,
+    where,
     select: { title: true, slug: true, summary: true, cover: true, themeKey: true },
   })
 }
@@ -150,7 +153,7 @@ export async function scheduleRows(
     const result = await payload.find({
       collection: 'sessions',
       ...(await reader()),
-      depth: withProgram ? 1 : 0,
+      depth: 1,
       limit: 100,
       page,
       sort: ['startDay', 'id'],
@@ -170,10 +173,14 @@ export async function scheduleRows(
         venueTitle: true,
         venueLocality: true,
       },
-      populate: { programs: { title: true, slug: true } },
+      populate: { programs: { title: true, slug: true, archived: true } },
     })
     for (const row of result.docs) {
-      if (year || !sessionDetails(row, now).past) rows.push(row)
+      // Use the reader's version of the linked program, including unpublished editor changes.
+      if (!row.program || typeof row.program !== 'object') continue
+      const { past } = sessionDetails(row, now)
+      if (past ? !year : row.program.archived) continue
+      rows.push(withProgram ? row : { ...row, program: row.program.id })
     }
     if (!result.nextPage) break
     page = result.nextPage
@@ -189,7 +196,7 @@ export async function catalogPage(now: Date, page: number, filter: Filter) {
   const filtered = !!filter.season || filter.age !== undefined || !!filter.year
   const all = filtered ? await scheduleRows(now, filter) : undefined
   const ids = all ? [...new Set(all.map(programID))] : undefined
-  const result = await listPrograms(page, ids)
+  const result = await listPrograms(page, ids, Boolean(filter.year))
   const groups = new Map<number, SessionCard[]>()
   const rows = all ?? (await scheduleRows(now, { programIDs: result.docs.map((p) => p.id) }))
   for (const row of rows) {

@@ -6,7 +6,14 @@ import { getPayload, type Payload } from 'payload'
 import config from '@payload-config'
 import sharp from 'sharp'
 import { albumItems, listAlbums } from '@/lib/content/photos'
-import { catalogPage, getSession, nextSessions, scheduleRows } from '@/lib/content/catalog'
+import {
+  catalogPage,
+  getProgram,
+  getSession,
+  listPrograms,
+  nextSessions,
+  scheduleRows,
+} from '@/lib/content/catalog'
 
 let db: Payload
 const slug = 'safety-' + randomUUID()
@@ -138,6 +145,21 @@ it('keeps archive, status, age and season separate and preserves venue names', a
       collection: 'sessions',
       data: { ...upcoming, bookingURL: 'https://example.invalid/' },
     })
+    expect(open.sessionTheme).toBe('neutral')
+    const styled = await db.update({
+      collection: 'sessions',
+      id: open.id,
+      data: { sessionTheme: 'winter' },
+    })
+    expect(styled.sessionTheme).toBe('winter')
+    expect(styled.season).toBe('summer')
+    await db.update({
+      collection: 'sessions',
+      id: open.id,
+      draft: true,
+      data: { sessionTheme: 'spring', _status: 'draft' },
+    })
+    expect((await getSession(open.id)).sessionTheme).toBe('winter')
     await db.update({ collection: 'venues', id: venue.id, data: { title: 'Новое имя' } })
     expect((await getSession(open.id)).venueTitle).toBe('База')
     expect((await nextSessions(now))[0].id).toBe(open.id)
@@ -145,6 +167,23 @@ it('keeps archive, status, age and season separate and preserves venue names', a
     expect(matches.groups.get(program.id)?.[0].id).toBe(open.id)
     expect(await scheduleRows(now, { year: 2089, programIDs: [program.id] })).toHaveLength(24)
     expect((await catalogPage(now, 1, { age: 13, season: 'summer' })).result.docs).toHaveLength(0)
+
+    await db.update({ collection: 'programs', id: program.id, data: { archived: true } })
+    expect((await listPrograms(1, [program.id])).totalDocs).toBe(0)
+    expect((await catalogPage(now, 1, {})).result.docs.map((p) => p.id)).not.toContain(program.id)
+    expect((await nextSessions(now)).map((s) => s.id)).not.toContain(open.id)
+    expect((await catalogPage(now, 1, { age: 11, season: 'summer' })).groups.has(program.id)).toBe(
+      false,
+    )
+    expect(await scheduleRows(now, { year: 2090, programIDs: [program.id] })).toHaveLength(0)
+    const archive = await catalogPage(now, 1, { year: 2089, season: 'summer' })
+    expect(archive.result.docs.map((p) => p.id)).toContain(program.id)
+    expect(archive.groups.get(program.id)).toHaveLength(24)
+    expect((await getProgram(slug)).archived).toBe(true)
+    expect((await getSession(open.id)).id).toBe(open.id)
+
+    await db.update({ collection: 'programs', id: program.id, data: { archived: false } })
+    expect((await nextSessions(now))[0].id).toBe(open.id)
   } finally {
     await db.delete({ collection: 'sessions', where: { program: { equals: program.id } } })
     await db.delete({ collection: 'programs', id: program.id })

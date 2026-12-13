@@ -62,7 +62,7 @@ export async function fillContent(
     collection: C,
     key: string,
     fields: Partial<DataFromCollectionSlug<C>>,
-    create = false,
+    create: boolean | Partial<DataFromCollectionSlug<C>> = false,
   ) {
     const draft = collection !== 'venues'
     const rows = await db.find({
@@ -80,6 +80,8 @@ export async function fillContent(
       const data = JSON.parse(
         JSON.stringify({
           ...fields,
+          // Editorial defaults only on first import. Keep them out of source comparisons.
+          ...(typeof create === 'object' ? create : {}),
           importKey: key,
           importDigest: digest(fields),
           ...(draft ? { _status: 'draft' } : { listed: false }),
@@ -235,7 +237,7 @@ export async function fillContent(
             ? { title: info.title, slug: info.slug, summary: entry.title, themeKey: 'default' }
             : {}),
         },
-        !!extra,
+        extra ? { archived: true } : false,
       )
       plans.set(info.slug, program)
       const venue = extra

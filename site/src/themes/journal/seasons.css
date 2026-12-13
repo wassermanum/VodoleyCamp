@@ -1,0 +1,357 @@
+/* Only the individual trip wears these colours. Calendar filters, the masthead
+   and the rest of the journal keep the site's palette. */
+[data-session-theme='autumn'] {
+  --wash: #ffe3b9;
+  --mist: #fff1db;
+  --ink: #593126;
+  --body: #543f36;
+  --muted: #795644;
+  --link: #96451d;
+  --action: #ac4b21;
+  --active: #803411;
+  --line: #e7ceae;
+  --mark: #eda537;
+}
+[data-session-theme='winter'] {
+  --wash: #cfe7ff;
+  --mist: #e7f3ff;
+  --ink: #203d65;
+  --body: #334c64;
+  --muted: #4b657f;
+  --link: #245c98;
+  --action: #2865a2;
+  --active: #174c80;
+  --line: #c8dcec;
+  --mark: #71b8ed;
+}
+[data-session-theme='spring'] {
+  --wash: #d9efcd;
+  --mist: #eef7df;
+  --ink: #204e3f;
+  --body: #374e42;
+  --muted: #536c59;
+  --link: #20694d;
+  --action: #287452;
+  --active: #155338;
+  --line: #cbdcca;
+  --mark: #ef989f;
+}
+[data-session-theme='summer'] {
+  --wash: #bcefeb;
+  --mist: #dcf6ef;
+  --ink: #0c4851;
+  --body: #244e54;
+  --muted: #46686a;
+  --link: #006966;
+  --action: #007570;
+  --active: #005653;
+  --line: #bfddd5;
+  --mark: #ffc446;
+}
+
+main:has(> .season-page) {
+  width: 100%;
+  overflow: clip;
+}
+.season-page {
+  color: var(--body);
+  isolation: isolate;
+  position: relative;
+}
+.season-page::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(50% - 50vw);
+  background: linear-gradient(var(--mist) 90%, transparent);
+  opacity: 0.26;
+}
+.season-page .season-art {
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+.season-head {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
+  gap: 0 3%;
+  align-items: center;
+  padding: clamp(14px, 1.5vw, 24px) 0 clamp(28px, 2.8vw, 44px);
+}
+.season-head::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(50% - 50vw) -220px;
+  background:
+    radial-gradient(ellipse at 76% 18%, var(--wash), transparent 62%),
+    linear-gradient(var(--mist), transparent);
+  mask-image: linear-gradient(black 42%, transparent);
+  mix-blend-mode: multiply;
+}
+.season-head .back {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 44px;
+  gap: 7px;
+  margin-bottom: 0;
+}
+.season-head .back:hover .arrow {
+  transform: translateX(-3px);
+}
+.season-title {
+  grid-column: 1;
+  padding: 18px 0 12px;
+}
+.season-title .eyebrow {
+  margin-bottom: 14px;
+  gap: 10px;
+}
+.season-title .eyebrow::before {
+  content: '';
+  width: 38px;
+  height: 8px;
+  background-color: var(--mark);
+  mask: url('/journal/underline.svg') center / 100% 100% no-repeat;
+}
+.season-title h1 {
+  font-size: clamp(2.85rem, 5.35vw, 4.9rem);
+  line-height: 0.99;
+  letter-spacing: -0.045em;
+}
+.season-date,
+.season-date span {
+  display: flex;
+  align-items: center;
+}
+.season-date {
+  margin-top: clamp(18px, 2vw, 30px);
+  gap: 6px 16px;
+  flex-wrap: wrap;
+  font-size: var(--copy);
+  line-height: 1.35;
+  color: var(--muted);
+}
+.season-date span:first-child {
+  gap: 9px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.season-date svg,
+.season-page .session-facts svg {
+  color: var(--link);
+  flex: none;
+}
+.season-date span + span::before {
+  content: '';
+  margin-right: 14px;
+  background: var(--mark);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.season-landscape {
+  grid-area: 1 / 2 / 3;
+  position: relative;
+  margin: 24px -2% 0 0;
+}
+.season-scene {
+  width: 100%;
+}
+.season-landscape .season-air {
+  position: absolute;
+  top: -4%;
+  right: 93%;
+  width: 14%;
+  transform: rotate(-12deg);
+}
+
+/* A printed ticket, with room for a small companion at the end of the action row. */
+.season-page .travel-sheet {
+  position: relative;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.3fr);
+  border-radius: calc(1.45 * var(--radius));
+  box-shadow: 0 9px 28px color-mix(in srgb, var(--ink) 7%, transparent);
+  margin-bottom: clamp(36px, 4vw, 56px);
+}
+.season-page .travel-image {
+  position: relative;
+  margin: 12px;
+}
+.season-page .travel-image img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  max-height: none;
+  border-radius: var(--radius);
+}
+.season-page .travel-copy {
+  border-color: var(--line);
+  padding: clamp(22px, 2.35vw, 34px) clamp(22px, 3vw, 44px) 22px;
+}
+.season-page .travel-copy h2 {
+  font-size: clamp(2rem, 3.2vw, 2.8rem);
+}
+.season-page .session-facts {
+  gap: 14px clamp(22px, 4vw, 62px);
+}
+.season-page .session-facts > div {
+  position: relative;
+  padding-left: 32px;
+}
+.season-page .session-facts svg {
+  position: absolute;
+  top: 2px;
+  left: 0;
+}
+.season-page .session-facts dd {
+  line-height: 1.35;
+}
+.season-page .session-facts > div:nth-child(-n + 2) dd {
+  font-size: 1.35rem;
+  color: var(--ink);
+}
+.season-page .session-actions {
+  position: relative;
+  min-height: 58px;
+  padding-right: clamp(72px, 7vw, 108px);
+  gap: 8px 22px;
+  margin-top: 16px;
+}
+.season-page .session-actions .action {
+  padding: 12px 24px;
+}
+.season-page .season-friend {
+  position: absolute;
+  right: -1%;
+  bottom: -5px;
+  width: clamp(70px, 6.7vw, 102px);
+}
+.season-page > section:not(.story, .journal-section, .reading, .session-parents) {
+  border-top: 1px solid var(--line);
+  padding-block: clamp(26px, 3vw, 48px);
+}
+.season-page .session-about {
+  padding: 0;
+  border: 0;
+  font-size: var(--copy);
+}
+.season-page .story {
+  padding-top: 22px;
+  align-items: start;
+}
+.season-page .story .season-sprig {
+  margin-top: 4px;
+  transform: rotate(-6deg);
+}
+.season-page .reading h2 {
+  font-size: clamp(2rem, 3.2vw, 2.8rem);
+}
+.season-page .reading {
+  border-top-style: dashed;
+}
+.season-page .session-parents {
+  margin-top: 28px;
+  padding: clamp(22px, 3vw, 40px);
+  border-radius: var(--radius);
+  background: var(--mist);
+}
+.session-parents .season-art {
+  float: right;
+  width: clamp(70px, 10vw, 128px);
+  margin-left: 1rem;
+  transform: rotate(12deg);
+}
+.season-page .session-parents nav {
+  clear: both;
+  margin-bottom: 0;
+}
+@media (max-width: 970px) {
+  .season-page .travel-sheet {
+    grid-template-columns: minmax(0, 0.65fr) minmax(0, 1.35fr);
+  }
+  .season-page .session-actions {
+    gap: 6px 14px;
+  }
+  .season-date {
+    font-size: 1.0625rem;
+    column-gap: 10px;
+  }
+  .season-date span + span::before {
+    margin-right: 9px;
+  }
+}
+@media (max-width: 740px) {
+  .season-head,
+  .season-page .travel-sheet {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .season-head {
+    padding-block: 8px 22px;
+  }
+  .season-title {
+    padding-block: 14px 0;
+  }
+  .season-title h1 {
+    font-size: clamp(2.4rem, 10.6vw, 3.7rem);
+  }
+  .season-title .eyebrow {
+    margin-bottom: 9px;
+  }
+  .season-date {
+    margin-top: 14px;
+  }
+  .season-landscape {
+    grid-area: auto;
+    width: min(100%, 28rem);
+    margin: 14px auto 0;
+  }
+  .season-landscape .season-air {
+    right: 84%;
+    top: -5%;
+    width: 12%;
+  }
+  .season-page .travel-image {
+    aspect-ratio: 2.05;
+    margin: 9px;
+  }
+  .season-page .travel-copy {
+    padding: 18px;
+    border: 0;
+    border-top: 1px dashed var(--line);
+  }
+  .season-page .session-facts {
+    margin-top: 14px;
+  }
+  .season-page .session-actions {
+    font-size: 1.0625rem;
+  }
+  .season-page .session-actions .action {
+    padding: 12px 16px;
+  }
+  .season-page .story {
+    grid-template-columns: minmax(0, 1fr);
+    position: relative;
+    padding-top: 14px;
+  }
+  .season-page .story h2 {
+    padding-right: 76px;
+    margin-block: 10px 24px;
+  }
+  .season-page .story .season-sprig {
+    position: absolute;
+    width: 74px;
+    right: 0;
+    top: 14px;
+  }
+  .season-page .session-parents h2 {
+    font-size: clamp(1.8rem, 7.6vw, 2.25rem);
+  }
+  .session-parents .season-art {
+    width: 18%;
+    margin-left: 6px;
+  }
+}

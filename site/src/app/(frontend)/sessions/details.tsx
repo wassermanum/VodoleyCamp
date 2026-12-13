@@ -5,11 +5,14 @@ import type { Session } from '@/payload-types'
 import { sessionDetails } from '@/lib/content/catalog'
 import { theme } from '@/themes/programs'
 import { ProgramContent } from '../programs/details'
-import { seasons } from '@/lib/content/calendar'
+import { isCalendarDay, seasons } from '@/lib/content/calendar'
 import { listAlbums } from '@/lib/content/photos'
 import { AlbumList } from '../photos/album-list'
+import { FactIcon, SeasonArt, SeasonHeader, seasonalTheme } from './season'
 export async function SessionDetails({ session: s }: { session: Session }) {
   if (!s.program || typeof s.program !== 'object') return <p>Программа пока недоступна.</p>
+  if (!isCalendarDay(s.startDay) || !isCalendarDay(s.endDay) || s.endDay < s.startDay)
+    return <p>Проверьте даты начала и окончания заезда.</p>
   const view = sessionDetails(s, new Date())
   const location = s.venue && typeof s.venue === 'object' ? s.venue : null
   const place = [s.venueTitle || location?.title, s.venueLocality || location?.locality]
@@ -19,35 +22,53 @@ export async function SessionDetails({ session: s }: { session: Session }) {
   const albums = await listAlbums({ session: { equals: s.id } })
   const program = '/programs/' + s.program.slug
   const guides = s.guides?.flatMap((g) => (g && typeof g === 'object' ? [g] : []))
-  return (
+  const design = seasonalTheme(s.sessionTheme)
+  const page = (
     <>
-      <PageHead
-        title={s.edition || s.program.title}
-        intro={dateText(s.startDay) + ' — ' + dateText(s.endDay) + ' · ' + view.status}
-        art={theme(s.program.themeKey).icon}
-        back={program}
-        backLabel="К программе"
-      />
+      {design ? (
+        <SeasonHeader
+          theme={design}
+          session={s}
+          title={s.edition && s.edition !== s.program.summary ? s.edition : s.program.title}
+          program={program}
+          status={view.status}
+        />
+      ) : (
+        <PageHead
+          title={s.edition || s.program.title}
+          intro={dateText(s.startDay) + ' — ' + dateText(s.endDay) + ' · ' + view.status}
+          art={theme(s.program.themeKey).icon}
+          back={program}
+          backLabel="К программе"
+        />
+      )}
       <div className="travel-sheet">
         <div className="travel-image">
-          <ProgramImage program={s.program} priority />
+          <ProgramImage
+            program={s.program}
+            priority
+            sizes={design ? '(max-width: 740px) 100vw, 1100px' : undefined}
+          />
         </div>
         <div className="travel-copy">
           <h2>{s.dayCamp ? 'Дневная смена' : 'Паспорт заезда'}</h2>
           <dl className="session-facts">
             <div>
-              <dt>Возраст</dt>
+              <dt>{design && <FactIcon name="age" />}Возраст</dt>
               <dd>
                 {s.minAge}–{s.maxAge} лет
               </dd>
             </div>
             <div>
-              <dt>{view.past ? 'Стоимость в ' + year + ' году' : 'Стоимость'}</dt>
+              <dt>
+                {design && <FactIcon name="cost" />}
+                {view.past ? 'Стоимость в ' + year + ' году' : 'Стоимость'}
+              </dt>
               <dd>{view.priceText}</dd>
             </div>
             {place && (
               <div>
-                <dt>Место</dt>
+                <dt>{design && <FactIcon name="place" />}Место</dt>
                 <dd>
                   {location && !view.past ? (
                     <Link href={'/venues?venue=' + location.id + '#venue-' + location.id}>
@@ -61,7 +82,7 @@ export async function SessionDetails({ session: s }: { session: Session }) {
             )}
             {s.transfer && (
               <div>
-                <dt>Трансфер</dt>
+                <dt>{design && <FactIcon name="bus" />}Трансфер</dt>
                 <dd>{s.transfer}</dd>
               </div>
             )}
@@ -72,13 +93,18 @@ export async function SessionDetails({ session: s }: { session: Session }) {
                 Записаться на заезд
               </a>
             ) : (
-              <Link href={program + '#dates'}>Другие даты программы</Link>
+              <Link href={program + '#dates'}>
+                {s.program.archived ? 'Архив заездов' : 'Другие даты программы'}
+              </Link>
             )}
-            <Link href="/contact">Задать вопрос</Link>
+            <Link className={design && !view.booking ? 'action' : undefined} href="/contact">
+              Задать вопрос
+            </Link>
+            {design && <SeasonArt theme={design} part="friend" />}
           </div>
         </div>
       </div>
-      <section className="journal-section">
+      <section className="journal-section session-about">
         <h2>О смене</h2>
         <p>{s.program.summary}</p>
         <nav className="subnav" aria-label="Программа и сезон">
@@ -90,7 +116,10 @@ export async function SessionDetails({ session: s }: { session: Session }) {
           )}
         </nav>
       </section>
-      <ProgramContent program={s.program} />
+      <ProgramContent
+        program={s.program}
+        storyArt={design && <SeasonArt theme={design} part="sprig" />}
+      />
       {(
         [
           ['Что входит в стоимость', s.included],
@@ -155,7 +184,8 @@ export async function SessionDetails({ session: s }: { session: Session }) {
           {albums.hasNextPage && <Link href={'/photos?session=' + s.id}>Все альбомы заезда</Link>}
         </section>
       )}
-      <section>
+      <section className="session-parents">
+        {design && <SeasonArt theme={design} part={s.program.legend ? 'air' : 'sprig'} />}
         <h2>Родителям</h2>
         {guides?.map((g) => (
           <p key={g.id}>
@@ -169,5 +199,12 @@ export async function SessionDetails({ session: s }: { session: Session }) {
         </nav>
       </section>
     </>
+  )
+  return design ? (
+    <div className="season-page wrap" data-session-theme={design}>
+      {page}
+    </div>
+  ) : (
+    page
   )
 }

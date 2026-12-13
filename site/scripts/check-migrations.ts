@@ -24,7 +24,12 @@ try {
         console.log('up', m.name)
         await m.up(args)
       }
-      await tx.execute(sql`select version_venue_title from _sessions_v limit 1`)
+      await tx.execute(
+        sql`select version_venue_title, version_session_theme from _sessions_v limit 1`,
+      )
+      await tx.execute(sql`select session_theme from sessions limit 1`)
+      await tx.execute(sql`select version_archived from _programs_v limit 1`)
+      await tx.execute(sql`select archived from programs limit 1`)
       throw rollback
     })
     .catch((e) => {

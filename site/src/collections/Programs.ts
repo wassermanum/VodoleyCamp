@@ -11,7 +11,7 @@ export const Programs: CollectionConfig = {
   admin: {
     preview: (doc) => (doc.id ? '/preview/programs/' + doc.id : null),
     useAsTitle: 'title',
-    defaultColumns: ['title', 'slug', '_status'],
+    defaultColumns: ['title', 'slug', 'archived', '_status'],
   },
   versions: { drafts: true },
   access: publicContent(),
@@ -38,6 +38,16 @@ export const Programs: CollectionConfig = {
     ...importFields,
     { name: 'title', type: 'text', label: 'Название', required: true },
     address,
+    {
+      name: 'archived',
+      type: 'checkbox',
+      label: 'Только в архиве',
+      defaultValue: false,
+      admin: {
+        description:
+          'Убирает программу из текущего каталога и ближайших заездов. Архив по годам и прямые ссылки сохраняются.',
+      },
+    },
     { name: 'summary', type: 'textarea', label: 'Краткое описание', required: true },
     { name: 'legend', type: 'textarea', label: 'Легенда' },
     {

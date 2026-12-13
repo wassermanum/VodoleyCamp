@@ -13,11 +13,11 @@ export async function ProgramOverview({
   program: Program
   query?: { page?: string; archive?: string }
 }) {
-  const page = pageNumber(query.page)
+  const page = program.archived ? 1 : pageNumber(query.page)
   const archivePage = pageNumber(query.archive)
   const now = new Date()
   const [future, past, albums] = await Promise.all([
-    programSchedule(program.id, now, false, page),
+    program.archived ? { rows: [], more: false } : programSchedule(program.id, now, false, page),
     programSchedule(program.id, now, true, archivePage),
     listAlbums({ program: { equals: program.id } }),
   ])
@@ -29,42 +29,48 @@ export async function ProgramOverview({
         datesLabel={
           future.rows.length || page > 1
             ? 'К датам заездов'
-            : past.rows.length
+            : program.archived || past.rows.length
               ? 'К архиву заездов'
               : 'Узнать о новых датах'
         }
       />
-      <section id="dates">
-        <h2>Расписание</h2>
-        {future.rows.length ? (
-          <SessionList rows={future.rows} now={now} />
-        ) : page > 1 ? (
-          <p>На этой странице больше нет дат.</p>
-        ) : (
-          <div className="empty">
-            <p>Новые даты пока не объявлены.</p>
-            <Link href="/contact">Уточнить сроки в лагере</Link>
-            <Link href="/programs#filter">Выбрать другую смену</Link>
-          </div>
-        )}
-        {(page > 1 || future.more) && (
-          <nav className="pagination" aria-label="Страницы расписания">
-            {page > 1 && (
-              <Link href={scheduleURL(page - 1, archivePage) + '#dates'}>Предыдущие даты</Link>
-            )}
-            {future.more && (
-              <Link href={scheduleURL(page + 1, archivePage) + '#dates'}>Следующие даты</Link>
-            )}
-          </nav>
-        )}
-      </section>
-      {(past.rows.length > 0 || archivePage > 1) && (
+      {!program.archived && (
+        <section id="dates">
+          <h2>Расписание</h2>
+          {future.rows.length ? (
+            <SessionList rows={future.rows} now={now} />
+          ) : page > 1 ? (
+            <p>На этой странице больше нет дат.</p>
+          ) : (
+            <div className="empty">
+              <p>Новые даты пока не объявлены.</p>
+              <Link href="/contact">Уточнить сроки в лагере</Link>
+              <Link href="/programs#filter">Выбрать другую смену</Link>
+            </div>
+          )}
+          {(page > 1 || future.more) && (
+            <nav className="pagination" aria-label="Страницы расписания">
+              {page > 1 && (
+                <Link href={scheduleURL(page - 1, archivePage) + '#dates'}>Предыдущие даты</Link>
+              )}
+              {future.more && (
+                <Link href={scheduleURL(page + 1, archivePage) + '#dates'}>Следующие даты</Link>
+              )}
+            </nav>
+          )}
+        </section>
+      )}
+      {(program.archived || past.rows.length > 0 || archivePage > 1) && (
         <section id="archive">
-          <h2>Архив заездов</h2>
+          <h2 id={program.archived ? 'dates' : undefined}>Архив заездов</h2>
           {past.rows.length ? (
             <SessionList rows={past.rows} now={now} />
           ) : (
-            <p>На этой странице больше нет дат.</p>
+            <p>
+              {archivePage > 1
+                ? 'На этой странице больше нет дат.'
+                : 'Даты заездов пока не опубликованы.'}
+            </p>
           )}
           {(archivePage > 1 || past.more) && (
             <nav className="pagination" aria-label="Страницы архива">
@@ -76,6 +82,7 @@ export async function ProgramOverview({
               )}
             </nav>
           )}
+          {program.archived && <Link href="/programs#filter">Выбрать другую смену</Link>}
         </section>
       )}
       {albums.docs.length > 0 && (

@@ -131,6 +131,34 @@ try {
     assert.match(await visibleText(path), /15 678 ₽/, path)
   }
   assert.match(await visibleText('/sessions/' + second.id), /21 000 ₽/)
+  for (const sessionTheme of ['autumn', 'winter', 'spring', 'summer', 'neutral']) {
+    const { doc } = await api('PATCH', 'sessions/' + first.id, {
+      sessionTheme,
+      _status: 'published',
+    })
+    assert.equal(doc.season, data.season)
+    const response = await fetch(origin + '/sessions/' + first.id)
+    assert.equal(response.status, 200)
+    const html = (await response.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '')
+    assert.ok(html.includes('href="' + data.bookingURL + '"'))
+    if (sessionTheme === 'neutral') {
+      assert.doesNotMatch(html, /data-session-theme=|\/journal\/seasons\//)
+    } else {
+      assert.ok(html.includes('data-session-theme="' + sessionTheme + '"'))
+      for (const art of ['scene', 'air', 'friend', 'sprig']) {
+        const path = '/journal/seasons/' + sessionTheme + '/' + art + '.webp'
+        assert.ok(html.includes(path), path)
+        const asset = await fetch(origin + path)
+        assert.equal(asset.status, 200, path)
+        const metadata = await sharp(Buffer.from(await asset.arrayBuffer())).metadata()
+        assert.equal(metadata.hasAlpha, true, path)
+      }
+    }
+  }
+  assert.doesNotMatch(
+    await (await fetch(origin + '/sessions/' + second.id)).text(),
+    /data-session-theme=/,
+  )
   assert.equal((await visibleText('/programs')).split(program.summary).length, 2)
   const png = await sharp({
     create: { width: 480, height: 400, channels: 3, background: '#0080ff' },
