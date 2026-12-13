@@ -13,12 +13,15 @@ import { Sessions } from './collections/Sessions'
 import { Pages, People, Documents, Homepage, SiteSettings } from './collections/Editorial'
 import { Albums, AlbumItems } from './collections/Albums'
 import { Venues } from './collections/Venues'
+import { emailTransport, runtime } from './lib/runtime'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
+const settings = runtime(process.env)
 export default buildConfig({
   cookiePrefix: process.env.TRIAL_BUILD === '1' ? 'vodoley-trial' : 'payload',
   i18n: { fallbackLanguage: 'ru', supportedLanguages: { ru } },
-  serverURL: process.env.SITE_URL,
+  serverURL: settings.origin,
+  email: emailTransport(process.env),
   admin: { user: Users.slug, importMap: { baseDir: dirname } },
   collections: [
     Users,
@@ -38,10 +41,10 @@ export default buildConfig({
   ],
   globals: [Homepage, SiteSettings],
   editor: lexicalEditor(),
-  secret: process.env.PAYLOAD_SECRET || '',
+  secret: settings.secret,
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },
   db: postgresAdapter({
-    pool: { connectionString: process.env.DATABASE_URL },
+    pool: { connectionString: settings.database },
     push: false,
     migrationDir: path.resolve(dirname, 'migrations'),
   }),

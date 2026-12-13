@@ -6,7 +6,11 @@ import config from '../src/payload.config'
 const dbURL = new URL(process.env.DATABASE_URL || '')
 if (
   !['localhost', '127.0.0.1'].includes(dbURL.hostname) ||
-  dbURL.pathname !== '/vodoley_design_trial'
+  dbURL.pathname !== '/vodoley_design_trial' ||
+  process.env.TRIAL_BUILD !== '1' ||
+  !process.env.LOCAL_STORAGE_ROOT ||
+  !path.isAbsolute(process.env.LOCAL_STORAGE_ROOT) ||
+  path.resolve(process.env.LOCAL_STORAGE_ROOT) === process.cwd()
 )
   throw Error('Для этой команды нужна отдельная локальная база vodoley_design_trial.')
 const payload = await getPayload({ config })
