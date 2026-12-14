@@ -4,32 +4,72 @@ import { seasons } from '@/lib/content/calendar'
 import type { Session } from '@/payload-types'
 import { Arrow } from '../journal'
 
-type Theme = keyof typeof seasons
+export type Theme = keyof typeof seasons
 
 export function seasonalTheme(value: Session['sessionTheme']): Theme | null {
   if (!value || value === 'neutral' || !Object.hasOwn(seasons, value)) return null
   return value
 }
 
-export function SeasonArt({
-  theme,
-  part,
-}: {
-  theme: Theme
-  part: 'scene' | 'air' | 'friend' | 'sprig'
-}) {
-  const scene = part === 'scene'
+const artSizes = {
+  scene: [1280, 604],
+  air: [320, 252],
+  friend: [320, 252],
+  sprig: [320, 252],
+  canopy: [320, 252],
+  token: [112, 112],
+  pack: [212, 210],
+  peek: [220, 212],
+  map: [216, 176],
+  camera: [196, 164],
+  cabin: [360, 308],
+  pair: [286, 220],
+  gift: [236, 206],
+  letter: [222, 178],
+  breeze: [192, 160],
+  lamp: [232, 228],
+  pillow: [120, 112],
+  mug: [120, 112],
+  grove: [120, 112],
+  bird: [172, 142],
+} as const
+
+export function SeasonArt({ theme, part }: { theme?: Theme | null; part: keyof typeof artSizes }) {
+  if (!theme) return null
+  const [width, height] = artSizes[part]
   return (
     <Image
       className={'season-art season-' + part}
       src={`/journal/seasons/${theme}/${part}.webp`}
-      width={scene ? 1280 : 320}
-      height={scene ? 604 : 252}
+      width={width}
+      height={height}
       alt=""
       aria-hidden="true"
-      preload={scene}
+      preload={part === 'scene'}
       unoptimized
     />
+  )
+}
+
+// A trail joins a heading to its illustration. Both ends can shrink with the text.
+export function Trail() {
+  return (
+    <svg
+      className="season-trail"
+      aria-hidden="true"
+      viewBox="0 0 360 56"
+      preserveAspectRatio="none"
+      fill="none"
+    >
+      <path
+        d="M2 32C54 4 95 50 146 35S198 -2 179 6C156 16 188 59 241 44S311 9 358 32"
+        stroke="currentColor"
+        strokeDasharray="4 7"
+        strokeLinecap="round"
+        strokeWidth="1.6"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
   )
 }
 

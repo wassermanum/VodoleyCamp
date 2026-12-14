@@ -2,6 +2,7 @@ import { Fragment, type ReactNode } from 'react'
 import type { Media, Program } from '@/payload-types'
 import { Photo } from '../photos/album-list'
 import { photos, TripGallery } from '../sessions/gallery'
+import { SeasonArt, type Theme } from '../sessions/season'
 import { ProgramImage } from '../lists'
 
 // The editor previews the same reusable material that families see inside a trip.
@@ -22,7 +23,15 @@ export function ProgramDetails({ program }: { program: Program }) {
   )
 }
 
-function PhotoRow({ files }: { files: Media[] }) {
+function PhotoRow({
+  files,
+  theme,
+  index,
+}: {
+  files: Media[]
+  theme?: Theme | null
+  index: number
+}) {
   if (!files.length) return null
   return (
     <div className="trip-moments">
@@ -31,17 +40,20 @@ function PhotoRow({ files }: { files: Media[] }) {
           <Photo file={file} size="card" />
         </a>
       ))}
+      {index === 0 && <SeasonArt theme={theme} part="peek" />}
+      {index === 1 && <SeasonArt theme={theme} part="breeze" />}
+      {index === 3 && <SeasonArt theme={theme} part="token" />}
     </div>
   )
 }
 
 export function ProgramContent({
   program,
-  storyArt,
+  theme,
   edition,
 }: {
   program: Program
-  storyArt?: ReactNode
+  theme?: Theme | null
   edition?: string | null
 }) {
   const frames = photos(program.images)
@@ -57,7 +69,10 @@ export function ProgramContent({
   if (activities.length)
     blocks.push(
       <>
-        <h3>Чем займёмся</h3>
+        <h3>
+          Чем займёмся
+          <SeasonArt theme={theme} part="map" />
+        </h3>
         <ul className="trip-activities">
           {activities.map((a, i) => (
             <li key={a.id || i}>
@@ -76,31 +91,35 @@ export function ProgramContent({
   const groups = Math.min(blocks.length, Math.ceil(frames.length / 4))
   const last =
     blocks.length > groups && program.gallery?.length ? blocks.length - 2 : blocks.length - 1
-  const rows = new Map<number, Media[]>()
+  const rows = new Map<number, { files: Media[]; index: number }>()
   for (let i = 0; i < groups; i++) {
     const after = groups === 1 ? 0 : Math.round((i * last) / (groups - 1))
-    rows.set(
-      after,
-      frames.slice(
+    rows.set(after, {
+      index: i,
+      files: frames.slice(
         Math.round((i * frames.length) / groups),
         Math.round(((i + 1) * frames.length) / groups),
       ),
-    )
+    })
   }
   return (
     <section className="trip-program" id="program">
       {program.eyebrow && <p className="eyebrow">{program.eyebrow}</p>}
       <div className="trip-heading">
         <h2>{program.legendTitle || 'О программе'}</h2>
-        {storyArt}
+        <SeasonArt theme={theme} part="sprig" />
       </div>
       {blocks.map((block, i) => (
         <Fragment key={i}>
           {block}
-          <PhotoRow files={rows.get(i) ?? []} />
+          {rows.has(i) && <PhotoRow theme={theme} {...rows.get(i)!} />}
         </Fragment>
       ))}
-      <TripGallery title="Снимки программы" files={program.gallery} />
+      <TripGallery
+        title="Снимки программы"
+        files={program.gallery}
+        ornament={<SeasonArt theme={theme} part="camera" />}
+      />
     </section>
   )
 }

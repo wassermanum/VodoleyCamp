@@ -70,6 +70,7 @@ main:has(> .season-page) {
   object-fit: contain;
   pointer-events: none;
   user-select: none;
+  flex: none;
 }
 .season-head {
   position: relative;
@@ -172,6 +173,7 @@ main:has(> .season-page) {
 /* A printed ticket, with room for a small companion at the end of the action row. */
 .season-page .travel-sheet {
   position: relative;
+  overflow: visible;
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.3fr);
   border-radius: calc(1.45 * var(--radius));
   box-shadow: 0 9px 28px color-mix(in srgb, var(--ink) 7%, transparent);
@@ -189,10 +191,12 @@ main:has(> .season-page) {
   border-radius: var(--radius);
 }
 .season-page .travel-copy {
+  position: relative;
   border-color: var(--line);
   padding: clamp(22px, 2.35vw, 34px) clamp(22px, 3vw, 44px) 22px;
 }
 .season-page .travel-copy h2 {
+  padding-right: clamp(80px, 11vw, 155px);
   font-size: clamp(2rem, 3.2vw, 2.8rem);
 }
 .season-page .session-facts {
@@ -217,18 +221,45 @@ main:has(> .season-page) {
 .season-page .session-actions {
   position: relative;
   min-height: 58px;
-  padding-right: clamp(72px, 7vw, 108px);
+  --companion: clamp(62px, 5.9vw, 82px);
   gap: 8px 22px;
   margin-top: 16px;
 }
 .season-page .session-actions .action {
   padding: 12px 24px;
 }
+.season-page .session-actions a:last-of-type {
+  position: relative;
+  margin-right: var(--companion);
+}
 .season-page .season-friend {
   position: absolute;
-  right: -1%;
+  width: var(--companion);
+  max-width: none;
+  left: calc(100% + 5px);
   bottom: -5px;
-  width: clamp(70px, 6.7vw, 102px);
+  transform-origin: 30% 90%;
+}
+.season-page .action .season-friend {
+  left: calc(100% - 4px);
+}
+.season-canopy {
+  position: absolute;
+  right: -0.75rem;
+  top: -1.65rem;
+  width: clamp(105px, 12vw, 172px);
+  transform: rotate(12deg);
+}
+[data-session-theme='summer'] .season-canopy {
+  top: -2.1rem;
+  transform: rotate(4deg);
+}
+.season-page .session-facts .season-token {
+  display: inline-block;
+  vertical-align: middle;
+  margin: -0.5em 0 -0.3em 0.44em;
+  width: 1.55em;
+  transform: rotate(12deg);
 }
 .season-page .trip-heading .season-sprig {
   margin-top: 4px;
@@ -246,14 +277,7 @@ main:has(> .season-page) {
   border-radius: var(--radius);
   background: var(--mist);
 }
-.session-parents .season-art {
-  float: right;
-  width: clamp(70px, 10vw, 128px);
-  margin-left: 1rem;
-  transform: rotate(12deg);
-}
 .season-page .session-parents nav {
-  clear: both;
   margin-bottom: 0;
 }
 @media (max-width: 970px) {
@@ -322,8 +346,303 @@ main:has(> .season-page) {
   .season-page .session-parents h2 {
     font-size: clamp(1.8rem, 7.6vw, 2.25rem);
   }
-  .session-parents .season-art {
-    width: 18%;
-    margin-left: 6px;
+  .season-canopy {
+    width: clamp(72px, 19vw, 108px);
+    right: -9px;
+    top: -22px;
+  }
+  [data-session-theme='summer'] .season-canopy {
+    top: -24px;
+  }
+  .season-page .travel-copy h2 {
+    padding-right: clamp(42px, 12vw, 88px);
+  }
+  .season-page .session-actions {
+    --companion: 56px;
+    row-gap: 16px;
+  }
+}
+
+/* Illustrations belong to the content they annotate. An optional section
+   takes its decoration with it when the editor moves or hides that section. */
+.season-page
+  :is(
+    .trip-included h2,
+    .trip-team h2,
+    .trip-day-heading,
+    .trip-diary-heading,
+    .trip-program > h3
+  ) {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.5vw, 26px);
+}
+.season-trail {
+  color: var(--link);
+  opacity: 0.45;
+  flex: 1;
+  min-width: 0;
+  height: clamp(28px, 4vw, 54px);
+  max-width: 32rem;
+}
+.season-pack {
+  width: clamp(72px, 8.5vw, 122px);
+  transform: rotate(5deg);
+  margin-block: -0.5em -0.15em;
+}
+.season-page .trip-included ul {
+  margin-top: clamp(1.35rem, 2.1vw, 2rem);
+}
+
+/* Paws rest on the top edge of the first row. Keep a clear strip for the
+   animal on narrow layouts, including templates with just one photo. */
+.season-page .trip-moments {
+  position: relative;
+  --peek: clamp(82px, 8.5vw, 112px);
+}
+.season-page .trip-moments:has(a:only-of-type) {
+  max-width: 48rem;
+}
+.season-page .trip-moments:has(.season-peek) {
+  margin-top: calc(var(--peek) * 0.9);
+}
+.season-peek {
+  position: absolute;
+  right: clamp(18px, 4vw, 68px);
+  top: 0;
+  width: var(--peek);
+  transform: translateY(-84%);
+}
+[data-session-theme='summer'] .season-peek {
+  transform: translateY(-77%);
+}
+.season-page .trip-moments:has(> .season-breeze) {
+  margin-top: max(2rem, 2.4vw);
+}
+.season-page .trip-moments > .season-breeze {
+  position: absolute;
+  left: max(-36px, -2vw);
+  top: -16px;
+  width: clamp(45px, 5.5vw, 82px);
+  transform: rotate(-16deg);
+}
+.season-page .trip-moments > .season-token {
+  position: absolute;
+  right: -0.9rem;
+  bottom: -1rem;
+  width: clamp(32px, 3.8vw, 52px);
+  transform: rotate(16deg);
+}
+.season-map {
+  width: clamp(54px, 6.1vw, 84px);
+  transform: rotate(-9deg);
+}
+@media (min-width: 760px) {
+  .season-page .trip-program > p:has(+ .trip-moments .season-peek) {
+    max-width: min(72ch, calc(100% - 190px));
+    margin-bottom: 0;
+  }
+  .season-page .trip-program > p + .trip-moments:has(.season-peek) {
+    margin-top: calc(var(--peek) * 0.35);
+  }
+  .season-page .trip-program > p:has(+ .trip-moments a:only-of-type) {
+    max-width: min(62ch, calc(100% - 190px));
+  }
+}
+
+/* The camera stands on the rail beside its controls. Artwork never
+   scrolls with the frames or takes focus or pointer events. */
+.season-page .rail-head {
+  position: relative;
+}
+.season-page .rail-head .season-art {
+  margin-left: auto;
+  margin-right: clamp(6px, 1vw, 16px);
+  width: clamp(58px, 6.5vw, 90px);
+}
+.season-page .rail-head .season-camera {
+  align-self: flex-end;
+  transform: translateY(19px) rotate(-8deg);
+}
+.season-page .rail-head .season-breeze {
+  width: clamp(52px, 5.7vw, 74px);
+  transform: rotate(-8deg);
+}
+.season-page .trip-prose:has(.season-cabin) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(185px, 24vw, 322px);
+  column-gap: clamp(28px, 5vw, 90px);
+  align-items: center;
+  margin-top: 1.55rem;
+}
+.season-page .trip-prose p {
+  margin: 0;
+}
+.season-page .trip-prose p + p {
+  margin-top: 0.85em;
+}
+.season-page .season-cabin {
+  grid-column: 2;
+  grid-row: 1;
+  width: 100%;
+  justify-self: center;
+}
+.season-page .season-cabin:only-child {
+  grid-column: 1/-1;
+  width: clamp(128px, 18vw, 220px);
+  justify-self: start;
+}
+
+.season-page .venue-facts dt {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.season-page .venue-facts .season-art {
+  width: clamp(42px, 4vw, 56px);
+}
+.season-page .trip-team > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.season-bird {
+  width: clamp(56px, 5.6vw, 78px);
+  transform: rotate(5deg);
+}
+.season-page .trip-team h2 {
+  justify-content: space-between;
+  align-items: flex-end;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.32em;
+}
+.season-pair {
+  width: clamp(112px, 12.5vw, 170px);
+  margin: -0.36em 3% -0.32em 0;
+  transform: translateY(14%);
+}
+.season-page .trip-loyalty,
+.season-page .session-parents {
+  position: relative;
+}
+.season-page .trip-loyalty {
+  outline: 1.5px dashed color-mix(in srgb, var(--link) 30%, transparent);
+  outline-offset: -9px;
+}
+.season-page .trip-loyalty h2,
+.season-page .session-parents h2 {
+  padding-right: clamp(84px, 11vw, 164px);
+}
+.season-gift,
+.season-letter {
+  position: absolute;
+  right: 2.5%;
+  top: -1.4rem;
+  width: clamp(100px, 10.6vw, 148px);
+  transform: rotate(8deg);
+}
+.season-page .session-parents {
+  padding-top: clamp(26px, 3.1vw, 44px);
+}
+.season-letter {
+  transform: rotate(-6deg);
+  top: -1.1rem;
+}
+.season-page :is(.trip-day-heading, .trip-diary-heading) .season-art {
+  width: clamp(64px, 6vw, 90px);
+}
+.season-page .session-parents .season-lamp,
+.season-page h2 :is(.season-token, .season-air) {
+  display: inline-block;
+  vertical-align: middle;
+  width: clamp(44px, 5vw, 76px);
+  margin: -0.5em 0 -0.28em 0.4em;
+}
+.season-page h2 .season-token {
+  width: 1em;
+}
+@media (max-width: 759px) {
+  .season-page .trip-moments {
+    --peek: clamp(64px, 15vw, 80px);
+  }
+  .season-page .trip-moments > .season-breeze {
+    left: -8px;
+  }
+  .season-page .trip-prose:has(.season-cabin) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .season-page .season-cabin {
+    align-self: center;
+    width: clamp(148px, 40vw, 216px);
+    order: 1;
+    margin-top: 1rem;
+  }
+  .season-page .trip-included h2 {
+    justify-content: space-between;
+  }
+  .season-trail {
+    display: none;
+  }
+  .season-page .trip-heading img {
+    width: clamp(66px, 17vw, 90px);
+  }
+  .season-page .trip-team h2 {
+    align-items: center;
+  }
+  .season-pair {
+    width: clamp(90px, 22vw, 126px);
+    margin-right: 0;
+    align-self: flex-end;
+  }
+  .season-page .rail-head .season-art {
+    margin-right: 0;
+  }
+  .season-page .trip-loyalty h2,
+  .season-page .session-parents h2 {
+    padding-right: clamp(56px, 13vw, 78px);
+  }
+  .season-gift,
+  .season-letter {
+    width: clamp(78px, 17vw, 96px);
+    right: 0.1rem;
+    top: -1.1rem;
+  }
+}
+@media (max-width: 540px) {
+  .season-page .rail-head .season-art {
+    position: absolute;
+    right: -8px;
+    top: 4px;
+    width: 48px;
+    transform: translateY(-89%) rotate(9deg);
+  }
+  .season-page .trip-gallery:has(.season-art) {
+    margin-top: 50px;
+  }
+  .season-page .rail-head .season-art:not(:has(+ .rail-tools)) {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .season-page .rail-head:has(.season-art:last-child) {
+    padding-right: 54px;
+  }
+  .season-page .rail-head .season-camera:has(+ .rail-tools) {
+    right: 0;
+  }
+  .season-page .rail-tools {
+    align-self: flex-start;
+  }
+  .season-page .trip-moments > .season-token {
+    right: -8px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .season-page .season-friend {
+    transition: transform 0.22s ease-out;
+  }
+  .season-page .session-actions a:is(:hover, :focus-visible) .season-friend {
+    transform: rotate(-7deg) translateY(-3px);
   }
 }

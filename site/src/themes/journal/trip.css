@@ -102,7 +102,7 @@ main > .trip-program {
   border-radius: var(--radius);
   overflow: hidden;
 }
-.trip-moments img,
+.trip-moments a img,
 .rail-photos a img {
   display: block;
   width: 100%;
@@ -115,7 +115,7 @@ main > .trip-program {
 .trip-moments a {
   aspect-ratio: 1.34;
 }
-.trip-moments a:only-child {
+.trip-moments a:only-of-type {
   aspect-ratio: 2.1;
   max-width: 48rem;
 }
@@ -185,7 +185,7 @@ main > .trip-program {
   .rail-photos {
     scroll-behavior: smooth;
   }
-  .trip-moments img,
+  .trip-moments a img,
   .rail-photos img {
     transition: transform 0.32s ease;
   }
@@ -285,7 +285,7 @@ main > .trip-program {
   .trip-team ul {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .trip-moments a:last-child:nth-child(odd) {
+  .trip-moments a:last-of-type:nth-child(odd) {
     grid-column: 1/-1;
     aspect-ratio: 1.95;
   }

@@ -9,7 +9,7 @@ import { isCalendarDay, localDay, seasons } from '@/lib/content/calendar'
 import { listAlbums } from '@/lib/content/photos'
 import { VenueContent } from './gallery'
 import { Photo, AlbumList } from '../photos/album-list'
-import { FactIcon, SeasonArt, SeasonHeader, seasonalTheme } from './season'
+import { FactIcon, SeasonArt, SeasonHeader, Trail, seasonalTheme } from './season'
 export async function SessionDetails({ session: s }: { session: Session }) {
   if (!s.program || typeof s.program !== 'object') return <p>Программа пока недоступна.</p>
   if (!isCalendarDay(s.startDay) || !isCalendarDay(s.endDay) || s.endDay < s.startDay)
@@ -67,6 +67,7 @@ export async function SessionDetails({ session: s }: { session: Session }) {
           />
         </div>
         <div className="travel-copy">
+          <SeasonArt theme={design} part="canopy" />
           <h2>{s.dayCamp ? 'Дневная смена' : 'Паспорт заезда'}</h2>
           <dl className="session-facts">
             <div>
@@ -80,7 +81,10 @@ export async function SessionDetails({ session: s }: { session: Session }) {
                 {design && <FactIcon name="cost" />}
                 {view.past ? 'Стоимость в ' + year + ' году' : 'Стоимость'}
               </dt>
-              <dd>{view.priceText}</dd>
+              <dd>
+                {view.priceText}
+                <SeasonArt theme={design} part="token" />
+              </dd>
             </div>
             {place && (
               <div>
@@ -105,14 +109,22 @@ export async function SessionDetails({ session: s }: { session: Session }) {
             )}
             <Link className={design && !view.booking ? 'action' : undefined} href="/contact">
               Задать вопрос
+              <SeasonArt theme={design} part="friend" />
             </Link>
-            {design && <SeasonArt theme={design} part="friend" />}
           </div>
         </div>
       </div>
       {!!services?.length && (
         <section className="trip-included">
-          <h2>Что входит в стоимость</h2>
+          <h2>
+            Что входит в стоимость
+            {design && (
+              <>
+                <Trail />
+                <SeasonArt theme={design} part="pack" />
+              </>
+            )}
+          </h2>
           <ul>
             {services.map((item, i) => (
               <li key={i}>{item}</li>
@@ -120,11 +132,7 @@ export async function SessionDetails({ session: s }: { session: Session }) {
           </ul>
         </section>
       )}
-      <ProgramContent
-        program={program}
-        edition={s.edition}
-        storyArt={design && <SeasonArt theme={design} part="sprig" />}
-      />
+      <ProgramContent program={program} edition={s.edition} theme={design} />
       {(location || s.accommodation || place) && (
         <section className="trip-venue" id="venue">
           <p className="eyebrow">Место проведения</p>
@@ -132,7 +140,12 @@ export async function SessionDetails({ session: s }: { session: Session }) {
           <p>{locality}</p>
           {location ? (
             <>
-              <VenueContent venue={location} accommodation={s.accommodation} showCover />
+              <VenueContent
+                theme={design}
+                venue={location}
+                accommodation={s.accommodation}
+                showCover
+              />
               <nav className="subnav" aria-label="Подробнее о месте проведения">
                 <Link href={'/venues?venue=' + location.id + '#venue-' + location.id}>
                   О площадке
@@ -149,7 +162,10 @@ export async function SessionDetails({ session: s }: { session: Session }) {
       )}
       {!!roster.length && (
         <section className="trip-team">
-          <h2>Команда заезда</h2>
+          <h2>
+            Команда заезда
+            <SeasonArt theme={design} part="pair" />
+          </h2>
           <ul>
             {roster.map(({ person, role }, i) => {
               const card = (
@@ -166,11 +182,15 @@ export async function SessionDetails({ session: s }: { session: Session }) {
               )
             })}
           </ul>
-          <Link href="/team">Команда лагеря</Link>
+          <Link href="/team">
+            Команда лагеря
+            <SeasonArt theme={design} part="bird" />
+          </Link>
         </section>
       )}
       {loyalty && (
         <section className="trip-loyalty">
+          <SeasonArt theme={design} part="gift" />
           <h2>Программа лояльности</h2>
           {view.past && <p>Архивные условия этого заезда</p>}
           {!!offers.length && (
@@ -191,7 +211,10 @@ export async function SessionDetails({ session: s }: { session: Session }) {
       )}
       {!!timetable.length && (
         <section>
-          <h2>Распорядок дня</h2>
+          <h2 className="trip-day-heading">
+            Распорядок дня
+            <SeasonArt theme={design} part="lamp" />
+          </h2>
           <ol className="trip-timetable">
             {timetable.map((line, i) => {
               const match = line.match(/^(\d{1,2}[:.]\d{2}(?:\s*[-–—]\s*\d{1,2}[:.]\d{2})?)\s+(.+)/)
@@ -213,13 +236,19 @@ export async function SessionDetails({ session: s }: { session: Session }) {
       )}
       {s.preparation && (
         <section className="reading">
-          <h2>Как подготовиться</h2>
+          <h2>
+            Как подготовиться
+            <SeasonArt theme={design} part="token" />
+          </h2>
           <p>{s.preparation}</p>
         </section>
       )}
       {!!s.questions?.length && (
         <section>
-          <h2>Частые вопросы</h2>
+          <h2>
+            Частые вопросы
+            <SeasonArt theme={design} part="air" />
+          </h2>
           {s.questions.map((q) => (
             <details key={q.id}>
               <summary>{q.question}</summary>
@@ -230,14 +259,17 @@ export async function SessionDetails({ session: s }: { session: Session }) {
       )}
       {!!albums.docs.length && (
         <section>
-          <h2>Фотодневник</h2>
+          <h2 className="trip-diary-heading">
+            Фотодневник
+            <SeasonArt theme={design} part={program.gallery?.length ? 'breeze' : 'camera'} />
+          </h2>
           <AlbumList albums={albums.docs} />
           {albums.hasNextPage && <Link href={'/photos?program=' + program.slug}>Все альбомы</Link>}
         </section>
       )}
       <section className="session-parents">
-        {design && <SeasonArt theme={design} part={s.program.legend ? 'air' : 'sprig'} />}
-        <h2>Родителям</h2>
+        <SeasonArt theme={design} part="letter" />
+        <h2>Родителям{!timetable.length && <SeasonArt theme={design} part="lamp" />}</h2>
         {guides?.map((g) => (
           <p key={g.id}>
             <Link href={'/' + g.section + '/' + g.slug}>{g.title}</Link>

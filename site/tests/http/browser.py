@@ -68,6 +68,19 @@ with sync_playwright() as pw:
                 cover.evaluate("image => image.decode()")
                 assert cover.evaluate("image => image.naturalWidth > 0")
             if path == session_path:
+                art = page.locator(".season-art")
+                assert art.count() >= 16
+                assert art.evaluate_all("""nodes => nodes.every(n =>
+                    n.alt === '' && n.getAttribute('aria-hidden') === 'true' &&
+                    getComputedStyle(n).pointerEvents === 'none' &&
+                    n.getBoundingClientRect().width > 0)""")
+                for target in (".trip-program .season-peek", ".trip-team .season-pair",
+                               ".trip-venue .season-cabin", ".trip-loyalty .season-gift",
+                               ".session-parents .season-letter"):
+                    expect(page.locator(target)).to_be_visible()
+                # Decorative objects cannot intercept the booking or gallery links.
+                page.locator(".session-actions a.action").click(trial=True)
+                page.locator(".trip-program .rail-photos a").first.click(trial=True)
                 assert page.locator("a[href='https://example.invalid/book']").count() == 1
                 assert page.locator(f'main a[href="/photos/{slug}"]').count() == 1
             if path == "/photos/" + slug:

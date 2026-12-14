@@ -278,7 +278,7 @@ try {
   assert.doesNotMatch(await visibleText(firstPage), loyalty)
   await updateFirst({ loyaltyEnabled: true, discountUntil: day(-2) })
   assert.doesNotMatch(await visibleText(firstPage), loyalty)
-  await updateFirst({ discountUntil: day(4) })
+  await updateFirst({ discountUntil: day(4), team: [{ person: person.id, role: 'Инструктор' }] })
   assert.match(await visibleText(firstPage), /Скидка для братьев и сестёр/)
   for (const sessionTheme of ['autumn', 'winter', 'spring', 'summer', 'neutral']) {
     const { doc } = await updateFirst({ sessionTheme })
@@ -289,7 +289,28 @@ try {
       assert.doesNotMatch(html, /data-session-theme=|\/journal\/seasons\//)
     } else {
       assert.ok(html.includes('data-session-theme="' + sessionTheme + '"'))
-      for (const art of ['scene', 'air', 'friend', 'sprig']) {
+      for (const art of [
+        'scene',
+        'air',
+        'friend',
+        'sprig',
+        'canopy',
+        'token',
+        'pack',
+        'peek',
+        'map',
+        'camera',
+        'cabin',
+        'pair',
+        'gift',
+        'letter',
+        'breeze',
+        'lamp',
+        'pillow',
+        'mug',
+        'grove',
+        'bird',
+      ]) {
         const path = '/journal/seasons/' + sessionTheme + '/' + art + '.webp'
         assert.ok(html.includes(path), path)
         const asset = await fetch(origin + path)
@@ -329,7 +350,7 @@ try {
   assert.match(await editorView.text(), /Черновая подпись/)
   assert.doesNotMatch(await visibleText('/photos/' + slug), /Черновая подпись/)
   assert.equal((await fetch(origin + '/api/archive-entries')).status, 403)
-  await updateFirst({ team: [{ person: person.id, role: 'Инструктор' }] })
+  await updateFirst({ sessionTheme: 'autumn' })
   const withTeam = await renderedHTML(firstPage)
   assert.match(withTeam, /Команда заезда[\s\S]*Проверочный инструктор[\s\S]*Инструктор/)
   assert.ok(withTeam.includes('href="/team/' + slug + '"'))

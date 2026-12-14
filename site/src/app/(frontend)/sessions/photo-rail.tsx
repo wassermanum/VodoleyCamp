@@ -6,9 +6,11 @@ import { Arrow } from '../journal'
 export function PhotoRail({
   title,
   count,
+  ornament,
   children,
 }: {
   title: string
+  ornament?: ReactNode
   count: number
   children: ReactNode
 }) {
@@ -43,6 +45,7 @@ export function PhotoRail({
     <div className="trip-gallery" role="group" aria-label={title}>
       <div className="rail-head">
         <span>{title}</span>
+        {ornament}
         {!(edges.start && edges.end) && (
           <div className="rail-tools">
             <button
