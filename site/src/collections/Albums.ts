@@ -6,6 +6,7 @@ import { APIError } from 'payload'
 import { sql } from '@payloadcms/db-postgres'
 import { photoTransaction } from './publish-photos'
 import { publicContent } from '../access/content'
+import { guestRead } from '../access/preview'
 import { validBookingURL } from '../lib/content/calendar'
 
 function relationID(value?: number | { id: number } | null) {
@@ -39,7 +40,7 @@ export const Albums: CollectionConfig = {
   access: {
     ...publicContent(),
     read: ({ req }): true | Where =>
-      req.user
+      req.user || guestRead(req)
         ? true
         : {
             and: [
@@ -109,7 +110,7 @@ export const Albums: CollectionConfig = {
         description:
           'Новые снимки появятся в конце списка. Перетаскивайте их, чтобы изменить порядок. Затем сохраните альбом.',
       },
-      access: { read: ({ req }) => Boolean(req.user) },
+      access: { read: ({ req }) => Boolean(req.user) || guestRead(req) },
       fields: [
         { name: 'file', type: 'upload', label: 'Фотография', relationTo: 'media', required: true },
         { name: 'caption', type: 'text', label: 'Подпись под снимком' },

@@ -51,7 +51,7 @@ export async function listAlbums(where: Where = {}, page = 1) {
 export async function albumItems(id: number, page = 1) {
   const payload = await getPayload({ config })
   const access = await reader()
-  if (access.user) {
+  if (access.draft) {
     const album = await payload.findByID({ collection: 'albums', id, ...access, depth: 0 })
     const all = album.photos ?? []
     const frames = all.slice((page - 1) * 24, page * 24)

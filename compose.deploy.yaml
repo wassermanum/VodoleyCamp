@@ -41,6 +41,9 @@ services:
       target: web
     environment:
       <<: *config
+      SITE_EDITOR_PREVIEW: ${SITE_EDITOR_PREVIEW:-0}
+      SITE_GUEST_PREVIEW: ${SITE_GUEST_PREVIEW:-0}
+      STAGING_PREVIEW_ORIGIN: ${STAGING_PREVIEW_ORIGIN:-}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-}
       SMTP_USER: ${SMTP_USER:-}

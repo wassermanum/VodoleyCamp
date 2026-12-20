@@ -1,6 +1,7 @@
 import type { CollectionConfig, Field } from 'payload'
 import path from 'node:path'
 import { admin } from '../access/content'
+import { previewFileLinks, readUpload } from '../access/preview'
 import { guardUpload, protectUpload, replacementGuide } from './guards'
 
 export const imagesField = (): Field => ({
@@ -44,9 +45,13 @@ export const Clips: CollectionConfig = {
     create: admin,
     update: admin,
     delete: admin,
-    read: ({ req }) => (req.user ? true : { approved: { equals: true } }),
+    read: readUpload('clips'),
   },
-  hooks: { beforeOperation: [protectUpload], beforeDelete: [guardUpload] },
+  hooks: {
+    beforeOperation: [protectUpload],
+    beforeDelete: [guardUpload],
+    afterRead: [previewFileLinks],
+  },
   upload: {
     staticDir: path.resolve(process.env.LOCAL_STORAGE_ROOT || '.', 'uploads/clips'),
     mimeTypes: ['video/mp4'],

@@ -1,5 +1,5 @@
 import { globalContent } from '@/lib/content/editorial'
-import { editorPreview, reader } from '@/lib/content/reader'
+import { editorPreview, guestPreview, reader } from '@/lib/content/reader'
 import { live, trial, menu, siteURL } from '@/lib/content/site'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
@@ -18,7 +18,7 @@ export const metadata = {
 export const dynamic = 'force-dynamic'
 export default async function Layout({ children }: { children: ReactNode }) {
   const contacts = await globalContent('site-settings')
-  const review = editorPreview && (await reader()).user
+  const review = editorPreview && !guestPreview && (await reader()).user
   return (
     <html lang="ru">
       <body data-theme={process.env.SITE_THEME === 'plain' ? 'plain' : 'journal'}>
@@ -34,7 +34,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
             </Link>
           </div>
         </header>
-        {editorPreview && (
+        {editorPreview && !guestPreview && (
           <aside className="trial-note">
             {review ? (
               <>

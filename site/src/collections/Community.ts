@@ -1,6 +1,7 @@
 import type { CollectionConfig, Field, Where } from 'payload'
 import { remainingPlaces } from './availability'
 import { publicContent } from '../access/content'
+import { guestRead } from '../access/preview'
 import { validBookingURL } from '../lib/content/calendar'
 import { protectSlug } from './guards'
 import { assignAddress, automaticAddress } from './addresses'
@@ -168,7 +169,9 @@ export const Reviews: CollectionConfig = {
     read: ({ req }): true | Where =>
       req.user
         ? true
-        : { and: [{ approved: { equals: true } }, { _status: { equals: 'published' } }] },
+        : guestRead(req)
+          ? { or: [{ approved: { equals: true } }, { importKey: { exists: true } }] }
+          : { and: [{ approved: { equals: true } }, { _status: { equals: 'published' } }] },
   },
   fields: [
     ...importFields,

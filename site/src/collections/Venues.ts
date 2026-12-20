@@ -1,6 +1,7 @@
 import { importFields } from './import-fields'
-import { APIError, type CollectionConfig } from 'payload'
+import { APIError, type CollectionConfig, type Where } from 'payload'
 import { admin, staff } from '../access/content'
+import { guestRead } from '../access/preview'
 import { adminChanges, administrator, advancedSettings, technicalField } from './trip-rows'
 
 export const Venues: CollectionConfig = {
@@ -18,7 +19,12 @@ export const Venues: CollectionConfig = {
     create: staff,
     update: staff,
     delete: admin,
-    read: ({ req }) => (req.user ? true : { listed: { equals: true } }),
+    read: ({ req }): true | Where =>
+      req.user
+        ? true
+        : guestRead(req)
+          ? { or: [{ listed: { equals: true } }, { importKey: { exists: true } }] }
+          : { listed: { equals: true } },
   },
   hooks: {
     beforeDelete: [

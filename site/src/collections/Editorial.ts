@@ -16,6 +16,7 @@ import {
   FixedToolbarFeature,
 } from '@payloadcms/richtext-lexical'
 import { admin, publicContent, staff } from '../access/content'
+import { previewFileLinks, readUpload } from '../access/preview'
 import { validBookingURL } from '../lib/content/calendar'
 
 export const Documents: CollectionConfig = {
@@ -33,9 +34,10 @@ export const Documents: CollectionConfig = {
     create: admin,
     update: admin,
     delete: admin,
-    read: ({ req }) => (req.user ? true : { approved: { equals: true } }),
+    read: readUpload('documents'),
   },
   hooks: {
+    afterRead: [previewFileLinks],
     beforeOperation: [protectUpload],
     beforeDelete: [guardUpload],
   },

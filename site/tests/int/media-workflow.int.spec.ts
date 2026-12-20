@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { afterAll, afterEach, beforeAll, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { previewHost } from '@/access/preview'
 import { getPayload, handleEndpoints, type Payload } from 'payload'
 import sharp from 'sharp'
 import config from '@payload-config'
@@ -59,11 +60,11 @@ async function upload(name: string, fields?: Partial<Media>) {
   return doc as Media
 }
 
-async function archivePhoto() {
+async function archivePhoto(name = randomUUID() + '.png') {
   const data = await png()
   const photo = await db.create({
     collection: 'media',
-    file: { name: randomUUID() + '.png', data, size: data.length, mimetype: 'image/png' },
+    file: { name, data, size: data.length, mimetype: 'image/png' },
     data: {
       alt: 'Архивный снимок',
       kind: 'photo',
@@ -88,6 +89,75 @@ async function checkPublicFiles(photo: Media, visible: boolean) {
     } else expect([403, 404]).toContain(response.status)
   }
 }
+
+it('serves draft album files only through the guest preview on the configured staging host', async () => {
+  const origin = new URL(db.config.serverURL)
+  const photo = await archivePhoto('vdc-example-' + 'a'.repeat(64) + '.png')
+  const album = await db.create({
+    collection: 'albums',
+    draft: true,
+    user: editor,
+    overrideAccess: false,
+    data: {
+      title: 'Демонстрационный альбом',
+      general: true,
+      year: 2026,
+      photos: [{ file: photo.id }],
+      _status: 'draft',
+    },
+  })
+  const context = { guestPreviewHost: origin.host }
+  const read = { collection: 'media', id: photo.id, overrideAccess: false } as const
+  async function status(path: string, host = origin.host) {
+    const request = new Request(new URL(path, origin), { headers: { host } })
+    const res = await handleEndpoints({ config, request })
+    await res.arrayBuffer()
+    return res.status
+  }
+  try {
+    vi.stubEnv('SITE_GUEST_PREVIEW', '1')
+    vi.stubEnv('SITE_URL', origin.origin)
+    vi.stubEnv('SITE_MODE', 'staging')
+    await expect(db.findByID(read)).rejects.toThrow()
+    const lookup = {
+      collection: 'albums',
+      id: album.id,
+      draft: true,
+      depth: 0,
+      overrideAccess: false,
+    } as const
+    await expect(db.findByID(lookup)).rejects.toThrow()
+    const draft = await db.findByID({ ...lookup, context })
+    expect(draft.photos?.[0].file).toBe(photo.id)
+    const guest = await db.findByID({ ...read, context })
+    expect(guest.approvalBasis).toBeUndefined()
+    expect(guest.source).toBeUndefined()
+    for (const path of [guest.url, guest.sizes?.thumbnail?.url]) {
+      expect(path).toContain('preview=')
+      expect(await status(path!)).toBe(200)
+      expect([403, 404]).toContain(await status(path!.split('?')[0]))
+      expect([403, 404]).toContain(await status(path!, 'other.invalid'))
+    }
+    vi.stubEnv('SITE_GUEST_PREVIEW', '0')
+    expect([403, 404]).toContain(await status(guest.url!))
+    vi.stubEnv('SITE_GUEST_PREVIEW', '1')
+    vi.stubEnv('SITE_MODE', 'public')
+    expect([403, 404]).toContain(await status(guest.url!))
+    await expect(db.findByID({ ...read, context })).rejects.toThrow()
+    await expect(db.findByID({ ...lookup, context })).rejects.toThrow()
+    vi.stubEnv('SITE_MODE', 'staging')
+    vi.stubEnv('SITE_URL', 'https://staging.example.org')
+    vi.stubEnv('STAGING_PREVIEW_ORIGIN', '')
+    expect(previewHost('staging.example.org')).toBe(false)
+    vi.stubEnv('STAGING_PREVIEW_ORIGIN', 'https://staging.example.org')
+    expect(previewHost('staging.example.org')).toBe(true)
+    vi.stubEnv('TRIAL_BUILD', '1')
+    expect(previewHost('staging.example.org')).toBe(false)
+  } finally {
+    vi.unstubAllEnvs()
+    await db.delete({ collection: 'albums', id: album.id })
+  }
+})
 
 it('derives descriptions from meaningful words without paths, camera IDs or hashes', () => {
   expect(photoDescription('C:\\Private\\летний-костёр_у_реки.jpg')).toBe('Летний костёр у реки')

@@ -32,6 +32,7 @@ const child = spawn(
       SITE_URL: origin,
       SITE_MODE: 'staging',
       SITE_EDITOR_PREVIEW: '1',
+      SITE_GUEST_PREVIEW: '0',
       LEGACY_ROUTES_FILE: '',
       SMTP_HOST: '',
       SMTP_PORT: '',

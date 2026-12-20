@@ -7,6 +7,7 @@ import type {
   TextFieldSingleValidation,
 } from 'payload'
 import { admin, staff } from '../access/content'
+import { previewFileLinks, readUpload } from '../access/preview'
 import { seasons } from '../lib/content/calendar'
 import { libraryOptions } from './photo-options'
 import type { Media as ImageRecord } from '../payload-types'
@@ -86,9 +87,10 @@ export const Media: CollectionConfig = {
     create: staff,
     update: staff,
     delete: admin,
-    read: ({ req }) => (req.user ? true : { approved: { equals: true } }),
+    read: readUpload('media'),
   },
   hooks: {
+    afterRead: [previewFileLinks],
     beforeOperation: [protectUpload],
     beforeChange: [prepareImage],
     beforeDelete: [guardUpload],
