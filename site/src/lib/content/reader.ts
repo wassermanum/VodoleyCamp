@@ -8,7 +8,8 @@ export const editorPreview =
   process.env.SITE_EDITOR_PREVIEW === '1' &&
   process.env.SITE_MODE === 'staging' &&
   process.env.TRIAL_BUILD !== '1' &&
-  ['127.0.0.1', 'localhost', '[::1]'].includes(siteURL.hostname)
+  (['127.0.0.1', 'localhost', '[::1]'].includes(siteURL.hostname) ||
+    (siteURL.protocol === 'https:' && process.env.STAGING_PREVIEW_ORIGIN === siteURL.origin))
 
 // Request-local, using the editor's normal Payload session and permissions.
 // Public APIs, indexing and legacy redirects continue to use published records.
