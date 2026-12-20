@@ -13,12 +13,18 @@ async function usersTransaction(req: PayloadRequest) {
 export const Users: CollectionConfig = {
   slug: 'users',
   labels: { singular: 'Сотрудник', plural: 'Сотрудники' },
-  auth: true,
+  auth: {
+    loginWithUsername: {
+      allowEmailLogin: true,
+      requireEmail: true,
+      requireUsername: false,
+    },
+  },
   admin: {
     useAsTitle: 'email',
     group: 'Управление',
     hidden: ({ user }) => user?.role !== 'admin',
-    defaultColumns: ['email', 'role', 'updatedAt'],
+    defaultColumns: ['email', 'username', 'role', 'updatedAt'],
     description:
       'Редактор работает с материалами сайта. Администратор также управляет сотрудниками, настройками, документами и видеофайлами.',
   },

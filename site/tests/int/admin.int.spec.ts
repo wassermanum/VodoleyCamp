@@ -9,13 +9,17 @@ let db: Payload
 const fixtures: User[] = []
 const admins = () => db.count({ collection: 'users', where: { role: { equals: 'admin' } } })
 const role = async (id: number) => (await db.findByID({ collection: 'users', id })).role
-async function create(requested: User['role'] = 'editor', bootstrap = false) {
+async function create(
+  requested: User['role'] = 'editor',
+  bootstrap = false,
+  password = randomUUID(),
+) {
   const account = await db.create({
     collection: 'users',
     req: bootstrap ? { payloadAPI: 'REST' } : undefined,
     data: {
       email: 'admin-' + randomUUID() + '@example.invalid',
-      password: randomUUID(),
+      password,
       role: requested,
     },
   })
@@ -41,6 +45,37 @@ it('allows exactly one simultaneous first registration and leaves later editors 
   expect(results.find((r) => r.status === 'rejected')?.reason).toMatchObject({ status: 403 })
   expect(fixtures[0].role).toBe('admin')
   expect((await create()).role).toBe('editor')
+})
+
+it('keeps email-only accounts working and accepts an optional username for the same role', async () => {
+  const adminPassword = randomUUID()
+  const admin = await create('admin', false, adminPassword)
+  const login = await db.login({
+    collection: 'users',
+    data: { email: admin.email, password: adminPassword },
+  })
+  expect(login.user).toMatchObject({ id: admin.id, role: 'admin' })
+  const password = randomUUID()
+  const editor = await db.create({
+    collection: 'users',
+    data: {
+      email: 'editor-test-' + randomUUID() + '@example.invalid',
+      username: 'campeditor',
+      password,
+      role: 'editor',
+    },
+    user: admin,
+    overrideAccess: false,
+  })
+  fixtures.push(editor)
+  expect(admin.username ?? null).toBeNull()
+  for (const data of [
+    { username: 'CampEditor', password },
+    { email: editor.email, password },
+  ]) {
+    const result = await db.login({ collection: 'users', data })
+    expect(result.user).toMatchObject({ id: editor.id, role: 'editor' })
+  }
 })
 
 it('rejects removal of the final administrator while allowing safe account changes', async () => {
