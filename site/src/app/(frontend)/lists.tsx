@@ -1,3 +1,12 @@
+import {
+  ageLabel,
+  courseAge,
+  courseFee,
+  courseTitle,
+  placesLabel,
+  projectPeriod,
+} from '@/lib/content/calendar'
+import { cityProjects, cityCourses, nextSessions } from '@/lib/content/catalog'
 import { theme } from '@/themes/programs'
 import Link from 'next/link'
 import {
@@ -21,12 +30,11 @@ export function SessionList({ rows, now }: { rows: SessionCard[]; now: Date }) {
             <Link href={'/sessions/' + s.id}>
               <span>
                 <span className="session-name">{sessionTitle(s)}</span>
-                <time dateTime={s.startDay}>{dateText(s.startDay)}</time> —{' '}
-                <time dateTime={s.endDay}>{dateText(s.endDay)}</time>
+                {projectPeriod(s)}
                 {location && <small>{location}</small>}
               </span>
               <span>
-                {s.minAge}–{s.maxAge} лет
+                {ageLabel(s.minAge, s.maxAge)}
                 <small className={view.booking ? 'enrolling' : undefined}>{view.status}</small>
               </span>
               <strong>
@@ -56,70 +64,106 @@ export function ProgramImage({
   )
 }
 
-const dateLabel = new Intl.DateTimeFormat('ru-RU', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
-
-export function SessionCards({
+type CityCourse = Awaited<ReturnType<typeof cityProjects>>['courses'][number]
+export function ProjectCards({
   rows,
+  courses = [],
   now,
   catalog = false,
   priority = false,
 }: {
   rows: SessionRow[]
+  courses?: CityCourse[]
   now: Date
   catalog?: boolean
   priority?: boolean
 }) {
+  const sizes = catalog ? '(max-width: 700px) 96vw, 360px' : '(max-width: 540px) 96vw, 240px'
+  const projects = [
+    ...rows.map((row, i) => {
+      const view = sessionDetails(row, now)
+      return {
+        href: '/sessions/' + row.id,
+        title: sessionTitle(row),
+        period: projectPeriod(row),
+        ages: row.minAge != null ? ageLabel(row.minAge, row.maxAge) : null,
+        price: row.price != null ? view.priceText : null,
+        status: view.status,
+        venue: catalog ? row.venueTitle : null,
+        image: <ProgramImage program={row.program} priority={priority && i === 0} sizes={sizes} />,
+      }
+    }),
+    ...courses.map((course, i) => {
+      const photo = course.images?.find((f) => typeof f === 'object' && f.url)
+      const eager = priority && !rows.length && i === 0
+      return {
+        href: '/courses/' + course.slug,
+        title: courseTitle(course),
+        period: course.period?.trim() || 'Анонс',
+        ages: course.groups?.length ? courseAge(course) : null,
+        price: course.fee ? courseFee(course) : null,
+        status: placesLabel(course.remainingPlaces),
+        venue: null,
+        image: photo ? (
+          <Photo file={photo} priority={eager} size="card" sizes={sizes} />
+        ) : (
+          <Art name={i % 2 ? 'plane' : 'compass'} className="project-sketch" priority={eager} />
+        ),
+      }
+    }),
+  ]
   return (
     <ul className={catalog ? 'arrivals session-grid' : 'arrivals'}>
-      {rows.map((row, index) => {
-        const current = sessionDetails(row, now)
-        return (
-          <li key={row.id}>
-            <Link href={'/sessions/' + row.id}>
-              <div className="card-art" aria-hidden="true">
-                <ProgramImage
-                  program={row.program}
-                  priority={priority && index === 0}
-                  sizes={
-                    catalog ? '(max-width: 700px) 96vw, 360px' : '(max-width: 540px) 96vw, 240px'
-                  }
-                />
-              </div>
-              <div className="arrival-copy">
-                <span className="period">
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    stroke="currentColor"
-                    aria-hidden="true"
-                  >
-                    <rect x="3" y="5" width="18" height="16" rx="3" />
-                    <path d="M3 10h18M8 3v4M16 3v4" />
-                  </svg>
-                  {dateLabel.formatRange(new Date(row.startDay), new Date(row.endDay))}
-                </span>
-                <h3>{sessionTitle(row)}</h3>
-                {catalog && row.venueTitle && <small>{row.venueTitle}</small>}
-                <span>
-                  {row.minAge}–{row.maxAge} лет ·{' '}
-                  {current.past ? current.status : current.priceText}
-                </span>
-                {!current.past && <small>{current.status}</small>}
-              </div>
-              <Arrow />
-            </Link>
-          </li>
-        )
-      })}
+      {projects.map((p) => (
+        <li key={p.href}>
+          <Link href={p.href}>
+            <div className="card-art" aria-hidden="true">
+              {p.image}
+            </div>
+            <div className="arrival-copy">
+              <span className="period">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="5" width="18" height="16" rx="3" />
+                  <path d="M3 10h18M8 3v4M16 3v4" />
+                </svg>
+                {p.period}
+              </span>
+              <h3>{p.title}</h3>
+              {p.venue && <small>{p.venue}</small>}
+              {(p.ages || p.price) && <span>{[p.ages, p.price].filter(Boolean).join(' · ')}</span>}
+              <small>
+                {!p.ages && !p.price && p.status === placesLabel(null)
+                  ? 'Условия участия уточняются'
+                  : p.status}
+              </small>
+            </div>
+            <Arrow />
+          </Link>
+        </li>
+      ))}
     </ul>
+  )
+}
+
+export async function UpcomingProjects({ now }: { now: Date }) {
+  const [rows, city] = await Promise.all([nextSessions(now), cityCourses(6)])
+  // Dated projects have priority. Leave room for regular city activities.
+  const next = rows.slice(0, city.length ? 4 : 6)
+  const courses = city.slice(0, 6 - next.length)
+  return next.length || courses.length ? (
+    <ProjectCards now={now} rows={next} courses={courses} />
+  ) : (
+    <p>
+      Готовим новые проекты. <Link href="/contact">Уточнить даты</Link>
+    </p>
   )
 }

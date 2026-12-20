@@ -1,4 +1,5 @@
 import type { CollectionConfig, Field, Where } from 'payload'
+import { remainingPlaces } from './availability'
 import { publicContent } from '../access/content'
 import { validBookingURL } from '../lib/content/calendar'
 import { address, protectSlug } from './guards'
@@ -52,7 +53,7 @@ export const News: CollectionConfig = {
 export const Courses: CollectionConfig = {
   ...shared,
   slug: 'courses',
-  labels: { singular: 'Курс', plural: 'Регулярные занятия' },
+  labels: { singular: 'Городской проект', plural: 'Городские проекты' },
   hooks: { beforeChange: [protectSlug] },
   fields: [
     ...importFields,
@@ -61,20 +62,20 @@ export const Courses: CollectionConfig = {
     order,
     body,
     imagesField(),
-    { name: 'period', type: 'text', required: true, label: 'Учебный период' },
+    { name: 'period', type: 'text', label: 'Когда проходит' },
     {
       name: 'groups',
       label: 'Группы',
       type: 'array',
-      required: true,
-      minRows: 1,
+      labels: { singular: 'Группа', plural: 'Группы' },
       fields: [
         { name: 'ages', type: 'text', label: 'Возраст', required: true },
         { name: 'schedule', type: 'text', label: 'Дни недели и время', required: true },
         { name: 'location', type: 'text', label: 'Место занятий', required: true },
       ],
     },
-    { name: 'fee', label: 'Стоимость и размер абонемента', type: 'text', required: true },
+    { name: 'fee', label: 'Стоимость и размер абонемента', type: 'text' },
+    remainingPlaces,
     url,
   ],
 }

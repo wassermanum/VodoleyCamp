@@ -2,6 +2,45 @@
 .trip {
   --space: clamp(30px, 4vw, 60px);
 }
+.city-project .travel-sheet {
+  grid-template-columns: minmax(0, 1fr);
+}
+.city-project .travel-copy {
+  border: none;
+  align-content: center;
+}
+.city-project .trip-gallery {
+  align-self: center;
+  margin: 0;
+  padding: clamp(14px, 2vw, 28px);
+}
+.city-project .rail-photos {
+  grid-auto-columns: 100%;
+  padding-bottom: 8px;
+}
+.city-project .trip-gallery + .travel-copy {
+  border-top: 1px dashed var(--line);
+}
+@media (min-width: 741px) {
+  .city-project .travel-sheet:has(.trip-gallery) {
+    grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+  }
+  .city-project .trip-gallery + .travel-copy {
+    border-top: 0;
+    border-left: 1px dashed var(--line);
+  }
+}
+@media (max-width: 740px) {
+  .trip .page-head {
+    position: relative;
+  }
+  .trip .page-head .head-spot {
+    position: absolute;
+    inset: 12px 0 auto auto;
+    width: 52px;
+    height: 45px;
+  }
+}
 .trip > section:not(.reading, .session-parents),
 main > .trip-program {
   border-top: 1px solid var(--line);

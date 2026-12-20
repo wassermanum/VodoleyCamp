@@ -16,7 +16,7 @@ export function Art({
   return (
     <Image
       className={className}
-      src={'/journal/' + name + '.webp'}
+      src={'/journal/' + name + (name === 'plane' ? '.svg' : '.webp')}
       width={name === 'lake' || name === 'owl-study' ? 1200 : 240}
       height={name === 'lake' || name === 'owl-study' ? 800 : 240}
       alt={alt}

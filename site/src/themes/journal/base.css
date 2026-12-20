@@ -139,10 +139,25 @@ nav a,
 .mast nav a,
 .foot-inner nav a,
 .subnav a,
-.pagination a {
+.pagination a,
+.media-menu a {
   display: inline-flex;
   align-items: center;
-  min-height: 42px;
+  min-height: 44px;
+}
+.media-menu {
+  margin-bottom: 1.5rem;
+  gap: 1.625rem;
+  border-bottom: 1px solid var(--line);
+}
+.media-menu a {
+  border-bottom: 3px solid transparent;
+  padding-inline: 0.125rem;
+}
+.media-menu a:hover,
+.media-menu [aria-current] {
+  color: var(--ink);
+  border-color: var(--action);
 }
 .mast nav a,
 .foot-inner nav a {
@@ -244,17 +259,6 @@ footer {
 }
 .foot-inner {
   flex-wrap: wrap;
-}
-address {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 24px;
-  width: 100%;
-  font-size: 1.0625rem;
-  font-style: normal;
-  border-top: 1px solid var(--line);
-  padding-top: 22px;
-  overflow-wrap: anywhere;
 }
 .page-head {
   padding: clamp(28px, 4vw, 65px) 0 30px;

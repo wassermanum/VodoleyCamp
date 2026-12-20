@@ -10,16 +10,17 @@ export function newsCategory(value: string) {
   return value
 }
 export const defaultMenu = [
-  { label: 'Заезды', path: '/sessions' },
-  { label: 'О лагере', path: '/about' },
-  { label: 'Занятия', path: '/courses' },
-  { label: 'Фото', path: '/photos' },
-  { label: 'Родителям', path: '/parents' },
+  { label: 'О нас', path: '/about' },
+  { label: 'Наши проекты', path: '/sessions' },
+  { label: 'Фото и видео', path: '/photos' },
+  { label: 'Отзывы', path: '/reviews' },
   { label: 'Контакты', path: '/contact' },
 ]
+const defaultFooter = defaultMenu.filter(({ path }) => path !== '/reviews')
+
 export function menu(settings: SiteSetting, footer = false) {
   const links = settings.navigation?.filter((item) => footer || !item.footerOnly)
-  if (!links?.length) return defaultMenu
+  if (!links?.length) return footer ? defaultFooter : defaultMenu
   return links.map(({ label, path }) => ({
     label,
     path: path.replace(/^\/programs\/?(?=$|[?#])/, '/sessions'),
@@ -37,12 +38,12 @@ export function legacyAlbumLink(url?: string | null) {
   }
 }
 export const sections = {
-  about: 'О лагере',
+  about: 'О нас',
   info: 'Условия и документы',
-  courses: 'Регулярные занятия',
+  courses: 'Городские проекты',
   news: 'Новости',
   reviews: 'Отзывы',
-  team: 'Команда',
+  team: 'Наша команда',
   venues: 'Базы отдыха',
   videos: 'Видео',
   contact: 'Контакты',

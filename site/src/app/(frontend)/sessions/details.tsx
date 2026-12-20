@@ -5,22 +5,24 @@ import type { Session } from '@/payload-types'
 import { sessionDetails, sessionTitle } from '@/lib/content/catalog'
 import { theme } from '@/themes/programs'
 import { ProgramContent } from '../programs/details'
-import { isCalendarDay, localDay, seasons } from '@/lib/content/calendar'
+import { ageLabel, localDay, projectPeriod, projectYear, validPeriod } from '@/lib/content/calendar'
 import { listAlbums } from '@/lib/content/photos'
 import { VenueContent } from './gallery'
 import { Photo, AlbumList } from '../photos/album-list'
 import { FactIcon, SeasonArt, SeasonHeader, Trail, seasonalTheme } from './season'
+import { ProjectFacts, ProjectLinks } from './shared'
+
 export async function SessionDetails({ session: s }: { session: Session }) {
   if (!s.program || typeof s.program !== 'object') return <p>Программа пока недоступна.</p>
-  if (!isCalendarDay(s.startDay) || !isCalendarDay(s.endDay) || s.endDay < s.startDay)
-    return <p>Проверьте даты начала и окончания заезда.</p>
-  const view = sessionDetails(s, new Date())
+  if (!validPeriod(s)) return <p>Проверьте период проведения проекта.</p>
+  const now = new Date()
+  const view = sessionDetails(s, now)
   const location = s.venue && typeof s.venue === 'object' ? s.venue : null
   // Keep the address as it was for historical trips. Upcoming trips follow changes to the venue.
   const venueTitle = (view.past && s.venueTitle) || location?.title || s.venueTitle
   const locality = (view.past && s.venueLocality) || location?.locality || s.venueLocality
   const place = [venueTitle, locality].filter(Boolean).join(', ')
-  const year = s.startDay.slice(0, 4)
+  const year = projectYear(s)
   const program = s.program
   const albums = await listAlbums({
     or: [
@@ -40,10 +42,9 @@ export async function SessionDetails({ session: s }: { session: Session }) {
   const loyalty =
     s.loyaltyEnabled &&
     s.enrollment !== 'cancelled' &&
-    (view.past || !s.discountUntil || s.discountUntil >= localDay(new Date(), s.timeZone)) &&
+    (view.past || !s.discountUntil || s.discountUntil >= localDay(now, s.timeZone)) &&
     (offers.length > 0 || s.discounts)
   const timetable = s.schedule?.split(/\n+/).filter(Boolean) ?? []
-  const guides = s.guides?.flatMap((g) => (g && typeof g === 'object' ? [g] : []))
   const design = seasonalTheme(s.sessionTheme)
   const page = (
     <>
@@ -52,10 +53,10 @@ export async function SessionDetails({ session: s }: { session: Session }) {
       ) : (
         <PageHead
           title={title}
-          intro={dateText(s.startDay) + ' — ' + dateText(s.endDay) + ' · ' + view.status}
+          intro={projectPeriod(s) + ' · ' + view.status}
           art={theme(s.program.themeKey).icon}
-          back="/sessions"
-          backLabel="Все заезды"
+          back={s.dayCamp ? '/sessions#city' : '/sessions#trips'}
+          backLabel="Наши проекты"
         />
       )}
       <div className="travel-sheet">
@@ -68,46 +69,41 @@ export async function SessionDetails({ session: s }: { session: Session }) {
         </div>
         <div className="travel-copy">
           <SeasonArt theme={design} part="canopy" />
-          <h2>{s.dayCamp ? 'Дневная смена' : 'Паспорт заезда'}</h2>
-          <dl className="session-facts">
-            <div>
-              <dt>{design && <FactIcon name="age" />}Возраст</dt>
-              <dd>
-                {s.minAge}–{s.maxAge} лет
-              </dd>
-            </div>
-            <div>
-              <dt>
-                {design && <FactIcon name="cost" />}
-                {view.past ? 'Стоимость в ' + year + ' году' : 'Стоимость'}
-              </dt>
-              <dd>
-                {view.priceText}
-                <SeasonArt theme={design} part="token" />
-              </dd>
-            </div>
+          <h2>{s.dayCamp ? 'Дневная смена' : 'Паспорт проекта'}</h2>
+          <ProjectFacts
+            age={ageLabel(s.minAge, s.maxAge)}
+            cost={view.priceText}
+            pastYear={view.past ? year : undefined}
+            theme={design}
+          >
             {place && (
               <div>
-                <dt>{design && <FactIcon name="place" />}Место</dt>
+                <dt>
+                  <FactIcon name="place" />
+                  Место
+                </dt>
                 <dd>{location ? <a href="#venue">{place}</a> : place}</dd>
               </div>
             )}
             {s.transfer && (
               <div>
-                <dt>{design && <FactIcon name="bus" />}Трансфер</dt>
+                <dt>
+                  <FactIcon name="bus" />
+                  Трансфер
+                </dt>
                 <dd>{s.transfer}</dd>
               </div>
             )}
-          </dl>
+          </ProjectFacts>
           <div className="session-actions">
             {view.booking ? (
               <a className="action" href={view.booking}>
-                Записаться на заезд
+                Записаться
               </a>
             ) : (
               <a href="#program">О программе</a>
             )}
-            <Link className={design && !view.booking ? 'action' : undefined} href="/contact">
+            <Link className={view.booking ? undefined : 'action'} href="/contact">
               Задать вопрос
               <SeasonArt theme={design} part="friend" />
             </Link>
@@ -133,37 +129,24 @@ export async function SessionDetails({ session: s }: { session: Session }) {
         </section>
       )}
       <ProgramContent program={program} edition={s.edition} theme={design} />
-      {(location || s.accommodation || place) && (
+      {(location || s.accommodation || s.meals || place) && (
         <section className="trip-venue" id="venue">
           <p className="eyebrow">Место проведения</p>
           <h2>{venueTitle || 'Размещение'}</h2>
-          <p>{locality}</p>
-          {location ? (
-            <>
-              <VenueContent
-                theme={design}
-                venue={location}
-                accommodation={s.accommodation}
-                showCover
-              />
-              <nav className="subnav" aria-label="Подробнее о месте проведения">
-                <Link href={'/venues?venue=' + location.id + '#venue-' + location.id}>
-                  О площадке
-                </Link>
-                {location.website && /^https?:\/\//i.test(location.website) && (
-                  <a href={location.website}>Сайт площадки</a>
-                )}
-              </nav>
-            </>
-          ) : (
-            <p>{s.accommodation}</p>
-          )}
+          {locality && <p>{locality}</p>}
+          <VenueContent
+            theme={design}
+            venue={location}
+            accommodation={s.accommodation}
+            meals={s.meals}
+            showCover
+          />
         </section>
       )}
       {!!roster.length && (
         <section className="trip-team">
           <h2>
-            Команда заезда
+            Команда проекта
             <SeasonArt theme={design} part="pair" />
           </h2>
           <ul>
@@ -183,7 +166,7 @@ export async function SessionDetails({ session: s }: { session: Session }) {
             })}
           </ul>
           <Link href="/team">
-            Команда лагеря
+            Наша команда
             <SeasonArt theme={design} part="bird" />
           </Link>
         </section>
@@ -192,7 +175,7 @@ export async function SessionDetails({ session: s }: { session: Session }) {
         <section className="trip-loyalty">
           <SeasonArt theme={design} part="gift" />
           <h2>Программа лояльности</h2>
-          {view.past && <p>Архивные условия этого заезда</p>}
+          {view.past && <p>Условия на момент проведения проекта</p>}
           {!!offers.length && (
             <ul>
               {offers.map((offer, i) => (
@@ -267,25 +250,7 @@ export async function SessionDetails({ session: s }: { session: Session }) {
           {albums.hasNextPage && <Link href={'/photos?program=' + program.slug}>Все альбомы</Link>}
         </section>
       )}
-      <section className="session-parents">
-        <SeasonArt theme={design} part="letter" />
-        <h2>Родителям{!timetable.length && <SeasonArt theme={design} part="lamp" />}</h2>
-        {guides?.map((g) => (
-          <p key={g.id}>
-            <Link href={'/' + g.section + '/' + g.slug}>{g.title}</Link>
-          </p>
-        ))}
-        <nav className="subnav" aria-label="Подготовка к поездке">
-          {s.season && (
-            <Link href={'/seasons/' + year + '/' + s.season}>
-              {seasons[s.season]} {year}
-            </Link>
-          )}
-          <Link href="/parents">Все памятки</Link>
-          <Link href="/info">Условия и документы</Link>
-          <Link href="/contact">Контакты лагеря</Link>
-        </nav>
-      </section>
+      <ProjectLinks theme={design} showLamp={!timetable.length} />
     </>
   )
   return design ? (

@@ -217,7 +217,11 @@ try {
   const secondPage = '/sessions/' + second.id
   const updateFirst = (fields) =>
     api('PATCH', 'sessions/' + first.id, { ...fields, _status: 'published' })
-  await updateFirst({ price: 15678 })
+  await updateFirst({ price: 15678, remainingPlaces: 21 })
+  assert.match(await visibleText('/sessions'), /Осталось 21 место/)
+  await updateFirst({ remainingPlaces: 0 })
+  assert.doesNotMatch(await renderedHTML(firstPage), /href="https:\/\/example.invalid\/book"/)
+  await updateFirst({ remainingPlaces: 4 })
   for (const path of ['/', '/sessions', '/programs', '/programs/' + slug, firstPage]) {
     assert.match(await visibleText(path), /15 678 ₽/, path)
   }
@@ -237,11 +241,11 @@ try {
   assert.match(trip, /Исследователи острова[\s\S]*Ищем старый маяк/)
   assert.match(trip, /Школа навигации[\s\S]*Учимся читать карты[\s\S]*Для похода нужен фонарик/)
   assert.match(trip, /class="trip-moments"[^>]*>[\s\S]*?<img\b/)
-  assert.match(trip, /aria-label="Снимки программы"/)
-  assert.match(trip, /aria-label="Фотографии места проведения"/)
+  assert.match(trip, /aria-label="Фото программы"/)
+  assert.match(trip, /aria-label="Фотографии базы"/)
   assert.match(trip, /href="#venue"/)
-  assert.ok(trip.includes('href="/venues?venue=' + venue.id + '#venue-' + venue.id + '"'))
-  assert.ok(trip.includes('href="' + venue.website + '"'))
+  assert.ok(!trip.includes('href="/venues?venue=' + venue.id + '#venue-' + venue.id + '"'))
+  assert.ok(!trip.includes('href="' + venue.website + '"'))
   assert.match(trip, /Берег лесного озера[\s\S]*Размещение в летнем корпусе/)
   assert.match(trip, /Пять приёмов пищи[\s\S]*Спортивная площадка и причал/)
   assert.match(trip, /08:15[\s\S]*Завтрак у ручья[\s\S]*Занятия с инструктором/)
@@ -352,7 +356,7 @@ try {
   assert.equal((await fetch(origin + '/api/archive-entries')).status, 403)
   await updateFirst({ sessionTheme: 'autumn' })
   const withTeam = await renderedHTML(firstPage)
-  assert.match(withTeam, /Команда заезда[\s\S]*Проверочный инструктор[\s\S]*Инструктор/)
+  assert.match(withTeam, /Команда проекта[\s\S]*Проверочный инструктор[\s\S]*Инструктор/)
   assert.ok(withTeam.includes('href="/team/' + slug + '"'))
   assert.doesNotMatch(await visibleText(secondPage), /Проверочный инструктор/)
   await create('news', {
@@ -367,6 +371,7 @@ try {
   await create('courses', {
     slug,
     title: 'Мастерская',
+    remainingPlaces: 3,
     body: 'Проверка',
     period: 'Октябрь',
     fee: '100 ₽',
@@ -394,7 +399,17 @@ try {
     assert.ok(related.includes('href="' + firstPage + '"'), path)
     assert.doesNotMatch(related, /href="\/programs/)
   }
-  assert.match(await visibleText('/'), /Летняя новость/)
+  const home = await visibleText('/')
+  assert.match(
+    home,
+    /Ближайшие проекты[\s\S]*Наши новости[\s\S]*Летняя новость[\s\S]*Отзывы о наших проектах[\s\S]*Открытый отзыв/,
+  )
+  assert.doesNotMatch(home, /Скрытый отзыв|Прошедшие заезды/)
+  assert.match(
+    await visibleText('/sessions'),
+    /Городские проекты[\s\S]*Мастерская[\s\S]*Осталось 3 места[\s\S]*Выездные проекты/,
+  )
+  assert.match(await visibleText('/courses/' + slug), /Осталось 3 места/)
   assert.match(await visibleText('/seasons/' + day(10).slice(0, 4) + '/autumn'), /15 678 ₽/)
   for (const path of [
     '/about',
@@ -461,16 +476,22 @@ try {
     },
   })
   assert.match(await visibleText('/parents/' + slug), /Контрольный PDF/)
+  assert.match(await visibleText('/info'), /Контрольный PDF/)
   if (process.env.BROWSER_CHECK === '1') {
-    const browser = spawn('python', ['tests/http/browser.py', origin, slug, String(first.id)], {
-      stdio: 'inherit',
-      windowsHide: true,
-    })
+    const browser = spawn(
+      'python',
+      ['tests/http/browser.py', origin, slug, String(first.id), day(10).slice(0, 4)],
+      {
+        stdio: 'inherit',
+        windowsHide: true,
+      },
+    )
     const [exit] = await once(browser, 'exit')
     assert.equal(exit, 0, 'Browser checks')
   }
   await api('PATCH', 'documents/' + pdf.id, { approved: false })
   assert.doesNotMatch(await visibleText('/parents/' + slug), /Контрольный PDF/)
+  assert.doesNotMatch(await visibleText('/info'), /Контрольный PDF/)
   assert.ok(
     [403, 404].includes((await fetch(origin + '/api/documents/file/' + pdf.filename)).status),
   )

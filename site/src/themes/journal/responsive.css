@@ -9,12 +9,6 @@
   .feature > div:first-child {
     padding: 24px;
   }
-  .parents-strip {
-    grid-template-columns: 75px 1fr;
-  }
-  .parents-strip > div:last-child {
-    grid-column: 2;
-  }
   .catalog-entry {
     grid-template-columns: 28% minmax(0, 1fr);
     gap: 18px;
@@ -47,13 +41,6 @@
   .program-grid,
   .albums {
     row-gap: 25px;
-  }
-  .parents-strip {
-    gap: 15px;
-    grid-template-columns: 60px 1fr;
-  }
-  .parents-strip img {
-    height: 60px;
   }
   .page-head {
     padding: 26px 0 19px;
@@ -134,9 +121,6 @@
   }
   .foot-inner nav {
     gap: 20px;
-  }
-  .foot-inner address {
-    width: auto;
   }
   footer {
     margin-top: 38px;

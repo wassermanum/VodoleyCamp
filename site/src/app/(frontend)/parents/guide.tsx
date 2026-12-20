@@ -23,8 +23,8 @@ export function Guide({ guide }: { guide: Page }) {
       <PageHead
         title={guide.title}
         art="envelope"
-        back={'/' + guide.section}
-        backLabel={guide.section === 'parents' ? 'Родителям' : sections[guide.section]}
+        back={guide.section === 'about' ? '/about' : '/info'}
+        backLabel={guide.section === 'about' ? sections.about : sections.info}
       />
       {content && (
         <RichText
@@ -36,7 +36,7 @@ export function Guide({ guide }: { guide: Page }) {
                 const doc = linkNode.fields.doc?.value
                 return doc && typeof doc === 'object' && 'slug' in doc
                   ? '/' + ('section' in doc ? doc.section : 'parents') + '/' + doc.slug
-                  : '/parents'
+                  : '/info'
               },
             }),
           })}
@@ -45,9 +45,13 @@ export function Guide({ guide }: { guide: Page }) {
       <Pictures files={guide.images} />
       <Downloads documents={guide.documents} />
       <nav className="subnav" aria-label="Другие материалы">
-        {guide.section !== 'parents' && <Link href="/parents">Памятки родителям</Link>}
-        {guide.section !== 'info' && <Link href="/info">Условия и документы</Link>}
-        <Link href="/contact">Задать вопрос</Link>
+        {guide.section === 'about' ? (
+          <Link href="/info">Условия и документы</Link>
+        ) : (
+          <Link href="/about">О нас</Link>
+        )}
+        <Link href="/sessions">Наши проекты</Link>
+        <Link href="/contact">Контакты</Link>
       </nav>
     </article>
   )

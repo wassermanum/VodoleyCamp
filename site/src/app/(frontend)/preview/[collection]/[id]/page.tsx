@@ -3,7 +3,7 @@ import config from '@payload-config'
 import Link from 'next/link'
 import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
-import { isCalendarDay } from '@/lib/content/calendar'
+import { validPeriod } from '@/lib/content/calendar'
 import { recordID } from '../../../query'
 import type { Page, Program, Session } from '@/payload-types'
 import { ProgramDetails } from '../../../programs/details'
@@ -101,13 +101,8 @@ export default async function Preview({
         docs: [session],
       } = await payload.find({ collection: 'sessions', ...read })
       if (!session) notFound()
-      if (
-        !isCalendarDay(session.startDay) ||
-        !isCalendarDay(session.endDay) ||
-        !validTimeZone(session.timeZone) ||
-        !session.program
-      )
-        return <p>Заполните программу, даты и часовой пояс, чтобы посмотреть заезд.</p>
+      if (!validPeriod(session) || !validTimeZone(session.timeZone) || !session.program)
+        return <p>Выберите программу, укажите даты или год анонса и проверьте часовой пояс.</p>
       return (
         <>
           <Related doc={session} />

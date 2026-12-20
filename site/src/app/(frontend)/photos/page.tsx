@@ -4,6 +4,7 @@ import { PageHead } from '../journal'
 import { pageNumber, sessionLinks } from '@/lib/content/catalog'
 import { listAlbums } from '@/lib/content/photos'
 import { AlbumList } from './album-list'
+import { MediaMenu } from './media-menu'
 import { listURL, recordID, yearValue } from '../query'
 export const dynamic = 'force-dynamic'
 type Query = { page?: string; program?: string; session?: string; year?: string }
@@ -23,7 +24,7 @@ function filters(q: Query) {
 }
 export async function generateMetadata({ searchParams }: Props) {
   return {
-    title: 'Фотодневник',
+    title: 'Фото и видео',
     alternates: { canonical: listURL('/photos', filters(await searchParams)) },
   }
 }
@@ -48,14 +49,13 @@ export default async function Gallery({ searchParams }: Props) {
   return (
     <>
       <PageHead
-        title="Фотодневник"
-        intro={related?.title || (session ? 'Альбомы заезда' : 'Альбомы смен по годам.')}
+        title="Фото и видео"
+        intro={related?.title || (session ? 'Альбомы проекта' : undefined)}
         art="twig"
+        back={target || undefined}
+        backLabel="К проекту"
       />
-      <nav className="subnav" aria-label="Разделы фотодневника">
-        {target && <Link href={target}>К заезду</Link>}
-        <Link href="/videos">Видео лагеря</Link>
-      </nav>
+      <MediaMenu current="photos" />
       <form
         key={parameters}
         className="filter"

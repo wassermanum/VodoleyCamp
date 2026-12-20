@@ -193,6 +193,7 @@ try {
       req,
     })
   ).docs[0]
+  if(!pilot?.venue) throw Error('У пробной смены нет места проведения.')
   const venue = typeof pilot.venue === 'number' ? pilot.venue : pilot.venue.id
   const ideas = [
     {

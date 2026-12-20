@@ -302,7 +302,7 @@ export interface Program {
 export interface Session {
   id: number;
   program: number | Program;
-  venue: number | Venue;
+  venue?: (number | null) | Venue;
   /**
    * Если оставить пустым, на странице будет название программы.
    */
@@ -310,15 +310,23 @@ export interface Session {
   /**
    * Календарная дата в формате ГГГГ-ММ-ДД.
    */
-  startDay: string;
+  startDay?: string | null;
   /**
    * Календарная дата в формате ГГГГ-ММ-ДД.
    */
-  endDay: string;
-  minAge: number;
-  maxAge: number;
+  endDay?: string | null;
+  /**
+   * Если даты ещё неизвестны, укажите год, сезон и оставьте статус «Анонсирован».
+   */
+  plannedYear?: number | null;
+  minAge?: number | null;
+  maxAge?: number | null;
   season: 'winter' | 'spring' | 'summer' | 'autumn';
   enrollment: 'announced' | 'open' | 'full' | 'closed' | 'cancelled';
+  /**
+   * Обновляйте вручную. Ноль означает, что мест нет. Если число неизвестно, оставьте поле пустым.
+   */
+  remainingPlaces?: number | null;
   /**
    * Обязательна при открытом наборе.
    */
@@ -355,6 +363,10 @@ export interface Session {
    */
   discountUntil?: string | null;
   transfer?: string | null;
+  /**
+   * Если оставить пустым, используем описание питания базы.
+   */
+  meals?: string | null;
   accommodation?: string | null;
   /**
    * Каждое событие с новой строки. Например, «9:30 Завтрак».
@@ -548,14 +560,20 @@ export interface Course {
   sortOrder?: number | null;
   body: string;
   images?: (number | Media)[] | null;
-  period: string;
-  groups: {
-    ages: string;
-    schedule: string;
-    location: string;
-    id?: string | null;
-  }[];
-  fee: string;
+  period?: string | null;
+  groups?:
+    | {
+        ages: string;
+        schedule: string;
+        location: string;
+        id?: string | null;
+      }[]
+    | null;
+  fee?: string | null;
+  /**
+   * Обновляйте вручную. Ноль означает, что мест нет. Если число неизвестно, оставьте поле пустым.
+   */
+  remainingPlaces?: number | null;
   url?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -915,10 +933,12 @@ export interface SessionsSelect<T extends boolean = true> {
   edition?: T;
   startDay?: T;
   endDay?: T;
+  plannedYear?: T;
   minAge?: T;
   maxAge?: T;
   season?: T;
   enrollment?: T;
+  remainingPlaces?: T;
   bookingURL?: T;
   dayCamp?: T;
   sessionTheme?: T;
@@ -946,6 +966,7 @@ export interface SessionsSelect<T extends boolean = true> {
   discounts?: T;
   discountUntil?: T;
   transfer?: T;
+  meals?: T;
   accommodation?: T;
   schedule?: T;
   preparation?: T;
@@ -1104,6 +1125,7 @@ export interface CoursesSelect<T extends boolean = true> {
         id?: T;
       };
   fee?: T;
+  remainingPlaces?: T;
   url?: T;
   updatedAt?: T;
   createdAt?: T;

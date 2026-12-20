@@ -4,7 +4,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
-origin, slug, session = sys.argv[1:]
+origin, slug, session, year = sys.argv[1:]
 session_path = "/sessions/" + session
 paths = [
     "/", "/sessions", session_path,
@@ -37,7 +37,7 @@ with sync_playwright() as pw:
     for width in (320, 390, 768, 1440):
         page.set_viewport_size({"width": width, "height": 900})
         for path in paths:
-            visit(page, path)
+            visit(page, path, "/sessions" if path == "/courses" else None)
             if path == "/":
                 logo = page.locator(".mast .brand img")
                 expect(logo).to_have_attribute("src", "/journal/vodoleycamp.png")
@@ -61,7 +61,7 @@ with sync_playwright() as pw:
                 cards = page.locator(".arrivals a")
                 links = cards.evaluate_all("nodes => nodes.map(n => n.getAttribute('href'))")
                 assert session_path in links and len(set(links)) == len(links), links
-                assert all(link.startswith("/sessions/") for link in links), links
+                assert all(link.startswith(("/sessions/", "/courses/")) for link in links), links
             if path == "/sessions":
                 cover = page.locator(".session-grid img").first
                 assert cover.get_attribute("loading") != "lazy"
@@ -96,14 +96,11 @@ with sync_playwright() as pw:
     page.keyboard.press("Enter")
     expect(page.locator("main")).to_be_focused()
     visit(page, "/programs/" + slug, session_path)
-    season = page.locator('main a[href^="/seasons/"]').get_attribute("href")
-    venue = page.locator('main a[href^="/venues?venue="]').get_attribute("href")
-    visit(page, venue)
-    assert page.locator("main article").count() == 1
-    assert page.locator("#" + urlsplit(venue).fragment).count() == 1
+    assert page.locator('main a[href^="/seasons/"], main a[href^="/venues?venue="]').count() == 0
+    season = "/seasons/" + year + "/autumn"
     visit(page, season)
     age = page.locator("input[name=age]")
-    button = page.get_by_role("button", name="Подобрать заезды")
+    button = page.get_by_role("button", name="Подобрать проекты")
     for value, matches in [("8", 1), ("14", 1), ("15", 0)]:
         age.fill(value)
         button.click()
@@ -120,12 +117,12 @@ with sync_playwright() as pw:
     expect(card).to_have_count(1)
     page.locator("select[name=season]").select_option("autumn")
     page.locator("input[name=age]").fill("8")
-    page.get_by_role("button", name="Показать заезды").click()
+    page.get_by_role("button", name="Показать проекты").click()
     page.wait_for_url("**/sessions?**#filter")
     assert parse_qs(urlsplit(page.url).query) == {"season": ["autumn"], "age": ["8"]}
     expect(card).to_have_count(1)
     card.click()
     page.wait_for_url(origin + session_path)
-    expect(page.locator('main a[href="/sessions"]')).to_be_visible()
+    expect(page.locator('main a[href="/sessions#trips"]')).to_be_visible()
     browser.close()
     print("Browser passed", len(paths) * 4, "page/viewport combinations and keyboard/filter checks")

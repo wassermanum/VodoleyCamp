@@ -5,31 +5,31 @@ import { Photo } from '../photos/album-list'
 import { PhotoRail } from './photo-rail'
 
 export function photos(files?: (Media | number | null | undefined)[] | null) {
-  return (files ?? []).filter((file): file is Media =>
-    Boolean(file && typeof file === 'object' && file.url),
-  )
+  const unique = new Map<number, Media>()
+  for (const file of files ?? []) {
+    if (file && typeof file === 'object' && file.url) unique.set(file.id, file)
+  }
+  return [...unique.values()]
 }
 
 export function TripGallery({
   title,
   files,
   ornament,
+  priority = false,
 }: {
   title: string
   ornament?: ReactNode
   files?: (Media | number)[] | null
+  priority?: boolean
 }) {
   const frames = photos(files)
   if (!frames.length) return null
   return (
     <PhotoRail ornament={ornament} title={title} count={frames.length}>
       {frames.map((file, i) => (
-        <a
-          key={file.id + '-' + i}
-          href={file.url!}
-          aria-label={file.alt || title + ', фото ' + (i + 1)}
-        >
-          <Photo file={file} size="card" />
+        <a key={file.id} href={file.url!} aria-label={file.alt || title + ', фото ' + (i + 1)}>
+          <Photo file={file} size="card" priority={priority && i === 0} />
         </a>
       ))}
     </PhotoRail>
@@ -39,30 +39,32 @@ export function TripGallery({
 export function VenueContent({
   venue,
   accommodation,
+  meals,
   showCover = false,
   theme,
 }: {
-  venue: Venue
+  venue: Venue | null
   accommodation?: string | null
+  meals?: string | null
   showCover?: boolean
   theme?: Theme | null
 }) {
   const details = (
     [
-      ['Проживание', accommodation || venue.lodging, 'pillow'],
-      ['Питание', venue.meals, 'mug'],
-      ['Территория', venue.grounds, 'grove'],
+      ['Проживание', accommodation?.trim() || venue?.lodging, 'pillow'],
+      ['Питание', meals?.trim() || venue?.meals, 'mug'],
+      ['Территория', venue?.grounds, 'grove'],
     ] as const
   ).filter(([, body]) => body?.trim())
-  const gallery = photos(venue.gallery)
-  const cover = photos([venue.cover])[0]
+  const gallery = photos(venue?.gallery)
+  const cover = photos([venue?.cover])[0]
   if (showCover && cover && !gallery.some((f) => f.id === cover.id)) gallery.unshift(cover)
   return (
     <>
-      {(venue.description || theme) && (
+      {(venue?.description || theme) && (
         <div className="trip-prose">
           <SeasonArt theme={theme} part="cabin" />
-          {venue.description && (
+          {venue?.description && (
             <div>
               {venue.description.split(/\n{2,}/).map((text, i) => (
                 <p key={i}>{text}</p>
@@ -72,7 +74,7 @@ export function VenueContent({
         </div>
       )}
       <TripGallery
-        title="Фотографии места проведения"
+        title="Фотографии базы"
         files={gallery}
         ornament={<SeasonArt theme={theme} part="breeze" />}
       />

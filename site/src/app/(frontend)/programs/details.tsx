@@ -58,11 +58,30 @@ export function ProgramContent({
 }) {
   const frames = photos(program.images)
   const activities = program.activities?.filter((item) => item.title) ?? []
+  const gallery = photos(program.gallery)
+  // Keep the editor's ordering. Supplement a short rail only with this program's
+  // existing pictures. Clearing the gallery still hides the entire rail.
+  const slides =
+    gallery.length && gallery.length < 6
+      ? photos([
+          ...gallery,
+          ...activities.map((item) => item.image),
+          ...frames,
+          program.cover,
+        ]).slice(0, 6)
+      : gallery
   const intro =
     program.summary && (program.summary !== edition || !program.legend) ? program.summary : null
   const blocks: ReactNode[] = []
+  const seen = new Set<string>()
   function paragraphs(body?: string | null) {
-    for (const text of body?.split(/\n{2,}/) ?? []) if (text.trim()) blocks.push(<p>{text}</p>)
+    for (const text of body?.split(/(?:\r?\n){2,}/) ?? []) {
+      const key = text.trim().replace(/\s+/g, ' ')
+      if (key && !seen.has(key)) {
+        seen.add(key)
+        blocks.push(<p>{text.trim()}</p>)
+      }
+    }
   }
   paragraphs(intro)
   paragraphs(program.legend)
@@ -89,8 +108,7 @@ export function ProgramContent({
 
   // Keep the first row next to the introduction. Distribute the rest in editorial order.
   const groups = Math.min(blocks.length, Math.ceil(frames.length / 4))
-  const last =
-    blocks.length > groups && program.gallery?.length ? blocks.length - 2 : blocks.length - 1
+  const last = blocks.length > groups && slides.length ? blocks.length - 2 : blocks.length - 1
   const rows = new Map<number, { files: Media[]; index: number }>()
   for (let i = 0; i < groups; i++) {
     const after = groups === 1 ? 0 : Math.round((i * last) / (groups - 1))
@@ -116,8 +134,8 @@ export function ProgramContent({
         </Fragment>
       ))}
       <TripGallery
-        title="Снимки программы"
-        files={program.gallery}
+        title="Фото программы"
+        files={slides}
         ornament={<SeasonArt theme={theme} part="camera" />}
       />
     </section>

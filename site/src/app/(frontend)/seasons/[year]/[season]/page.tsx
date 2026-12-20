@@ -29,10 +29,15 @@ export default async function Season(props: Props) {
   const now = new Date()
   const rows = await scheduleRows(now, { year, season }, true)
   if (!rows.length) notFound()
-  const visible = age === undefined ? rows : rows.filter((s) => s.minAge <= age && age <= s.maxAge)
+  const visible =
+    age === undefined
+      ? rows
+      : rows.filter(
+          (s) => s.minAge != null && s.maxAge != null && s.minAge <= age && age <= s.maxAge,
+        )
   return (
     <>
-      <PageHead title={title} art="compass" back="/sessions" backLabel="Все заезды" />
+      <PageHead title={title} art="compass" back="/sessions" backLabel="Наши проекты" />
       <form
         key={age ?? 'any'}
         className="filter"
@@ -43,16 +48,16 @@ export default async function Season(props: Props) {
         <label>
           Возраст в годах <input type="number" min="0" max="99" name="age" defaultValue={age} />
         </label>
-        <button>Подобрать заезды</button>
+        <button>Подобрать проекты</button>
         {age !== undefined && <Link href={path + '#filter'}>Весь сезон</Link>}
       </form>
       {visible.length ? (
         <SessionList rows={visible} now={now} />
       ) : (
-        <p>В этом сезоне нет заездов для указанного возраста.</p>
+        <p>В этом сезоне нет проектов для указанного возраста.</p>
       )}
       <nav className="subnav" aria-label="Другие варианты">
-        <Link href={listURL('/sessions', { year, age })}>Все заезды за {year} год</Link>
+        <Link href={listURL('/sessions', { year, age })}>Проекты на {year} год</Link>
         <Link href={listURL('/sessions', { age })}>Подобрать другой сезон</Link>
       </nav>
     </>

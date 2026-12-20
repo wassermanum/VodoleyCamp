@@ -37,11 +37,11 @@ export default async function AlbumPage({
         title={albumHeading(album)}
         art={theme(program?.themeKey).accent}
         back="/photos"
-        backLabel="Фотодневник"
+        backLabel="Фото и видео"
       />
       {program && (
         <nav className="subnav" aria-label="Ссылки альбома">
-          <Link href={session || '/sessions'}>{session ? program.title : 'Все заезды'}</Link>
+          <Link href={session || '/sessions'}>{session ? program.title : 'Все проекты'}</Link>
           <Link href={'/photos?program=' + program.slug}>Все альбомы по теме</Link>
         </nav>
       )}

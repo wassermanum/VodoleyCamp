@@ -1,25 +1,21 @@
-import { communityList } from '@/lib/content/community'
-import { seasons } from '@/lib/content/calendar'
+import { homeUpdates } from '@/lib/content/community'
 import Link from 'next/link'
-import { globalContent, listGuides } from '@/lib/content/editorial'
-import { nextSessions } from '@/lib/content/catalog'
-import { listAlbums } from '@/lib/content/photos'
-import { AlbumList, Photo } from './photos/album-list'
-import { Pictures } from './attachments'
-import { SessionCards } from './lists'
+import { globalContent } from '@/lib/content/editorial'
+import { Photo } from './photos/album-list'
+import { UpcomingProjects } from './lists'
 import { Postcard } from './postcard'
 import { Art, ArrowLink, SectionHead } from './journal'
 export const dynamic = 'force-dynamic'
 export const metadata = { alternates: { canonical: '/' } }
+function excerpt(body: string, title: string) {
+  const text = body.trim().replace(/\s+/g, ' ')
+  if (text === title.trim()) return null
+  return text.length <= 170 ? text : text.slice(0, 170).replace(/\s+\S*$/, '') + '…'
+}
+
 export default async function Home() {
   const now = new Date()
-  const [rows, home, albums, guides, news] = await Promise.all([
-    nextSessions(now),
-    globalContent('homepage'),
-    listAlbums(),
-    listGuides(1),
-    communityList('news', 1),
-  ])
+  const [home, { news, reviews }] = await Promise.all([globalContent('homepage'), homeUpdates()])
   const title = home.title || 'Каникулы с историей'
   const words = title.trim().split(/\s+/)
   const accent = words.length === 2 ? words.pop() : null
@@ -60,13 +56,13 @@ export default async function Home() {
             {home.intro?.replace(/от (\d+) до (\d+) лет/g, 'от\u00a0$1 до\u00a0$2\u00a0лет') ||
               'Игры, мастерские и долгие вечера у костра. Здесь каждая смена становится отдельной историей.'}
           </p>
-          <ArrowLink button href={rows.length ? '#upcoming' : '/sessions'}>
-            {rows.length ? 'Ближайшие заезды' : 'Все заезды'}
+          <ArrowLink button href="#upcoming">
+            Ближайшие проекты
           </ArrowLink>
         </div>
         <Postcard
           slides={frames.map((file, index) => ({
-            label: file.alt.split(' · фото')[0],
+            label: file.alt?.split(' · фото')[0] || 'Из лагерного дневника',
             image: <Photo key={file.id} file={file} size="large" priority={index === 0} />,
             wide: Boolean(file.width && file.height && file.width / file.height > 2.25),
           }))}
@@ -81,102 +77,47 @@ export default async function Home() {
           }
         />
       </section>
-      {rows.length ? (
-        <section className="journal-section" id="upcoming">
-          <SectionHead title="Ближайшие заезды" href="/sessions" action="Все заезды" />
-          <SessionCards rows={rows} now={now} />
-          <nav className="subnav" aria-label="Сезоны">
-            {[
-              ...new Map(
-                rows.map((s) => [
-                  s.startDay.slice(0, 4) + '/' + s.season,
-                  seasons[s.season] + ' ' + s.startDay.slice(0, 4),
-                ]),
-              ),
-            ].map(([path, label]) => (
-              <Link key={path} href={'/seasons/' + path}>
-                {label}
-              </Link>
-            ))}
-          </nav>
-        </section>
-      ) : (
-        <div className="empty">
-          <p>Новые даты пока не объявлены.</p>
-          <Link href="/contact">Уточнить сроки в лагере</Link>
-        </div>
-      )}
-      {!!home.highlights?.length && (
+      <section className="journal-section" id="upcoming">
+        <SectionHead title="Ближайшие проекты" href="/sessions" action="Все проекты" />
+        <UpcomingProjects now={now} />
+      </section>
+      {news.length > 0 && (
         <section className="journal-section">
-          <SectionHead title="О лагере" href="/about" action="Подробнее" />
-          <div className="home-facts">
-            {home.highlights.map((item) => (
-              <div key={item.id}>
-                <h3>{item.title}</h3>
-                <p>{item.description}</p>
-              </div>
-            ))}
-          </div>
-          <Pictures files={home.images} />
-          {home.about && (
-            <details className="reading">
-              <summary>Выезды на школьные каникулы</summary>
-              <p>{home.about}</p>
-            </details>
-          )}
-        </section>
-      )}
-      {news?.docs.length ? (
-        <section className="journal-section">
-          <SectionHead title="Новости" href="/news" action="Все новости" />
+          <SectionHead title="Наши новости" href="/news" action="Все новости" />
           <ul className="news-list">
-            {news.docs.slice(0, 3).map(
-              (n) =>
-                'publishedAt' in n && (
-                  <li key={n.id}>
-                    <time dateTime={n.publishedAt}>
-                      {new Date(n.publishedAt).toLocaleDateString('ru-RU', {
-                        timeZone: 'Europe/Moscow',
-                      })}
-                    </time>
-                    <Link href={'/news/' + n.slug}>{n.title}</Link>
-                  </li>
-                ),
-            )}
+            {news.map((n) => (
+              <li key={n.id}>
+                <time dateTime={n.publishedAt}>
+                  {new Date(n.publishedAt).toLocaleDateString('ru-RU', {
+                    timeZone: 'Europe/Moscow',
+                  })}
+                </time>
+                <Link href={'/news/' + n.slug}>{n.title}</Link>
+              </li>
+            ))}
           </ul>
         </section>
-      ) : null}
-      {!!albums.docs.length && (
+      )}
+      {reviews.length > 0 && (
         <section className="journal-section">
-          <SectionHead title="Фотодневник" href="/photos" action="Все альбомы" />
-          <AlbumList albums={albums.docs.slice(0, 3)} />
+          <SectionHead title="Отзывы о наших проектах" href="/reviews" action="Все отзывы" />
+          <ul className="home-reviews">
+            {reviews.map((review) => {
+              const preview = excerpt(review.body, review.title)
+              const byline = [review.signature, review.year].filter(Boolean).join(' · ')
+              return (
+                <li key={review.id}>
+                  <h3>
+                    <Link href={'/reviews#review-' + review.id}>{review.title}</Link>
+                  </h3>
+                  {preview && <blockquote>{preview}</blockquote>}
+                  {byline && <small>{byline}</small>}
+                </li>
+              )
+            })}
+          </ul>
         </section>
       )}
-      <section className="parents-strip">
-        <Art name="envelope" />
-        <div>
-          <h2>Перед поездкой</h2>
-          <p>Памятки для родителей, условия поездки и документы.</p>
-        </div>
-        <div>
-          {guides.docs.slice(0, 2).map((p) => (
-            <Link className="line-link" key={p.id} href={'/parents/' + p.slug}>
-              {p.title} <span aria-hidden="true">↗</span>
-            </Link>
-          ))}
-          {guides.docs.length > 2 && (
-            <Link className="line-link" href="/parents">
-              Все памятки
-            </Link>
-          )}
-          <Link className="line-link" href="/info">
-            Условия и документы
-          </Link>
-          <Link className="line-link" href="/contact">
-            Задать вопрос
-          </Link>
-        </div>
-      </section>
     </>
   )
 }

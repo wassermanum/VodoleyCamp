@@ -1,12 +1,14 @@
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { communityList } from '@/lib/content/community'
-import { listGuides, globalContent } from '@/lib/content/editorial'
+import { listGuides, listDocuments, globalContent } from '@/lib/content/editorial'
 import { pageNumber, sessionLinks } from '@/lib/content/catalog'
 import { VenueContent } from '../sessions/gallery'
 import { newsCategory, phoneHref, sections } from '@/lib/content/site'
 import { Photo } from '../photos/album-list'
-import { Pictures } from '../attachments'
+import { Downloads, Pictures } from '../attachments'
+import { GuideLinks } from '../parents/guide-links'
+import { MediaMenu } from '../photos/media-menu'
 import { Pagination } from '../pagination'
 import { PageHead } from '../journal'
 import { listURL, recordID } from '../query'
@@ -60,23 +62,71 @@ async function Contacts() {
         </p>
       ))}
       <nav className="subnav" aria-label="Полезные ссылки">
-        <Link href="/sessions#filter">Подобрать заезд</Link>
-        <Link href="/parents">Памятки родителям</Link>
+        <Link href="/sessions">Наши проекты</Link>
+        <Link href="/info">Условия и документы</Link>
       </nav>
     </div>
   )
 }
+async function GuideIndex({ section, page }: { section: 'about' | 'info'; page: number }) {
+  const [guides, home, files] = await Promise.all([
+    listGuides(page, section),
+    section === 'about' && page === 1 ? globalContent('homepage') : null,
+    section === 'info' && page === 1 ? listDocuments() : null,
+  ])
+  return (
+    <>
+      <PageHead
+        title={sections[section]}
+        art={section === 'about' ? 'compass' : 'envelope'}
+        back={section === 'info' ? '/about' : undefined}
+        backLabel={sections.about}
+      />
+      {section === 'about' && (
+        <nav className="subnav" aria-label="О нас">
+          {(['team', 'venues', 'info', 'news'] as const).map((s) => (
+            <Link key={s} href={'/' + s}>
+              {sections[s]}
+            </Link>
+          ))}
+        </nav>
+      )}
+      {!!home?.highlights?.length && (
+        <div className="home-facts">
+          {home.highlights.map((item) => (
+            <div key={item.id}>
+              <h2>{item.title}</h2>
+              <p>{item.description}</p>
+            </div>
+          ))}
+        </div>
+      )}
+      {home?.about && (
+        <details className="reading">
+          <summary>Как проходят выездные проекты</summary>
+          <p>{home.about}</p>
+        </details>
+      )}
+      {!!guides.docs.length && <GuideLinks guides={guides.docs} />}
+      <Pagination result={guides} />
+      {files && <Downloads documents={files.docs} />}
+      {section === 'info' && (
+        <nav className="subnav" aria-label="Другие разделы">
+          <Link href="/sessions">Наши проекты</Link>
+          <Link href="/contact">Контакты</Link>
+        </nav>
+      )}
+    </>
+  )
+}
 export default async function Index({ params, searchParams }: Props) {
   const { section } = await params
+  if (section === 'courses') redirect('/sessions#city')
   const title = name(section)
   const { page, category, venue } = filters(section, await searchParams)
-  const list =
-    section === 'contact'
-      ? null
-      : section === 'about' || section === 'info'
-        ? await listGuides(page, section)
-        : await communityList(section, page, category, venue)
-  const about = ['team', 'venues', 'news', 'reviews', 'videos'].includes(section)
+  if (section === 'about' || section === 'info') return <GuideIndex section={section} page={page} />
+  const list = section === 'contact' ? null : await communityList(section, page, category, venue)
+  const about = ['team', 'venues', 'news'].includes(section)
   const links = await sessionLinks(
     list?.docs.flatMap((d) =>
       'program' in d && d.program && typeof d.program === 'object' ? [d.program.id] : [],
@@ -88,25 +138,10 @@ export default async function Index({ params, searchParams }: Props) {
         title={title}
         art="compass"
         back={about ? '/about' : undefined}
-        backLabel="О лагере"
+        backLabel={sections.about}
       />
       {section === 'contact' && <Contacts />}
-      {section === 'about' && (
-        <nav className="subnav" aria-label="О лагере">
-          {(['team', 'venues', 'news', 'reviews', 'videos', 'info'] as const).map((s) => (
-            <Link key={s} href={'/' + s}>
-              {sections[s]}
-            </Link>
-          ))}
-        </nav>
-      )}
-      {section === 'info' && (
-        <nav className="subnav" aria-label="Подготовка к поездке">
-          <Link href="/parents">Памятки родителям</Link>
-          <Link href="/contact">Задать вопрос</Link>
-        </nav>
-      )}
-      {section === 'videos' && <Link href="/photos">Фотодневник</Link>}
+      {section === 'videos' && <MediaMenu current="videos" />}
       {category && (
         <p>
           Рубрика «{newsCategory(category)}» · <Link href="/news">Все новости</Link>
@@ -131,7 +166,13 @@ export default async function Index({ params, searchParams }: Props) {
               <article
                 className="reading"
                 key={d.id}
-                id={section === 'venues' ? 'venue-' + d.id : undefined}
+                id={
+                  section === 'venues'
+                    ? 'venue-' + d.id
+                    : section === 'reviews'
+                      ? 'review-' + d.id
+                      : undefined
+                }
               >
                 {'portrait' in d &&
                   (d.slug && d.portrait && typeof d.portrait === 'object' && d.portrait.url ? (
@@ -173,9 +214,6 @@ export default async function Index({ params, searchParams }: Props) {
                     <VenueContent venue={d} />
                   </>
                 )}
-                {'website' in d && d.website && /^https?:\/\//i.test(d.website) && (
-                  <a href={d.website}>Сайт площадки</a>
-                )}
                 {'name' in d && d.bio && (
                   <p>{d.slug ? d.bio.split(/\n{2,}/).find((line) => line.length > 45) : d.bio}</p>
                 )}
@@ -183,13 +221,10 @@ export default async function Index({ params, searchParams }: Props) {
                   <>
                     <p>{d.body}</p>
                     <Pictures files={d.images} />
-                    <small>{[d.year, d.signature].filter(Boolean).join(' · ')}</small>
+                    {(d.year || d.signature) && (
+                      <small>{[d.year, d.signature].filter(Boolean).join(' · ')}</small>
+                    )}
                   </>
-                )}
-                {'period' in d && (
-                  <p>
-                    {d.period} · {d.fee}
-                  </p>
                 )}
                 {'clip' in d && d.clip && typeof d.clip === 'object' && d.clip.url && (
                   <video

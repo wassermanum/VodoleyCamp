@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next'
 import { live, siteURL, sections } from '@/lib/content/site'
+import { projectYear, validPeriod } from '@/lib/content/calendar'
 import { publicRead } from '@/lib/content/catalog'
 import { albumsWithPhotos } from '@/lib/content/photos'
 import { getPayload } from 'payload'
@@ -12,7 +13,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/sessions',
     '/parents',
     '/photos',
-    ...Object.keys(sections).map((s) => '/' + s),
+    ...Object.keys(sections)
+      .filter((s) => s !== 'courses')
+      .map((s) => '/' + s),
   ])
   const payload = await getPayload({ config })
   for (const collection of ['albums', 'sessions', 'pages', 'courses', 'news', 'people'] as const) {
@@ -29,10 +32,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         sort: 'id',
       })
       for (const row of rows.docs) {
-        if ('startDay' in row) {
+        if ('enrollment' in row && 'season' in row) {
           urls.add('/sessions/' + row.id)
-          if (row.enrollment !== 'cancelled')
-            urls.add('/seasons/' + row.startDay.slice(0, 4) + '/' + row.season)
+          if (row.enrollment !== 'cancelled' && validPeriod(row))
+            urls.add('/seasons/' + projectYear(row) + '/' + row.season)
         } else if (row.slug) {
           const prefix =
             'section' in row

@@ -1,3 +1,4 @@
+import { remainingPlaces } from './availability'
 import { tripRows } from './trip-rows'
 import { importFields } from './import-fields'
 import type { CollectionConfig, NumberField, TextField } from 'payload'
@@ -15,10 +16,10 @@ const day = (name: 'startDay' | 'endDay', label: string): TextField => ({
   name,
   label,
   type: 'text',
-  required: true,
   index: true,
   admin: { description: 'Календарная дата в формате ГГГГ-ММ-ДД.' },
   validate: (value, { siblingData }) => {
+    if (!value) return true
     if (!isCalendarDay(value)) return 'Введите существующую дату в формате ГГГГ-ММ-ДД.'
     const { startDay } = siblingData as { startDay?: string }
     return name !== 'endDay' || !startDay || value! >= startDay || 'Окончание раньше начала.'
@@ -42,13 +43,20 @@ const integer = (name: string, label: string, required = true): NumberField => (
 })
 export const Sessions: CollectionConfig = {
   slug: 'sessions',
-  labels: { singular: 'Заезд', plural: 'Заезды' },
+  labels: { singular: 'Смена', plural: 'Смены и выезды' },
   admin: {
     group: 'Смены',
     description: 'Выберите программу и место, укажите даты, состав команды и условия заезда.',
     preview: (doc) => (doc.id ? '/preview/sessions/' + doc.id : null),
     useAsTitle: 'startDay',
-    defaultColumns: ['program', 'startDay', 'endDay', 'enrollment', 'sessionTheme', '_status'],
+    defaultColumns: [
+      'program',
+      'startDay',
+      'plannedYear',
+      'enrollment',
+      'remainingPlaces',
+      '_status',
+    ],
   },
   access: publicContent('program'),
   versions: { drafts: true },
@@ -56,6 +64,29 @@ export const Sessions: CollectionConfig = {
     beforeChange: [
       async ({ data, originalDoc, req }) => {
         const current = { ...originalDoc, ...data }
+        if (current._status === 'published') {
+          const dated = Boolean(current.startDay || current.endDay)
+          if (
+            dated &&
+            (!isCalendarDay(current.startDay) ||
+              !isCalendarDay(current.endDay) ||
+              current.endDay < current.startDay)
+          )
+            throw new APIError('Проверьте даты начала и окончания.', 400)
+          if (
+            !dated &&
+            (!current.plannedYear || !['announced', 'cancelled'].includes(current.enrollment))
+          )
+            throw new APIError('Укажите обе даты или выберите «Анонсирован» и заполните год.', 400)
+          if (dated && (!current.venue || current.minAge == null || current.maxAge == null))
+            throw new APIError('Для смены с датами укажите место и возраст участников.', 400)
+          if (
+            (current.minAge == null) !== (current.maxAge == null) ||
+            current.minAge > current.maxAge
+          )
+            throw new APIError('Укажите обе границы возраста по порядку.', 400)
+        }
+        if (current.startDay && current.endDay) data.plannedYear = null
         if (
           current._status === 'published' &&
           current.enrollment === 'open' &&
@@ -78,6 +109,9 @@ export const Sessions: CollectionConfig = {
           })
           data.venueTitle = venue.title
           data.venueLocality = venue.locality
+        } else if (!current.venue && originalDoc?.venue) {
+          data.venueTitle = null
+          data.venueLocality = null
         } else if (originalDoc?.venueTitle) {
           data.venueTitle = originalDoc.venueTitle
           data.venueLocality = originalDoc.venueLocality
@@ -115,7 +149,6 @@ export const Sessions: CollectionConfig = {
           label: 'Место проведения',
           type: 'relationship',
           relationTo: 'venues',
-          required: true,
           index: true,
         },
       ],
@@ -134,13 +167,33 @@ export const Sessions: CollectionConfig = {
           fields: [
             {
               type: 'row',
-              fields: [day('startDay', 'Начало'), day('endDay', 'Окончание')],
+              fields: [
+                day('startDay', 'Начало'),
+                day('endDay', 'Окончание'),
+                {
+                  name: 'plannedYear',
+                  label: 'Год анонса',
+                  type: 'number',
+                  min: 1000,
+                  max: 9999,
+                  index: true,
+                  validate: (v: number | null | undefined) =>
+                    v == null ||
+                    (Number.isInteger(v) && v >= 1000 && v <= 9999) ||
+                    'Введите год из четырёх цифр.',
+                  admin: {
+                    condition: (data) => !data.startDay && !data.endDay,
+                    description:
+                      'Если даты ещё неизвестны, укажите год, сезон и оставьте статус «Анонсирован».',
+                  },
+                },
+              ],
             },
             {
               type: 'row',
               fields: [
-                integer('minAge', 'Возраст от, лет'),
-                integer('maxAge', 'Возраст до, лет'),
+                integer('minAge', 'Возраст от, лет', false),
+                integer('maxAge', 'Возраст до, лет', false),
                 {
                   name: 'season',
                   label: 'Сезон',
@@ -160,6 +213,9 @@ export const Sessions: CollectionConfig = {
                   options: options(enrollment),
                   defaultValue: 'announced',
                   required: true,
+                },
+                {
+                  ...remainingPlaces,
                 },
                 {
                   name: 'bookingURL',
@@ -273,6 +329,12 @@ export const Sessions: CollectionConfig = {
           label: 'Родителям',
           fields: [
             { name: 'transfer', type: 'textarea', label: 'Трансфер' },
+            {
+              name: 'meals',
+              type: 'textarea',
+              label: 'Питание на этой смене',
+              admin: { description: 'Если оставить пустым, используем описание питания базы.' },
+            },
             {
               name: 'accommodation',
               type: 'textarea',

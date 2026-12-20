@@ -4,20 +4,30 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useRef } from 'react'
 
+const parents: Record<string, string> = {
+  seasons: '/sessions',
+  courses: '/sessions',
+  videos: '/photos',
+  team: '/about',
+  venues: '/about',
+  news: '/about',
+  info: '/about',
+  parents: '/about',
+}
+
 export function MainMenu({ links }: { links: { label: string; path: string }[] }) {
   const path = usePathname()
-  const section = path.startsWith('/seasons/') ? '/sessions' : path
+  // An explicit CMS link to a subsection takes precedence over its parent.
+  const section =
+    links.find((item) => item.path === path)?.path ??
+    links.find((item) => path.startsWith(item.path + '/'))?.path ??
+    parents[path.split('/')[1]]
   const menu = useRef<HTMLDetailsElement>(null)
   function close() {
     if (menu.current) menu.current.open = false
   }
   const items = links.map(({ label, path: href }, i) => {
-    const current =
-      path === href
-        ? 'page'
-        : section === href || section.startsWith(href + '/')
-          ? 'location'
-          : undefined
+    const current = path === href ? 'page' : section === href ? 'location' : undefined
     return (
       <Link key={i} href={href} aria-current={current} onClick={close}>
         {label}

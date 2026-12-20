@@ -3,15 +3,17 @@ export function Pagination({
   result,
   query = '',
   field = 'page',
+  anchor,
 }: {
   result: { prevPage?: number | null; nextPage?: number | null; page?: number; totalPages?: number }
   query?: string
   field?: string
+  anchor?: string
 }) {
   const url = (page: number) => {
     const q = new URLSearchParams(query)
     q.set(field, String(page))
-    return '?' + q.toString()
+    return '?' + q.toString() + (anchor ? '#' + anchor : '')
   }
   if (!result.prevPage && !result.nextPage) return null
   return (

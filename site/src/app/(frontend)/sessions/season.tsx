@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { seasons } from '@/lib/content/calendar'
+import { projectPeriod, projectYear, seasons } from '@/lib/content/calendar'
 import type { Session } from '@/payload-types'
 import { Arrow } from '../journal'
 
@@ -99,13 +99,6 @@ export function FactIcon({ name }: { name: keyof typeof icons }) {
   )
 }
 
-const dates = new Intl.DateTimeFormat('ru-RU', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
-
 export function SeasonHeader({
   theme,
   session,
@@ -117,23 +110,23 @@ export function SeasonHeader({
   title: string
   status: string
 }) {
-  const { startDay, endDay, season } = session
+  const { startDay, season } = session
   return (
     <header className="season-head">
-      <Link className="back" href="/sessions">
-        <Arrow back /> Все заезды
+      <Link className="back" href={session.dayCamp ? '/sessions#city' : '/sessions#trips'}>
+        <Arrow back /> Наши проекты
       </Link>
       <div className="season-title">
-        {season && (
+        {season && startDay && (
           <p className="eyebrow">
-            {seasons[season]} {startDay.slice(0, 4)}
+            {seasons[season]} {projectYear(session)}
           </p>
         )}
         <h1>{title}</h1>
         <div className="season-date">
           <span>
             <FactIcon name="date" />
-            {dates.formatRange(new Date(startDay), new Date(endDay))}
+            {projectPeriod(session)}
           </span>
           <span>{status}</span>
         </div>

@@ -4,6 +4,33 @@ import { cache } from 'react'
 import { reader } from './reader'
 import { getGuide } from './editorial'
 
+const newsSort = ['-publishedAt', 'id']
+const reviewSort = ['sortOrder', '-year', '-id']
+
+// Keep the teasers in directory order so links to review fragments land on page one.
+export async function homeUpdates() {
+  const payload = await getPayload({ config })
+  const options = { ...(await reader()), limit: 3, depth: 0 }
+  const [news, reviews] = await Promise.all([
+    payload.find({
+      ...options,
+      collection: 'news',
+      select: { title: true, slug: true, publishedAt: true },
+      sort: newsSort,
+    }),
+    payload.find({
+      ...options,
+      collection: 'reviews',
+      select: { title: true, body: true, signature: true, year: true },
+      sort: reviewSort,
+    }),
+  ])
+  return {
+    news: news.docs.filter((item) => item.title && item.slug && item.publishedAt),
+    reviews: reviews.docs.filter((item) => item.title && item.body),
+  }
+}
+
 export async function communityList(
   section: string,
   page: number,
@@ -32,7 +59,7 @@ export async function communityList(
         ...options,
         collection: 'news',
         where: category ? { category: { equals: category } } : undefined,
-        sort: ['-publishedAt', 'id'],
+        sort: newsSort,
       })
     case 'videos':
       return payload.find({ ...options, collection: 'videos', sort: ['sortOrder', '-id'] })
@@ -42,7 +69,7 @@ export async function communityList(
       return payload.find({
         ...options,
         collection: 'reviews',
-        sort: ['sortOrder', '-year', '-id'],
+        sort: reviewSort,
       })
     default:
       return null

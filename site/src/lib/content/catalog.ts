@@ -2,7 +2,15 @@ import { reader } from './reader'
 import { cache } from 'react'
 import { getPayload, type Where } from 'payload'
 import config from '@payload-config'
-import { enrollment, isCalendarDay, localDay, seasons, validBookingURL } from './calendar'
+import {
+  enrollment,
+  localDay,
+  placesLabel,
+  projectYear,
+  seasons,
+  validBookingURL,
+  validPeriod,
+} from './calendar'
 import type { Program, Session } from '@/payload-types'
 
 export const publicRead = { draft: false, overrideAccess: false } as const
@@ -12,6 +20,9 @@ export type SessionCard = Pick<
   | 'id'
   | 'program'
   | 'startDay'
+  | 'plannedYear'
+  | 'dayCamp'
+  | 'remainingPlaces'
   | 'endDay'
   | 'season'
   | 'timeZone'
@@ -30,15 +41,22 @@ export function sessionTitle(session: Pick<Session, 'edition' | 'program'>) {
   const program = typeof session.program === 'object' ? session.program : null
   const edition = session.edition?.trim()
   if (edition && edition !== program?.summary?.trim()) return edition
-  return program?.title || edition || 'Заезд'
+  return program?.title || edition || 'Проект'
 }
 
 function sessionWindow(session: SessionCard, now: Date) {
   const today = localDay(now, session.timeZone)
-  const past = session.endDay < today
-  const started = session.startDay <= today
+  const lastMonth = { winter: '12', spring: '05', summer: '08', autumn: '11' }[session.season]
+  const past = session.endDay
+    ? session.endDay < today
+    : projectYear(session) + '-' + lastMonth < today.slice(0, 7)
+  const started = Boolean(session.startDay && session.startDay <= today)
   const booking =
-    !started && session.enrollment === 'open' && validBookingURL(session.bookingURL)
+    session.startDay &&
+    !started &&
+    session.remainingPlaces !== 0 &&
+    session.enrollment === 'open' &&
+    validBookingURL(session.bookingURL)
       ? session.bookingURL
       : null
   return { today, past, started, booking }
@@ -53,7 +71,9 @@ export function sessionDetails(session: SessionCard, now: Date) {
         ? 'Завершён'
         : started
           ? 'Идёт'
-          : enrollment[session.enrollment as keyof typeof enrollment]
+          : session.enrollment === 'full'
+            ? enrollment.full
+            : placesLabel(session.remainingPlaces)
   return {
     ...session,
     past,
@@ -123,13 +143,20 @@ export const getSession = cache(async (id: number) => {
     })
   ).docs[0]
 })
-type Filter = { season?: string; age?: number; year?: number; programIDs?: number[] }
+type Filter = {
+  dayCamp?: boolean
+  season?: string
+  age?: number
+  year?: number
+  programIDs?: number[]
+}
 export type SessionRow = Omit<SessionCard, 'program'> & { program: Program }
 
 function currentPriority(row: SessionCard, { started, booking }: ReturnType<typeof sessionWindow>) {
+  if (!row.startDay) return 5
   if (booking) return 0
   if (started) return 2
-  if (row.enrollment === 'full') return 3
+  if (row.enrollment === 'full' || row.remainingPlaces === 0) return 3
   if (row.enrollment === 'closed') return 4
   return 1
 }
@@ -138,24 +165,35 @@ function currentPriority(row: SessionCard, { started, booking }: ReturnType<type
 // Cards for a past session of an archived program require an explicit year or a direct link.
 async function calendarRows(
   now: Date,
-  { season, age, year, programIDs }: Filter,
-  context: 'schedule' | 'catalog' | 'links',
+  { dayCamp, season, age, year, programIDs }: Filter,
+  context: 'schedule' | 'catalog' | 'links' | 'projects',
 ) {
   if (programIDs && !programIDs.length) return []
   const and: Where[] = [{ enrollment: { not_equals: 'cancelled' } }]
+  if (dayCamp === true) and.push({ dayCamp: { equals: true } })
+  if (dayCamp === false)
+    and.push({ or: [{ dayCamp: { equals: false } }, { dayCamp: { exists: false } }] })
   if (season && Object.hasOwn(seasons, season)) and.push({ season: { equals: season } })
   if (age !== undefined)
     and.push({ minAge: { less_than_equal: age } }, { maxAge: { greater_than_equal: age } })
   if (programIDs) and.push({ program: { in: programIDs } })
   if (year)
     and.push({
-      startDay: { greater_than_equal: year + '-01-01', less_than_equal: year + '-12-31' },
+      or: [
+        { startDay: { greater_than_equal: year + '-01-01', less_than_equal: year + '-12-31' } },
+        { plannedYear: { equals: year } },
+      ],
     })
-  else if (context === 'schedule')
+  else if (context === 'schedule' || context === 'projects')
     and.push({
-      endDay: {
-        greater_than_equal: new Date(now.getTime() - 86400000).toISOString().slice(0, 10),
-      },
+      or: [
+        {
+          endDay: {
+            greater_than_equal: new Date(now.getTime() - 86400000).toISOString().slice(0, 10),
+          },
+        },
+        { plannedYear: { greater_than_equal: now.getUTCFullYear() - 1 } },
+      ],
     })
   const current: { row: SessionRow; priority: number }[] = []
   const history: SessionRow[] = []
@@ -173,6 +211,9 @@ async function calendarRows(
       select: {
         program: true,
         startDay: true,
+        remainingPlaces: true,
+        plannedYear: true,
+        dayCamp: true,
         endDay: true,
         timeZone: true,
         price: true,
@@ -194,11 +235,11 @@ async function calendarRows(
     for (const row of result.docs) {
       // Use the reader's version of the linked program, including unpublished editor changes.
       if (!row.program || typeof row.program !== 'object') continue
-      if (!isCalendarDay(row.startDay) || !isCalendarDay(row.endDay) || !row.timeZone) continue
+      if (!validPeriod(row) || !row.timeZone) continue
       const card = { ...row, program: row.program }
       const timing = sessionWindow(card, now)
       if (timing.past) {
-        if (!year && context === 'schedule') continue
+        if (context === 'projects' || (!year && context === 'schedule')) continue
         if (!year && context === 'catalog' && card.program.archived) continue
         history.push(card)
       } else if (!card.program.archived) {
@@ -212,9 +253,16 @@ async function calendarRows(
     if (!result.nextPage) break
     page = result.nextPage
   }
-  // The initial query is in ascending date and ID order. Keep ties stable.
-  current.sort((a, b) => a.priority - b.priority)
-  history.sort((a, b) => b.startDay.localeCompare(a.startDay))
+  const chronological = (s: SessionCard) =>
+    s.startDay ||
+    projectYear(s) + '-' + { winter: '01', spring: '03', summer: '06', autumn: '09' }[s.season]
+  current.sort(
+    (a, b) =>
+      (context === 'projects' ? 0 : a.priority - b.priority) ||
+      chronological(a.row).localeCompare(chronological(b.row)) ||
+      a.row.id - b.row.id,
+  )
+  history.sort((a, b) => chronological(b).localeCompare(chronological(a)))
   return [...current.map(({ row }) => row), ...history]
 }
 export async function scheduleRows(now: Date, filter: Filter = {}, withProgram = false) {
@@ -249,8 +297,45 @@ async function withCovers(rows: SessionRow[]) {
     program: { ...row.program, cover: covers.get(row.program.id) },
   }))
 }
-export async function sessionCatalog(now: Date, page: number, filter: Filter) {
-  const rows = await calendarRows(now, filter, 'catalog')
+export async function cityCourses(limit?: number) {
+  const { docs } = await (
+    await db()
+  ).find({
+    collection: 'courses',
+    ...(await reader()),
+    depth: 1,
+    ...(limit ? { limit } : { pagination: false }),
+    sort: ['sortOrder', 'title', 'id'],
+    select: {
+      title: true,
+      slug: true,
+      period: true,
+      fee: true,
+      remainingPlaces: true,
+      groups: true,
+      images: true,
+    },
+  })
+  return docs
+}
+// City camps can have dated shifts, while studios use a recurring timetable.
+export async function cityProjects(now: Date) {
+  const [courses, shifts] = await Promise.all([
+    cityCourses(),
+    calendarRows(now, { dayCamp: true }, 'projects'),
+  ])
+  const rows: SessionRow[] = []
+  for (let i = 0; i < shifts.length; i += pageSize)
+    rows.push(...(await withCovers(shifts.slice(i, i + pageSize))))
+  return { courses, rows }
+}
+export async function sessionCatalog(
+  now: Date,
+  page: number,
+  filter: Filter,
+  scope: 'catalog' | 'projects' = 'catalog',
+) {
+  const rows = await calendarRows(now, filter, scope)
   const totalPages = Math.ceil(rows.length / pageSize)
   const docs = await withCovers(rows.slice((page - 1) * pageSize, page * pageSize))
   return {

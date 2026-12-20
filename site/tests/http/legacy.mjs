@@ -110,7 +110,10 @@ try {
   const catalog = await manual('/sessions?season=autumn&year=2026&age=7')
   assert.equal(catalog.status, 200)
   const cards = (await catalog.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '')
-  assert.ok(cards.includes('href="' + target + '"'))
+  assert.doesNotMatch(cards, /Прошедшие заезды|из архива/)
+  const historical = await manual('/seasons/2026/autumn')
+  assert.equal(historical.status, 200)
+  assert.ok((await historical.text()).includes('href="' + target + '"'))
   assert.doesNotMatch(cards, /href="\/programs/)
   console.log('Legacy pilot redirects verified, empty album remains unavailable.')
 } finally {

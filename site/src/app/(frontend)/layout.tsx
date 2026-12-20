@@ -1,6 +1,6 @@
 import { globalContent } from '@/lib/content/editorial'
 import { editorPreview, reader } from '@/lib/content/reader'
-import { live, trial, menu, phoneHref, siteURL } from '@/lib/content/site'
+import { live, trial, menu, siteURL } from '@/lib/content/site'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Brand, Arrow } from './journal'
@@ -11,7 +11,8 @@ export const metadata = {
   metadataBase: siteURL,
   icons: { icon: '/journal/rays.svg' },
   title: { default: 'Водолей — детский лагерь', template: '%s · Водолей' },
-  description: 'Тематические смены, фотографии и памятки для семей.',
+  description:
+    'Городские и выездные проекты «Водолея» для детей и подростков. Программы, даты, фотографии и отзывы.',
   robots: { index: live, follow: live },
 }
 export const dynamic = 'force-dynamic'
@@ -27,9 +28,9 @@ export default async function Layout({ children }: { children: ReactNode }) {
         <header className="mast">
           <div className="wrap mast-inner">
             <Brand priority />
-            <MainMenu links={menu(contacts).map(({ label, path }) => ({ label, path }))} />
+            <MainMenu links={menu(contacts)} />
             <Link className="nav-cta" href="/sessions#filter">
-              Выбрать заезд <Arrow />
+              Подобрать смену <Arrow />
             </Link>
           </div>
         </header>
@@ -64,15 +65,6 @@ export default async function Layout({ children }: { children: ReactNode }) {
                 </Link>
               ))}
             </nav>
-            <address>
-              {contacts.phone && <a href={phoneHref(contacts.phone)}>{contacts.phone}</a>}{' '}
-              {contacts.email && <a href={'mailto:' + contacts.email}>{contacts.email}</a>}
-              {contacts.links?.map((l) => (
-                <a key={l.id} href={l.url}>
-                  {l.label}
-                </a>
-              ))}
-            </address>
           </div>
         </footer>
       </body>
