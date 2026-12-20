@@ -1,16 +1,20 @@
 import Link from 'next/link'
 import type { Album, Media } from '@/payload-types'
+import { viewerFrame } from '@/lib/content/viewer'
+import { PhotoButton, PhotoGroup } from './viewer'
 
 export function Photo({
   file,
   size,
   sizes = '(max-width: 640px) 96vw, (max-width: 1024px) 48vw, 560px',
   priority = false,
+  expandable = false,
 }: {
   file?: Media | number | null
   size: 'thumbnail' | 'card' | 'large'
   sizes?: string
   priority?: boolean
+  expandable?: boolean
 }) {
   if (!file || typeof file === 'number' || !file.url) return null
   const image = file.sizes?.[size]
@@ -20,7 +24,7 @@ export function Photo({
   for (const v of [file.sizes?.thumbnail, file.sizes?.card, file.sizes?.large, original]) {
     if (v?.url && v.width && !variants.has(v.width)) variants.set(v.width, v.url)
   }
-  return (
+  const picture = (
     // Payload generated the approved derivatives; do not proxy them via another image cache.
     // eslint-disable-next-line @next/next/no-img-element
     <img
@@ -35,6 +39,14 @@ export function Photo({
       height={image?.height || file.height || 270}
       alt={file.alt}
     />
+  )
+  if (!expandable) return picture
+  return (
+    <PhotoGroup frames={[viewerFrame(file)]}>
+      <PhotoButton index={0} label={file.alt}>
+        {picture}
+      </PhotoButton>
+    </PhotoGroup>
   )
 }
 export function AlbumList({

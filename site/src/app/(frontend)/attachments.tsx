@@ -1,16 +1,20 @@
 import type { Document, Media } from '@/payload-types'
 import { Photo } from './photos/album-list'
+import { viewerFrame } from '@/lib/content/viewer'
+import { PhotoButton, PhotoGroup } from './photos/viewer'
 
 export function Pictures({ files }: { files?: (Media | number)[] | null }) {
   const images = (files ?? []).filter((f): f is Media => !!f && typeof f === 'object' && !!f.url)
   return images.length ? (
-    <div className="article-pictures">
-      {images.map((file) => (
-        <a key={file.id} href={file.url!}>
-          <Photo file={file} size="card" />
-        </a>
-      ))}
-    </div>
+    <PhotoGroup frames={images.map((file) => viewerFrame(file))}>
+      <div className="article-pictures">
+        {images.map((file, index) => (
+          <PhotoButton key={file.id} index={index} label={file.alt}>
+            <Photo file={file} size="card" />
+          </PhotoButton>
+        ))}
+      </div>
+    </PhotoGroup>
   ) : null
 }
 

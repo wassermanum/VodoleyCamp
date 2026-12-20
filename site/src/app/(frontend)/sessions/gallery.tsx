@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import { SeasonArt, type Theme } from './season'
 import type { Media, Venue } from '@/payload-types'
 import { Photo } from '../photos/album-list'
+import { viewerFrame } from '@/lib/content/viewer'
+import { PhotoButton, PhotoGroup } from '../photos/viewer'
 import { PhotoRail } from './photo-rail'
 
 export function photos(files?: (Media | number | null | undefined)[] | null) {
@@ -26,13 +28,15 @@ export function TripGallery({
   const frames = photos(files)
   if (!frames.length) return null
   return (
-    <PhotoRail ornament={ornament} title={title} count={frames.length}>
-      {frames.map((file, i) => (
-        <a key={file.id} href={file.url!} aria-label={file.alt || title + ', фото ' + (i + 1)}>
-          <Photo file={file} size="card" priority={priority && i === 0} />
-        </a>
-      ))}
-    </PhotoRail>
+    <PhotoGroup frames={frames.map((file) => viewerFrame(file))}>
+      <PhotoRail ornament={ornament} title={title} count={frames.length}>
+        {frames.map((file, i) => (
+          <PhotoButton key={file.id} index={i} label={file.alt || title + ', фото ' + (i + 1)}>
+            <Photo file={file} size="card" priority={priority && i === 0} />
+          </PhotoButton>
+        ))}
+      </PhotoRail>
+    </PhotoGroup>
   )
 }
 

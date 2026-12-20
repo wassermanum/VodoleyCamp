@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { PageHead } from '../../journal'
 import { notFound } from 'next/navigation'
 import { pageNumber, sessionLinks } from '@/lib/content/catalog'
-import { albumItems, getAlbum } from '@/lib/content/photos'
+import { albumItems, albumPageSize, getAlbum } from '@/lib/content/photos'
 import { reader } from '@/lib/content/reader'
 import { Gallery } from '../gallery'
 import { listURL } from '../../query'
@@ -51,7 +51,11 @@ export default async function AlbumPage({
           <a href={source}>Исходный альбом</a>
         </p>
       )}
-      <Gallery rows={photos.docs} preview={Boolean((await reader()).user)} />
+      <Gallery
+        rows={photos.docs}
+        preview={Boolean((await reader()).user)}
+        album={{ slug: album.slug, page, total: photos.totalDocs, pageSize: albumPageSize }}
+      />
       {(photos.prevPage || photos.nextPage) && (
         <nav className="pagination" aria-label="Страницы альбома">
           {photos.prevPage && (

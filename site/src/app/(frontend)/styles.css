@@ -8,6 +8,7 @@
 @import '../../themes/journal/seasons.css';
 @import '../../themes/journal/trip.css';
 @import '../../themes/plain.css';
+@import './photos/viewer.css';
 
 .arrivals .card-art .project-sketch {
   object-fit: contain;

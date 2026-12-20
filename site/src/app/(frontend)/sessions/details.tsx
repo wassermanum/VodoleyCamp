@@ -64,6 +64,7 @@ export async function SessionDetails({ session: s }: { session: Session }) {
           <ProgramImage
             program={s.program}
             priority
+            expandable
             sizes={design ? '(max-width: 740px) 100vw, 1100px' : undefined}
           />
         </div>

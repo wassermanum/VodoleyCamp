@@ -4,6 +4,8 @@ import config from '@payload-config'
 import { reader } from './reader'
 import { live } from './site'
 
+export const albumPageSize = 24
+
 // Use the publication index with the visitor's permissions. Filtering before
 // pagination keeps album counts and page boundaries in sync after a withdrawal.
 export const albumsWithPhotos = cache(async (): Promise<Where> => {
@@ -52,18 +54,28 @@ export async function albumItems(id: number, page = 1) {
   const payload = await getPayload({ config })
   const access = await reader()
   if (access.draft) {
-    const album = await payload.findByID({ collection: 'albums', id, ...access, depth: 0 })
-    const all = album.photos ?? []
-    const frames = all.slice((page - 1) * 24, page * 24)
+    const album = await payload.findByID({
+      collection: 'albums',
+      id,
+      ...access,
+      depth: 0,
+      disableErrors: true,
+      select: { photos: true },
+    })
+    const all = album?.photos ?? []
+    const frames = all.slice((page - 1) * albumPageSize, page * albumPageSize)
     const ids = frames.map((r) => (typeof r.file === 'object' ? r.file?.id : r.file))
-    const files = ids.length
+    // A draft may contain an empty row. Preserve its slot without querying
+    // the whole library if all the rows in this page are incomplete.
+    const fileIDs = ids.filter(Number.isSafeInteger)
+    const files = fileIDs.length
       ? (
           await payload.find({
             collection: 'media',
             ...access,
             depth: 0,
-            limit: 24,
-            where: { id: { in: ids } },
+            limit: albumPageSize,
+            where: { id: { in: fileIDs } },
           })
         ).docs
       : []
@@ -72,14 +84,14 @@ export async function albumItems(id: number, page = 1) {
       docs: frames.map((r, i) => ({ ...r, file: byId.get(ids[i]) })),
       totalDocs: all.length,
       prevPage: page > 1 ? page - 1 : null,
-      nextPage: page * 24 < all.length ? page + 1 : null,
+      nextPage: page * albumPageSize < all.length ? page + 1 : null,
     }
   }
   return payload.find({
     collection: 'album-items',
     ...access,
     page,
-    limit: 24,
+    limit: albumPageSize,
     sort: ['position', 'id'],
     depth: 1,
     where: { album: { equals: id } },

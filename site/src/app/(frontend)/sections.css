@@ -14,7 +14,7 @@
   object-fit: cover;
   border-radius: var(--radius);
 }
-.article-pictures > a:only-child img {
+.article-pictures > .photo-trigger:only-child img {
   object-fit: contain;
   aspect-ratio: auto;
   max-height: 72vh;
@@ -210,7 +210,7 @@
   font-weight: 600;
 }
 @media (min-width: 740px) {
-  main > article.reading.profile:has(> img) {
+  main > article.reading.profile:has(> .photo-trigger) {
     max-width: none;
     display: grid;
     grid-template-columns: minmax(200px, 28%) minmax(0, 1fr);

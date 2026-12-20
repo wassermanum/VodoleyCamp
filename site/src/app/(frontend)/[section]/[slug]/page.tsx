@@ -38,7 +38,7 @@ export default async function Detail({ params }: Props) {
       <article className={'name' in doc ? 'reading profile' : 'reading'}>
         {'name' in doc ? (
           <>
-            <Photo file={doc.portrait} size="card" />
+            <Photo file={doc.portrait} size="card" expandable />
             <p>{doc.bio}</p>
           </>
         ) : (

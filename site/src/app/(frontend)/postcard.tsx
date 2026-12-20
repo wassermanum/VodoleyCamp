@@ -8,6 +8,7 @@ type Frame = { label: string; image: ReactNode; wide: boolean }
 export function Postcard({ slides, fallback }: { slides: Frame[]; fallback: ReactNode }) {
   const [index, setIndex] = useState(0)
   const touch = useRef<number | null>(null)
+  const swiped = useRef(false)
   const active = slides[index] ?? slides[0]
   function move(delta: number) {
     if (slides.length > 1) setIndex((i) => (i + delta + slides.length) % slides.length)
@@ -16,13 +17,22 @@ export function Postcard({ slides, fallback }: { slides: Frame[]; fallback: Reac
     <figure className="postcard" aria-label="Из лагерного дневника">
       <div
         className={'postcard-art' + (active?.wide ? ' wide-banner' : '')}
+        onPointerDown={() => {
+          swiped.current = false
+        }}
+        onClickCapture={(event) => {
+          if (event.detail && swiped.current) event.stopPropagation()
+        }}
         onTouchStart={(e) => {
           touch.current = e.touches.length === 1 ? e.touches[0].clientX : null
         }}
         onTouchEnd={(e) => {
           if (touch.current === null) return
           const dx = e.changedTouches[0].clientX - touch.current
-          if (Math.abs(dx) > 50) move(dx < 0 ? 1 : -1)
+          if (Math.abs(dx) > 50) {
+            swiped.current = true
+            move(dx < 0 ? 1 : -1)
+          }
           touch.current = null
         }}
       >

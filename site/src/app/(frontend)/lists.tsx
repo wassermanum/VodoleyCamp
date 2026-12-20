@@ -52,13 +52,21 @@ export function ProgramImage({
   program,
   priority = false,
   sizes,
+  expandable = false,
 }: {
   program: CardProgram
   priority?: boolean
   sizes?: string
+  expandable?: boolean
 }) {
   return program.cover && typeof program.cover === 'object' && program.cover.url ? (
-    <Photo file={program.cover} size="card" sizes={sizes} priority={priority} />
+    <Photo
+      file={program.cover}
+      size="card"
+      sizes={sizes}
+      priority={priority}
+      expandable={expandable}
+    />
   ) : (
     <Art name={theme(program.themeKey).cover} priority={priority} />
   )

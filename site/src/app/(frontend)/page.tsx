@@ -4,6 +4,8 @@ import { globalContent } from '@/lib/content/editorial'
 import { Photo } from './photos/album-list'
 import { UpcomingProjects } from './lists'
 import { Postcard } from './postcard'
+import { viewerFrame } from '@/lib/content/viewer'
+import { PhotoButton, PhotoGroup } from './photos/viewer'
 import { Art, ArrowLink, SectionHead } from './journal'
 export const dynamic = 'force-dynamic'
 export const metadata = { alternates: { canonical: '/' } }
@@ -60,22 +62,28 @@ export default async function Home() {
             Ближайшие проекты
           </ArrowLink>
         </div>
-        <Postcard
-          slides={frames.map((file, index) => ({
-            label: file.alt?.split(' · фото')[0] || 'Из лагерного дневника',
-            image: <Photo key={file.id} file={file} size="large" priority={index === 0} />,
-            wide: Boolean(file.width && file.height && file.width / file.height > 2.25),
-          }))}
-          fallback={
-            frames.length ? null : (
-              <Art
-                name="lake"
-                priority
-                alt="Рисованная открытка с палатками и лодкой у лесного озера"
-              />
-            )
-          }
-        />
+        <PhotoGroup frames={frames.map((file) => viewerFrame(file))}>
+          <Postcard
+            slides={frames.map((file, index) => ({
+              label: file.alt?.split(' · фото')[0] || 'Из лагерного дневника',
+              image: (
+                <PhotoButton index={index} label={file.alt}>
+                  <Photo file={file} size="large" priority={index === 0} />
+                </PhotoButton>
+              ),
+              wide: Boolean(file.width && file.height && file.width / file.height > 2.25),
+            }))}
+            fallback={
+              frames.length ? null : (
+                <Art
+                  name="lake"
+                  priority
+                  alt="Рисованная открытка с палатками и лодкой у лесного озера"
+                />
+              )
+            }
+          />
+        </PhotoGroup>
       </section>
       <section className="journal-section" id="upcoming">
         <SectionHead title="Ближайшие проекты" href="/sessions" action="Все проекты" />

@@ -182,7 +182,7 @@ export default async function Index({ params, searchParams }: Props) {
                   ) : (
                     <Photo file={d.portrait} size="card" />
                   ))}
-                {'cover' in d && <Photo file={d.cover} size="card" />}
+                {'cover' in d && <Photo file={d.cover} size="card" expandable />}
                 {'publishedAt' in d && (
                   <small>
                     <time dateTime={d.publishedAt}>

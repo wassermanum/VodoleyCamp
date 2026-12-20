@@ -58,7 +58,8 @@
   .feature {
     grid-template-columns: 1fr;
   }
-  .feature-image > img:first-child {
+  .feature-image > img:first-child,
+  .feature-image > .photo-trigger img {
     height: 190px;
     min-height: 0;
   }

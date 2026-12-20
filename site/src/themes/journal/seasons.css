@@ -402,7 +402,7 @@ main:has(> .season-page) {
   position: relative;
   --peek: clamp(82px, 8.5vw, 112px);
 }
-.season-page .trip-moments:has(a:only-of-type) {
+.season-page .trip-moments:has(.photo-trigger:only-of-type) {
   max-width: 48rem;
 }
 .season-page .trip-moments:has(.season-peek) {
@@ -447,7 +447,7 @@ main:has(> .season-page) {
   .season-page .trip-program > p + .trip-moments:has(.season-peek) {
     margin-top: calc(var(--peek) * 0.35);
   }
-  .season-page .trip-program > p:has(+ .trip-moments a:only-of-type) {
+  .season-page .trip-program > p:has(+ .trip-moments .photo-trigger:only-of-type) {
     max-width: min(62ch, calc(100% - 190px));
   }
 }

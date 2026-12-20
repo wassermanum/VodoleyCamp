@@ -4,6 +4,8 @@ import { Photo } from '../photos/album-list'
 import { photos, TripGallery } from '../sessions/gallery'
 import { SeasonArt, type Theme } from '../sessions/season'
 import { ProgramImage } from '../lists'
+import { viewerFrame } from '@/lib/content/viewer'
+import { PhotoButton, PhotoGroup } from '../photos/viewer'
 
 // The editor previews the same reusable material that families see inside a trip.
 export function ProgramDetails({ program }: { program: Program }) {
@@ -15,7 +17,7 @@ export function ProgramDetails({ program }: { program: Program }) {
           <h1>{program.title}</h1>
         </div>
         <div className="feature-image">
-          <ProgramImage program={program} priority />
+          <ProgramImage program={program} priority expandable />
         </div>
       </header>
       <ProgramContent program={program} />
@@ -27,18 +29,20 @@ function PhotoRow({
   files,
   theme,
   index,
+  offset,
 }: {
   files: Media[]
   theme?: Theme | null
   index: number
+  offset: number
 }) {
   if (!files.length) return null
   return (
     <div className="trip-moments">
       {files.map((file, i) => (
-        <a key={file.id + '-' + i} href={file.url!}>
+        <PhotoButton key={file.id + '-' + i} index={offset + i} label={file.alt}>
           <Photo file={file} size="card" />
-        </a>
+        </PhotoButton>
       ))}
       {index === 0 && <SeasonArt theme={theme} part="peek" />}
       {index === 1 && <SeasonArt theme={theme} part="breeze" />}
@@ -58,6 +62,8 @@ export function ProgramContent({
 }) {
   const frames = photos(program.images)
   const activities = program.activities?.filter((item) => item.title) ?? []
+  const activityPhotos = photos(activities.map((item) => item.image))
+  const activityIndex = new Map(activityPhotos.map((file, i) => [file.id, i]))
   const gallery = photos(program.gallery)
   // Keep the editor's ordering. Supplement a short rail only with this program's
   // existing pictures. Clearing the gallery still hides the entire rail.
@@ -92,15 +98,24 @@ export function ProgramContent({
           Чем займёмся
           <SeasonArt theme={theme} part="map" />
         </h3>
-        <ul className="trip-activities">
-          {activities.map((a, i) => (
-            <li key={a.id || i}>
-              <Photo file={a.image} size="card" />
-              <span>{a.title}</span>
-              {a.description && <p>{a.description}</p>}
-            </li>
-          ))}
-        </ul>
+        <PhotoGroup frames={activityPhotos.map((file) => viewerFrame(file))}>
+          <ul className="trip-activities">
+            {activities.map((a, i) => (
+              <li key={a.id || i}>
+                {a.image && typeof a.image === 'object' && a.image.url && (
+                  <PhotoButton
+                    index={activityIndex.get(a.image.id)!}
+                    label={a.image.alt || a.title}
+                  >
+                    <Photo file={a.image} size="card" />
+                  </PhotoButton>
+                )}
+                <span>{a.title}</span>
+                {a.description && <p>{a.description}</p>}
+              </li>
+            ))}
+          </ul>
+        </PhotoGroup>
       </>,
     )
   paragraphs(program.notes)
@@ -109,15 +124,14 @@ export function ProgramContent({
   // Keep the first row next to the introduction. Distribute the rest in editorial order.
   const groups = Math.min(blocks.length, Math.ceil(frames.length / 4))
   const last = blocks.length > groups && slides.length ? blocks.length - 2 : blocks.length - 1
-  const rows = new Map<number, { files: Media[]; index: number }>()
+  const rows = new Map<number, { files: Media[]; index: number; offset: number }>()
   for (let i = 0; i < groups; i++) {
     const after = groups === 1 ? 0 : Math.round((i * last) / (groups - 1))
+    const offset = Math.round((i * frames.length) / groups)
     rows.set(after, {
       index: i,
-      files: frames.slice(
-        Math.round((i * frames.length) / groups),
-        Math.round(((i + 1) * frames.length) / groups),
-      ),
+      offset,
+      files: frames.slice(offset, Math.round(((i + 1) * frames.length) / groups)),
     })
   }
   return (
@@ -127,12 +141,14 @@ export function ProgramContent({
         <h2>{program.legendTitle || 'О программе'}</h2>
         <SeasonArt theme={theme} part="sprig" />
       </div>
-      {blocks.map((block, i) => (
-        <Fragment key={i}>
-          {block}
-          {rows.has(i) && <PhotoRow theme={theme} {...rows.get(i)!} />}
-        </Fragment>
-      ))}
+      <PhotoGroup frames={frames.map((file) => viewerFrame(file))}>
+        {blocks.map((block, i) => (
+          <Fragment key={i}>
+            {block}
+            {rows.has(i) && <PhotoRow theme={theme} {...rows.get(i)!} />}
+          </Fragment>
+        ))}
+      </PhotoGroup>
       <TripGallery
         title="Фото программы"
         files={slides}

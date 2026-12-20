@@ -35,6 +35,94 @@ def visit(page, path, destination=None):
     assert overflow <= 1, (page.viewport_size, path, overflow)
 
 
+def check_viewer(browser):
+    """Follow the same album across the 24-photo page boundary, without leaving the dialog."""
+    path = "/photos/" + slug + "-viewer"
+
+    def frame(page, number):
+        dialog = page.locator("dialog.photo-viewer[open]")
+        expect(dialog.locator(".viewer-count")).to_have_text(f"{number} / 25")
+        expect(dialog.locator(".viewer-caption")).to_have_text(f"Фото {number}")
+        image = dialog.locator("img.viewer-image")
+        expect(image).to_be_visible()
+        image.evaluate("img => img.decode()")
+        assert image.evaluate("img => img.naturalWidth > 0 && !img.closest('a')")
+        return image
+
+    desktop = browser.new_page(viewport={"width": 1366, "height": 900}, reduced_motion="reduce")
+    try:
+        visit(desktop, path)
+        thumbnails = desktop.locator("main button[data-viewer-index]")
+        expect(thumbnails).to_have_count(24)
+        trigger = thumbnails.last
+        trigger.press("Enter")
+        dialog = desktop.locator("dialog.photo-viewer[open]")
+        current = frame(desktop, 24).get_attribute("src")
+        desktop.keyboard.press("ArrowRight")
+        assert frame(desktop, 25).get_attribute("src") != current
+        desktop.keyboard.press("ArrowLeft")
+        assert frame(desktop, 24).get_attribute("src") == current
+        for index, fraction, target in [(24, 0.25, 23), (23, 0.75, 24)]:
+            box = frame(desktop, index).bounding_box()
+            desktop.mouse.click(box["x"] + box["width"] * fraction, box["y"] + box["height"] / 2)
+            frame(desktop, target)
+        dialog.locator(".viewer-prev").click()
+        frame(desktop, 23)
+        dialog.locator(".viewer-next").click()
+        frame(desktop, 24)
+        desktop.keyboard.press("Escape")
+        expect(dialog).to_have_count(0)
+        expect(trigger).to_be_focused()
+        expect(desktop).to_have_url(origin + path)
+        assert len(desktop.context.pages) == 1
+    finally:
+        desktop.context.close()
+
+    # Start on page two. Send a real touch sequence so pointer and touch
+    # handlers get the same events as a finger moving across the photograph.
+    mobile = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True,
+                              has_touch=True, reduced_motion="reduce")
+    try:
+        visit(mobile, path + "?page=2")
+        mobile.locator("main button[data-viewer-index]").first.tap()
+        box = frame(mobile, 25).bounding_box()
+        x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        cdp = mobile.context.new_cdp_session(mobile)
+
+        def gesture(points):
+            for i, contacts in enumerate(points):
+                cdp.send("Input.dispatchTouchEvent", {
+                    "type": "touchMove" if i else "touchStart",
+                    "touchPoints": [{"x": x + dx, "y": y + dy, "id": j}
+                                    for j, (dx, dy) in enumerate(contacts)],
+                })
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+
+        gesture([[(d, 0)] for d in range(0, 121, 20)])
+        frame(mobile, 24)
+        dialog = mobile.locator("dialog.photo-viewer[open]")
+        # A fast swipe must not swallow the next tap.
+        dialog.locator(".viewer-close").tap()
+        expect(dialog).to_have_count(0)
+        mobile.locator("main button[data-viewer-index]").first.tap()
+        frame(mobile, 25)
+        gesture([[(-d, 0), (d, 0)] for d in range(32, 90, 8)])
+        expect(dialog.locator(".viewer-reset")).to_be_visible()
+        assert frame(mobile, 25).bounding_box()["width"] > box["width"] * 1.5
+        gesture([[(-d, 0)] for d in range(0, 121, 20)])
+        frame(mobile, 25)
+        dialog.locator(".viewer-reset").tap()
+        expect(dialog.locator(".viewer-reset")).to_have_count(0)
+        gesture([[(0, d)] for d in range(0, 121, 20)])
+        expect(dialog).to_have_count(0)
+        cdp.detach()
+        expect(mobile).to_have_url(origin + path + "?page=2")
+        assert len(mobile.context.pages) == 1
+    finally:
+        mobile.context.close()
+    print("Photo viewer controls, focus return, touch swipe and album pagination passed")
+
+
 def check_photos(staff, browser, admin):
     """Use only the disposable HTTP fixtures. Remove the album before its files."""
     origin_headers = {"Origin": origin}
@@ -184,14 +272,24 @@ with sync_playwright() as pw:
                                ".trip-venue .season-cabin", ".trip-loyalty .season-gift",
                                ".session-parents .season-letter"):
                     expect(page.locator(target)).to_be_visible()
-                # Decorative objects cannot intercept the booking or gallery links.
+                # Decorative objects cannot intercept the booking or gallery controls.
                 page.locator(".session-actions a.action").click(trial=True)
-                page.locator(".trip-program .rail-photos a").first.click(trial=True)
+                rail = page.locator(".trip-program .rail-photos button[data-viewer-index]").first
+                rail.click(trial=width != 1440)
+                if width == 1440:
+                    dialog = page.locator("dialog.photo-viewer[open]")
+                    expect(dialog.locator("img.viewer-image")).to_be_visible()
+                    expect(dialog.locator(".viewer-prev, .viewer-next")).to_have_count(0)
+                    dialog.locator(".viewer-close").click()
+                    expect(dialog).to_have_count(0)
+                    expect(page).to_have_url(origin + session_path)
                 assert page.locator("a[href='https://example.invalid/book']").count() == 1
                 assert page.locator(f'main a[href="/photos/{slug}"]').count() == 1
             if path == "/photos/" + slug:
                 assert page.locator("figure img").first.get_attribute("srcset")
                 assert page.locator(f'main a[href="/sessions/{session}"]').count() == 1
+
+    check_viewer(browser)
 
     # Keep the family journey available even before Next.js has hydrated.
     page = browser.new_page(viewport={"width": 390, "height": 844},

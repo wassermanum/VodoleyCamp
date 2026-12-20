@@ -72,6 +72,61 @@ async function renderedHTML(path) {
 async function visibleText(path) {
   return (await renderedHTML(path)).replace(/<[^>]+>/g, ' ').replace(/\s+/gu, ' ')
 }
+
+async function checkViewerPages(slug) {
+  const photos = []
+  for (let i = 1; i <= 25; i++) {
+    const png = await sharp({
+      create: { width: 320, height: 240, channels: 3, background: { r: i * 10, g: 100, b: 80 } },
+    })
+      .png()
+      .toBuffer()
+    const image = new FormData()
+    image.set('file', new Blob([png], { type: 'image/png' }), 'viewer-' + i + '.png')
+    image.set('_payload', JSON.stringify({ alt: 'Кадр ' + i }))
+    const file = await create('media', image)
+    photos.push({ file: file.id, caption: 'Фото ' + i })
+  }
+  await create('albums', {
+    title: 'Проверка перелистывания',
+    slug,
+    general: true,
+    year: 2018,
+    photos,
+    _status: 'published',
+  })
+
+  const endpoint = origin + '/photos/' + slug + '/frames'
+  const sources = new Set()
+  for (const page of [1, 2]) {
+    const response = await fetch(endpoint + '?page=' + page)
+    assert.equal(response.status, 200)
+    assert.match(response.headers.get('cache-control') || '', /private, no-store/)
+    const result = await response.json()
+    assert.deepEqual(Object.keys(result).sort(), ['frames', 'page', 'pageSize', 'total'])
+    assert.equal(result.page, page)
+    assert.equal(result.pageSize, 24)
+    assert.equal(result.total, 25)
+    assert.equal(result.frames.length, page === 1 ? 24 : 1)
+    for (const frame of result.frames) {
+      const position = sources.size + 1
+      assert.deepEqual(Object.keys(frame).sort(), ['alt', 'caption', 'ratio', 'src'])
+      assert.equal(frame.ratio, 320 / 240)
+      assert.equal(frame.alt, 'Кадр ' + position)
+      assert.equal(frame.caption, 'Фото ' + position)
+      const image = new URL(frame.src, origin)
+      assert.equal(image.origin, origin)
+      assert.match(image.pathname, /^\/api\/media\/file\//)
+      sources.add(image.pathname)
+    }
+  }
+  assert.equal(sources.size, 25)
+  for (const page of ['0', '-1', '1.2', '1&page=2', '100001']) {
+    assert.equal((await fetch(endpoint + '?page=' + page)).status, 400)
+  }
+  assert.equal((await fetch(endpoint + '?page=3')).status, 404)
+}
+
 try {
   let ready = false
   for (let attempt = 0; attempt < 120; attempt++) {
@@ -360,6 +415,12 @@ try {
   assert.equal(editorView.status, 200)
   assert.match(await editorView.text(), /Черновая подпись/)
   assert.doesNotMatch(await visibleText('/photos/' + slug), /Черновая подпись/)
+  const framesURL = origin + '/photos/' + slug + '/frames'
+  const draftFrames = await fetch(framesURL, { headers: { Authorization: 'JWT ' + token } })
+  assert.equal((await draftFrames.json()).frames[0].caption, 'Черновая подпись')
+  const guestFrames = await fetch(framesURL + '?draft=true')
+  assert.equal((await guestFrames.json()).frames[0].caption, 'Опубликованная подпись')
+  await checkViewerPages(slug + '-viewer')
   assert.equal((await fetch(origin + '/api/archive-entries')).status, 403)
   await updateFirst({ sessionTheme: 'autumn' })
   const withTeam = await renderedHTML(firstPage)
@@ -528,6 +589,7 @@ try {
     '/sessions/' + second.id,
     '/api/sessions/' + first.id,
     '/photos/' + slug,
+    '/photos/' + slug + '/frames',
   ]) {
     assert.ok([403, 404].includes((await fetch(origin + path)).status), path)
   }
