@@ -1,6 +1,9 @@
 """Smoke-test server-rendered pages against the disposable HTTP test database."""
+import base64
 import json
+import re
 import sys
+from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
@@ -30,6 +33,108 @@ def visit(page, path, destination=None):
     assert page.locator('a[href^="/programs"]').count() == 0, path
     overflow = page.evaluate("document.documentElement.scrollWidth - innerWidth")
     assert overflow <= 1, (page.viewport_size, path, overflow)
+
+
+def check_photos(staff, browser, admin):
+    """Use only the disposable HTTP fixtures. Remove the album before its files."""
+    origin_headers = {"Origin": origin}
+    uploads = []
+    albums = []
+
+    def remember(response):
+        if response.status != 201 or response.request.method != "POST":
+            return
+        path = urlsplit(response.url).path
+        if path in ("/api/media", "/api/albums"):
+            (uploads if path == "/api/media" else albums).append(response.json()["doc"]["id"])
+
+    staff.on("response", remember)
+    try:
+        image = (Path(__file__).parents[2] / "public/journal/icon.png").read_bytes()
+        picker = staff.locator(".photo-tools")
+        picker.get_by_placeholder("Например, песни у костра").fill(slug)
+        picker.locator("input[type=file]").set_input_files([
+            {"name": slug + ".png", "mimeType": "image/png", "buffer": image},
+            {"name": "пропустить.txt", "mimeType": "text/plain", "buffer": b"test"},
+            {"name": slug + "-2.png", "mimeType": "image/png", "buffer": image},
+        ])
+        expect(picker.get_by_role("status")).to_contain_text("Загружено 2 из 3")
+        expect(picker.get_by_role("alert")).to_contain_text("пропустить.txt")
+        staff.get_by_role("link", name="Открыть медиатеку").click()
+        staff.wait_for_url("**/admin/photos")
+        tiles = staff.locator(".photo-tile")
+        staff.locator(".photo-header input").fill(slug + " ·")
+        expect(tiles).to_have_count(2)
+        staff.get_by_role("button", name="Выбрать страницу").click()
+        staff.get_by_role("button", name="Изменить данные").click()
+        staff.locator(".photo-editor input").fill("2018")
+        staff.locator(".photo-editor select").first.select_option("autumn")
+        staff.get_by_role("button", name="Применить к выбранным").click()
+        expect(staff.locator(".photo-browser")).to_contain_text("Обновлено фотографий — 2")
+        staff.locator(".photo-header select").first.select_option("2018")
+        staff.locator(".photo-header select").nth(1).select_option("autumn")
+        expect(staff.locator(".photo-actions strong")).to_have_text("Найдено — 2")
+        for width in (390, 1366):
+            staff.set_viewport_size({"width": width, "height": 900})
+            assert staff.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        staff.get_by_role("link", name="Новый альбом").click()
+        staff.locator("#field-title").fill("Проверка " + slug)
+        staff.locator("#field-year").fill("2019")
+        staff.locator("label[for=field-general]").click()
+        picker.locator("input[type=text]").fill("Вечер на поляне")
+        drop = staff.evaluate_handle("""({png, slug}) => {
+            const transfer = new DataTransfer()
+            const bytes = Uint8Array.from(atob(png), c => c.charCodeAt(0))
+            for(const i of [1,2]) transfer.items.add(new File([bytes], slug+'-drop'+i+'.png', {type:'image/png'}))
+            return transfer
+        }""", {"png": base64.b64encode(image).decode(), "slug": slug})
+        picker.locator(".photo-drop").dispatch_event("drop", {"dataTransfer": drop})
+        expect(picker.get_by_role("status")).to_contain_text("Добавлено в альбом 2 из 2")
+        captions = staff.locator("input[name*=caption]")
+        expect(captions.nth(1)).to_have_value("Вечер на поляне · 2")
+        captions.first.fill("Первый кадр")
+        picker.get_by_role("button", name="Из медиатеки").click()
+        picker.locator(".photo-header input").fill(slug)
+        expect(staff.locator(".photo-tile.used")).to_have_count(2)
+        # Also filter out the separate image fixture created by public-site.mjs.
+        picker.locator(".photo-header input").fill(slug + " ·")
+        expect(tiles).to_have_count(2)
+        staff.get_by_role("button", name="Выбрать страницу").click()
+        staff.get_by_role("button", name="Добавить в альбом (2)").click()
+        expect(captions).to_have_count(4)
+        expect(captions.first).to_have_value("Первый кадр")
+        staff.get_by_role("button", name="Сохранить черновик", exact=True).first.click()
+        staff.wait_for_url(re.compile("/admin/collections/albums/[0-9]+$"))
+        album_id = int(staff.url.rsplit("/", 1)[1])
+        if album_id not in albums:
+            albums.append(album_id)
+        endpoint = origin + "/api/albums/" + str(album_id)
+        doc = staff.request.get(endpoint + "?draft=true&depth=1", headers=origin_headers).json()
+        assert [p["file"]["photoYear"] for p in doc["photos"]] == [2019, 2019, 2018, 2018]
+        assert doc["photos"][0]["caption"] == "Первый кадр"
+        assert doc["photos"][1]["caption"] == "Вечер на поляне · 2"
+        assert len(set(uploads)) == 4
+        assert {p["file"]["id"] for p in doc["photos"]} == set(uploads)
+        staff.reload()
+        expect(captions).to_have_count(4)
+        with staff.expect_response(lambda r: r.url.startswith(endpoint) and r.request.method in ("PATCH","POST")) as change:
+            staff.get_by_role("button", name="Опубликовать изменения", exact=True).first.click()
+        assert change.value.ok
+        guest = browser.new_context()
+        published = guest.request.get(endpoint + "?depth=1").json()
+        assert published["cover"]["id"] == doc["photos"][0]["file"]["id"]
+        assert guest.request.get(origin + "/photos/" + published["slug"]).ok
+        assert guest.request.get(origin + "/api/media/library-options").status == 401
+        guest.close()
+        print("Photo selection, drop, filters, batch editing, draft and album publication passed")
+    finally:
+        staff.remove_listener("response", remember)
+        cleanup = browser.new_context()
+        assert cleanup.request.post(origin + "/api/users/login", data=admin, headers=origin_headers).ok
+        for collection, items in [("albums", albums), ("media", uploads)]:
+            for item in set(items):
+                assert cleanup.request.delete(origin + "/api/" + collection + "/" + str(item), headers=origin_headers).ok
+        cleanup.close()
 
 
 with sync_playwright() as pw:
@@ -154,6 +259,7 @@ with sync_playwright() as pw:
             assert draft["_status"] == "draft" and draft["remainingPlaces"] == 6
             public = page.request.get(url + "?depth=0").json()
             assert public["_status"] == "published" and public.get("remainingPlaces") != 6
+            check_photos(staff, browser, accounts["admin"])
         staff.goto(origin + "/admin/collections/sessions")
         expect(staff.locator(f'tbody a[href="/admin/collections/sessions/{session}"]').first).to_be_visible()
         staff.goto(origin + "/admin/collections/sessions/create")

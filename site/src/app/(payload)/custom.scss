@@ -1,3 +1,5 @@
+@use '../../admin/photos';
+
 // Keep Payload controls and its theme switch intact outside the editorial desk.
 .camp-desk-link {
   display: block;
@@ -276,20 +278,6 @@
   .camp-help ol {
     padding-left: 1.5rem;
     line-height: 1.65;
-  }
-  .camp-inbox :is(label, button) {
-    margin: 1rem 0;
-  }
-  .camp-inbox button {
-    width: 100%;
-  }
-  .camp-results {
-    max-height: 17rem;
-    overflow: auto;
-    overscroll-behavior: contain;
-  }
-  .camp-results li {
-    padding: 0.4rem 0.3rem;
   }
   @media (max-width: 1150px) {
     .camp-actions {

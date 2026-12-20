@@ -29,24 +29,10 @@ function Related({ doc }: { doc: Page | Program | Session }) {
         pending.add(person.name)
     }
   }
-  const program = 'summary' in doc ? doc : 'program' in doc ? doc.program : null
-  if (program && typeof program === 'object') {
-    const venue = 'venue' in doc && typeof doc.venue === 'object' ? doc.venue : null
-    for (const file of [
-      program.cover,
-      ...(program.images ?? []),
-      ...(program.gallery ?? []),
-      venue?.cover,
-      ...(venue?.gallery ?? []),
-      ...(program.activities ?? []).map((a) => a.image),
-    ]) {
-      if (file && typeof file === 'object' && !file.approved) pending.add(file.alt)
-    }
-  }
   if (!pending.size) return null
   return (
     <details className="preview-notice">
-      <summary>Связанные черновики и файлы без допуска ({pending.size})</summary>
+      <summary>Связанные черновики и неопубликованные документы ({pending.size})</summary>
       <ul>
         {[...pending].map((name) => (
           <li key={name}>{name}</li>

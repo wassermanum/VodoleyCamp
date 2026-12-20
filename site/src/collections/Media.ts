@@ -1,13 +1,14 @@
 import { guardUpload, protectUpload } from './guards'
 import path from 'node:path'
-import {
-  ValidationError,
-  type CollectionBeforeChangeHook,
-  type CollectionConfig,
-  type FieldAccess,
-  type TextFieldSingleValidation,
+import type {
+  CollectionBeforeChangeHook,
+  CollectionConfig,
+  FieldAccess,
+  TextFieldSingleValidation,
 } from 'payload'
 import { admin, staff } from '../access/content'
+import { seasons } from '../lib/content/calendar'
+import { libraryOptions } from './photo-options'
 import type { Media as ImageRecord } from '../payload-types'
 
 const source = 'Медиатека лагеря «Водолей»'
@@ -52,8 +53,6 @@ export function photoDescription(filename?: string) {
   return label[0].toLocaleUpperCase('ru') + label.slice(1)
 }
 
-// Field visibility only controls the form. Check the effective document after
-// Payload applies field permissions, including for partial and bulk updates.
 const prepareImage: CollectionBeforeChangeHook<ImageRecord> = ({
   data,
   req,
@@ -67,16 +66,6 @@ const prepareImage: CollectionBeforeChangeHook<ImageRecord> = ({
   if (typeof data.source !== 'string' || !data.source.trim())
     data.source = previous?.source || source
   if (!data.kind) data.kind = 'photo'
-  if (
-    data.approved &&
-    data.kind !== 'illustration' &&
-    (typeof data.approvalBasis !== 'string' || !data.approvalBasis.trim())
-  )
-    throw new ValidationError({
-      collection: 'media',
-      req,
-      errors: [{ path: 'approvalBasis', message: 'Укажите основание для публикации фотографии.' }],
-    })
   return data
 }
 
@@ -86,11 +75,13 @@ export const Media: CollectionConfig = {
   admin: {
     group: 'Файлы и альбомы',
     useAsTitle: 'alt',
-    defaultColumns: ['alt', 'approved', 'createdAt'],
+    defaultColumns: ['alt', 'photoYear', 'photoSeason', 'createdAt'],
+    components: { beforeList: ['/admin/Identity#LibraryLink'] },
     listSearchableFields: ['alt', 'filename'],
     description:
-      'Выберите одно или несколько изображений JPG, PNG или WebP. Для замены загрузите новый файл и выберите его в нужном материале.',
+      'Выберите одно или несколько изображений JPG, PNG или WebP. После загрузки файл сразу доступен по прямой ссылке. Чтобы показать фото на сайте, добавьте его в материал или альбом и опубликуйте.',
   },
+  endpoints: [libraryOptions],
   access: {
     create: staff,
     update: staff,
@@ -137,6 +128,56 @@ export const Media: CollectionConfig = {
       },
     },
     {
+      type: 'row',
+      fields: [
+        {
+          name: 'photoYear',
+          label: 'Год съёмки',
+          type: 'number',
+          index: true,
+          min: 1900,
+          max: 9999,
+          access: { read: ({ req }) => Boolean(req.user) },
+          admin: { step: 1 },
+          validate: (year: number | null | undefined) =>
+            year == null ||
+            (Number.isInteger(year) && year >= 1900 && year <= 9999) ||
+            'Введите год съёмки.',
+        },
+        {
+          name: 'photoSeason',
+          label: 'Сезон',
+          type: 'select',
+          index: true,
+          access: { read: ({ req }) => Boolean(req.user) },
+          options: Object.entries(seasons).map(([value, label]) => ({ label, value })),
+        },
+      ],
+    },
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'photoProgram',
+          label: 'Программа',
+          type: 'relationship',
+          relationTo: 'programs',
+          index: true,
+          maxDepth: 0,
+          access: { read: ({ req }) => Boolean(req.user) },
+        },
+        {
+          name: 'photoCourse',
+          label: 'Городской проект',
+          type: 'relationship',
+          relationTo: 'courses',
+          index: true,
+          maxDepth: 0,
+          access: { read: ({ req }) => Boolean(req.user) },
+        },
+      ],
+    },
+    {
       type: 'collapsible',
       label: 'Источник и вид изображения',
       admin: { initCollapsed: true, condition: (_, __, { user }) => user?.role === 'admin' },
@@ -164,28 +205,21 @@ export const Media: CollectionConfig = {
       ],
     },
     {
+      // Payload applies the default after stripping client input. Only trusted
+      // imports can explicitly stage a private file. Edits keep its current state.
       name: 'approved',
       type: 'checkbox',
-      label: 'Разрешить публикацию на сайте',
-      defaultValue: false,
-      access: managed,
-      admin: {
-        condition: (_, __, { user }) => user?.role === 'admin',
-        description:
-          'После разрешения файл станет доступен по прямой ссылке. Вы можете снять разрешение в любой момент.',
-      },
+      label: 'Доступно по ссылке',
+      defaultValue: true,
+      access: { create: () => false, update: () => false, read: ({ req }) => Boolean(req.user) },
+      admin: { hidden: true },
     },
     {
+      // Retain historical notes in storage only.
       name: 'approvalBasis',
       type: 'textarea',
-      label: 'Основание для публикации фотографии',
-      access: { ...managed, read: administrator },
-      admin: {
-        condition: (data, _, { user }) =>
-          user?.role === 'admin' && data.approved && data.kind !== 'illustration',
-        description:
-          'Укажите, где хранится согласие на публикацию. Эту заметку видит только администратор.',
-      },
+      access: { create: () => false, update: () => false, read: () => false },
+      admin: { hidden: true },
     },
   ],
 }

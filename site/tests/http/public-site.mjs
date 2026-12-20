@@ -119,19 +119,25 @@ try {
       source: 'Тест',
       kind: 'illustration',
       approved: false,
+      approvalBasis: 'Служебное поле',
     }),
   )
   const media = await create('media', form)
-  for (const approved of [false, true, false]) {
-    await api('PATCH', 'media/' + media.id, { approved })
-    for (const name of [media.filename, media.sizes.thumbnail.filename]) {
-      const r = await fetch(origin + '/api/media/file/' + name)
-      assert.ok(approved ? r.status === 200 : [403, 404].includes(r.status), name)
-      if (approved) assert.match(r.headers.get('cache-control') || '', /no-store/)
-      await r.arrayBuffer()
-    }
+  assert.equal(media.approved, true)
+  assert.equal(media.approvalBasis, undefined)
+  for (const name of [media.filename, media.sizes.thumbnail.filename]) {
+    const r = await fetch(origin + '/api/media/file/' + name)
+    assert.equal(r.status, 200, name)
+    assert.match(r.headers.get('cache-control') || '', /no-store/)
+    await r.arrayBuffer()
   }
-  await api('PATCH', 'media/' + media.id, { approved: true })
+  const { doc: editedMedia } = await api('PATCH', 'media/' + media.id, { approved: false })
+  assert.equal(editedMedia.approved, true)
+  const guestMedia = await fetch(origin + '/api/media/' + media.id)
+  assert.equal(guestMedia.status, 200)
+  const publicMedia = await guestMedia.json()
+  assert.equal(publicMedia.approved, undefined)
+  assert.equal(publicMedia.approvalBasis, undefined)
   const venue = await create('venues', {
     title: 'Проверочная база',
     locality: 'Тест',

@@ -8,7 +8,7 @@ import {
 import { sql } from '@payloadcms/db-postgres'
 
 export const replacementGuide =
-  'Чтобы заменить файл, создайте новую запись. Проверьте и одобрите её, выберите в нужных материалах и снимите допуск со старой записи.'
+  'Чтобы заменить файл, создайте новую запись и выберите её в нужных материалах.'
 
 // Payload replaces old bytes before field validation and beforeChange.
 // Keep originals and generated sizes immutable, including on bulk updates.
@@ -99,7 +99,7 @@ export const guardUpload: CollectionBeforeDeleteHook = async ({ req, id, collect
   const result = await db.execute(sql`select distinct label,owner from (${deps}) as refs limit 12`)
   if (result.rows.length)
     throw new APIError(
-      'Файл используется. Снимите допуск к публикации. ' +
+      'Файл используется. Проверьте ссылки в материалах и сохранённых версиях. ' +
         result.rows.map((v) => v.label + ' №' + v.owner).join(', '),
       409,
     )

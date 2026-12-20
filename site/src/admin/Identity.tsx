@@ -19,8 +19,18 @@ export function CampIcon() {
 }
 export function DeskLink() {
   return (
-    <Link href="/admin" className="camp-desk-link">
-      Рабочий стол
+    <>
+      <Link href="/admin" className="camp-desk-link">
+        Рабочий стол
+      </Link>
+      <LibraryLink />
+    </>
+  )
+}
+export function LibraryLink() {
+  return (
+    <Link href="/admin/photos" className="camp-desk-link">
+      Фотографии по проектам
     </Link>
   )
 }

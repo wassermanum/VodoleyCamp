@@ -112,7 +112,7 @@ async function projects(req: PayloadRequest) {
 async function Management({ req }: { req: PayloadRequest }) {
   if (req.user?.role !== 'admin') return null
   const queues = await Promise.all(
-    (['media', 'reviews', 'documents', 'clips'] as const).map(async (collection) => {
+    (['reviews', 'documents', 'clips'] as const).map(async (collection) => {
       const { totalDocs } = await req.payload.count({
         collection,
         req,
@@ -124,7 +124,6 @@ async function Management({ req }: { req: PayloadRequest }) {
     }),
   )
   const names = {
-    media: 'Фотографии',
     reviews: 'Отзывы',
     documents: 'Документы',
     clips: 'Видеофайлы',
@@ -243,14 +242,14 @@ export async function Dashboard({ initPageResult: { req } }: AdminViewServerProp
                 сезон и даты. Для анонса без дат достаточно года и сезона.
               </li>
               <li>
-                Сохраните черновик и откройте предпросмотр. Опубликуйте программу до смены. Если
-                добавили фото, проверьте разрешение на их показ.
+                Сохраните черновик и откройте предпросмотр. Проверьте даты, стоимость и фотографии.
+                Опубликуйте программу до смены.
               </li>
             </ol>
           </details>
         </div>
         <div>
-          <PhotoInbox manager={manager} />
+          <PhotoInbox />
           {manager && <Management req={req} />}
         </div>
       </div>

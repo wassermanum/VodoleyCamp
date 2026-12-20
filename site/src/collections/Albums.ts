@@ -3,19 +3,26 @@ import { assignAddress, automaticAddress } from './addresses'
 import { importFields } from './import-fields'
 import type { CollectionConfig, PayloadRequest, Where } from 'payload'
 import { APIError } from 'payload'
+import { sql } from '@payloadcms/db-postgres'
+import { photoTransaction } from './publish-photos'
 import { publicContent } from '../access/content'
 import { validBookingURL } from '../lib/content/calendar'
 
 function relationID(value?: number | { id: number } | null) {
   return typeof value === 'object' ? value?.id : value
 }
-async function clearIndex(album: number, req: PayloadRequest) {
-  await req.payload.delete({
-    collection: 'album-items',
-    where: { album: { equals: album } },
-    req,
-    overrideAccess: true,
-  })
+// album_items is a derived index with no editorial hooks. Replace its rows in
+// the parent transaction without starting parallel writes on one PG connection.
+async function updateIndex(album: number, req: PayloadRequest, rebuild: boolean) {
+  const db = await photoTransaction(req)
+  await db.execute(sql`DELETE FROM album_items WHERE album_id = ${album}`)
+  if (rebuild) {
+    await db.execute(sql`
+      INSERT INTO album_items (album_id, file_id, position, caption)
+      SELECT _parent_id, file_id, row_number() OVER (ORDER BY _order) - 1, caption
+      FROM albums_photos WHERE _parent_id = ${album}
+    `)
+  }
 }
 export const Albums: CollectionConfig = {
   slug: 'albums',
@@ -24,7 +31,7 @@ export const Albums: CollectionConfig = {
     useAsTitle: 'title',
     group: 'Файлы и альбомы',
     description:
-      'Альбом появится в разделе «Фото и видео» после публикации, когда в нём будет хотя бы один разрешённый снимок.',
+      'Добавьте хотя бы один снимок и опубликуйте альбом, чтобы он появился в разделе «Фото и видео».',
     preview: (doc) => (doc.id ? '/preview/albums/' + doc.id : null),
     defaultColumns: ['title', 'year', 'program', '_status'],
   },
@@ -97,7 +104,11 @@ export const Albums: CollectionConfig = {
       type: 'array',
       label: 'Фотографии',
       labels: { singular: 'Фотография', plural: 'Фотографии' },
-      admin: { description: 'Снимки можно перетаскивать, чтобы изменить их порядок.' },
+      admin: {
+        components: { beforeInput: ['/admin/AlbumBatch#AlbumBatch'] },
+        description:
+          'Новые снимки появятся в конце списка. Перетаскивайте их, чтобы изменить порядок. Затем сохраните альбом.',
+      },
       access: { read: ({ req }) => Boolean(req.user) },
       fields: [
         { name: 'file', type: 'upload', label: 'Фотография', relationTo: 'media', required: true },
@@ -111,7 +122,7 @@ export const Albums: CollectionConfig = {
       relationTo: 'media',
       admin: {
         description:
-          'Можно оставить пустым. При создании альбома первый снимок станет обложкой, если он уже разрешён к показу.',
+          'Если оставить поле пустым, при первом добавлении фотографий обложкой станет первый снимок.',
       },
     },
     {
@@ -159,18 +170,13 @@ export const Albums: CollectionConfig = {
           const ids = photos.map((p) => relationID(p.file)).filter(Boolean)
           if (new Set(ids).size !== ids.length)
             throw new APIError('Этот файл уже есть в альбоме.', 400)
-          const first = relationID(photos[0]?.file)
-          if (operation === 'create' && req.user && !data.importKey && !data.cover && first) {
-            const photo = await req.payload.findByID({
-              collection: 'media',
-              id: first,
-              req,
-              depth: 0,
-              overrideAccess: false,
-              select: { approved: true },
-            })
-            if (photo.approved) data.cover = first
-          }
+          const first = ids[0]
+          const firstBatch =
+            operation === 'create' ||
+            (originalDoc?._status === 'draft' &&
+              !originalDoc.photos?.some((photo: { file?: number }) => relationID(photo.file)))
+          if (firstBatch && first && !data.cover && !originalDoc?.cover && !data.importKey)
+            data.cover = first
         }
         return data
       },
@@ -179,32 +185,10 @@ export const Albums: CollectionConfig = {
       async ({ doc, req }) => {
         // Only a publication replaces the public index. Drafts remain in Payload versions.
         if (doc._status !== 'published') return
-        const published = await req.payload.findByID({
-          collection: 'albums',
-          id: doc.id,
-          draft: false,
-          overrideAccess: true,
-          depth: 0,
-          select: { photos: true },
-          req,
-        })
-        await clearIndex(doc.id, req)
-        for (const [position, photo] of (published.photos ?? []).entries()) {
-          await req.payload.create({
-            collection: 'album-items',
-            overrideAccess: true,
-            req,
-            data: {
-              album: doc.id,
-              file: relationID(photo.file)!,
-              position,
-              caption: photo.caption,
-            },
-          })
-        }
+        await updateIndex(doc.id, req, true)
       },
     ],
-    beforeDelete: [async ({ id, req }) => clearIndex(Number(id), req)],
+    beforeDelete: [async ({ id, req }) => updateIndex(Number(id), req, false)],
   },
 }
 export const AlbumItems: CollectionConfig = {

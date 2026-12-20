@@ -8,6 +8,7 @@ import { buildConfig } from 'payload'
 import sharp from 'sharp'
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
+import { photosForHomepage, photosForPublication } from './collections/publish-photos'
 import { Programs } from './collections/Programs'
 import { Sessions } from './collections/Sessions'
 import { Pages, People, Documents, Homepage, SiteSettings } from './collections/Editorial'
@@ -46,7 +47,10 @@ export default buildConfig({
     components: {
       graphics: { Logo: '/admin/Identity#CampLogo', Icon: '/admin/Identity#CampIcon' },
       beforeNavLinks: ['/admin/Identity#DeskLink'],
-      views: { dashboard: { Component: '/admin/Dashboard#Dashboard' } },
+      views: {
+        dashboard: { Component: '/admin/Dashboard#Dashboard' },
+        photoLibrary: { Component: '/admin/PhotoLibrary#PhotoLibrary', path: '/photos' },
+      },
     },
   },
   collections: [
@@ -66,11 +70,13 @@ export default buildConfig({
     Clips,
     Videos,
     ArchiveEntries,
-  ].map((collection) => ({
-    ...collection,
-    admin: { ...collection.admin, hideAPIURL: true },
-  })),
-  globals: [Homepage, SiteSettings].map((global) => ({
+  ]
+    .map(photosForPublication)
+    .map((collection) => ({
+      ...collection,
+      admin: { ...collection.admin, hideAPIURL: true },
+    })),
+  globals: [Homepage, SiteSettings].map(photosForHomepage).map((global) => ({
     ...global,
     admin: { ...global.admin, hideAPIURL: true },
   })),

@@ -47,7 +47,7 @@ it('removes private camera metadata from the full-size JPEG and all generated si
   expect((await sharp(data).metadata()).orientation).toBe(6)
   const photo = await db.create({
     collection: 'media',
-    data: { alt: 'Кадр', kind: 'photo', source: slug, approvalBasis: 'Тест', approved: true },
+    data: { alt: 'Кадр', kind: 'photo', source: slug },
     file: { data, name: slug + '.jpg', size: data.length, mimetype: 'image/jpeg' },
   })
   try {
@@ -67,11 +67,11 @@ it('removes private camera metadata from the full-size JPEG and all generated si
   }
 })
 
-it('keeps all image bytes and approval intact, then switches a gallery to a separately approved file', async () => {
+it('preserves image bytes and allows a gallery to switch directly to a new upload', async () => {
   const data = { alt: 'Первый снимок', kind: 'illustration' as const, source: slug }
   const original = await db.create({
     collection: 'media',
-    data: { ...data, approved: true },
+    data,
     file: await png('#018475'),
   })
   const file = await png('#fff444')
@@ -149,9 +149,8 @@ it('keeps all image bytes and approval intact, then switches a gallery to a sepa
 
     const replacement = await db.create({ collection: 'media', data, file })
     replacementIDs.push(replacement.id)
-    expect(replacement.approved).toBe(false)
+    expect(replacement.approved).toBe(true)
     expect(replacement.filename).not.toBe(original.filename)
-    await db.update({ collection: 'media', id: replacement.id, data: { approved: true } })
     await db.update({
       collection: 'albums',
       id: album.id,

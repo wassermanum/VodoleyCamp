@@ -24,12 +24,7 @@ export function Gallery({ rows, preview = false }: { rows: Frame[]; preview?: bo
             <a href={file.sizes?.large?.url || file.url}>
               <Photo file={file} size="thumbnail" priority={index === 0} />
             </a>
-            {(caption || (preview && !file.approved)) && (
-              <figcaption>
-                {caption}
-                {preview && !file.approved && ' (фото ожидает допуска)'}
-              </figcaption>
-            )}
+            {caption && <figcaption>{caption}</figcaption>}
           </figure>
         )
       })}

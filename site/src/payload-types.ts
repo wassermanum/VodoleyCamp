@@ -152,7 +152,7 @@ export interface UserAuthOperations {
   };
 }
 /**
- * Редактор работает с материалами сайта. Администратор также управляет сотрудниками, настройками и допуском файлов к публикации.
+ * Редактор работает с материалами сайта. Администратор также управляет сотрудниками, настройками, документами и видеофайлами.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
@@ -184,7 +184,7 @@ export interface User {
   collection: 'users';
 }
 /**
- * Выберите одно или несколько изображений JPG, PNG или WebP. Для замены загрузите новый файл и выберите его в нужном материале.
+ * Выберите одно или несколько изображений JPG, PNG или WebP. После загрузки файл сразу доступен по прямой ссылке. Чтобы показать фото на сайте, добавьте его в материал или альбом и опубликуйте.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
@@ -192,15 +192,13 @@ export interface User {
 export interface Media {
   id: number;
   alt: string;
+  photoYear?: number | null;
+  photoSeason?: ('winter' | 'spring' | 'summer' | 'autumn') | null;
+  photoProgram?: (number | null) | Program;
+  photoCourse?: (number | null) | Course;
   source: string;
   kind?: ('photo' | 'illustration') | null;
-  /**
-   * После разрешения файл станет доступен по прямой ссылке. Вы можете снять разрешение в любой момент.
-   */
   approved?: boolean | null;
-  /**
-   * Укажите, где хранится согласие на публикацию. Эту заметку видит только администратор.
-   */
   approvalBasis?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -239,47 +237,6 @@ export interface Media {
       filename?: string | null;
     };
   };
-}
-/**
- * Одно место можно выбрать в нескольких сменах. Изменения во всех связанных сменах появятся сразу после сохранения.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "venues".
- */
-export interface Venue {
-  id: number;
-  title: string;
-  locality: string;
-  /**
-   * Укажите, где находится база и чем она интересна. Для бытовых условий есть поля ниже.
-   */
-  description?: string | null;
-  /**
-   * Сколько человек в комнате, где расположены удобства.
-   */
-  lodging?: string | null;
-  /**
-   * Условия питания и проживания можно уточнить отдельно для каждой смены.
-   */
-  meals?: string | null;
-  grounds?: string | null;
-  cover?: (number | null) | Media;
-  /**
-   * Снимки в выбранном порядке появятся в галерее на страницах смен.
-   */
-  gallery?: (number | Media)[] | null;
-  /**
-   * В каждой смене сохраняются название и населённый пункт на дату выбора места.
-   */
-  listed?: boolean | null;
-  /**
-   * Для справки. Ссылка не показывается на странице смены.
-   */
-  website?: string | null;
-  importKey?: string | null;
-  importDigest?: string | null;
-  updatedAt: string;
-  createdAt: string;
 }
 /**
  * Программа задаёт сюжет, занятия и фото для всех связанных смен. Даты, стоимость и место указывайте в «Сменах и выездах».
@@ -332,6 +289,90 @@ export interface Program {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * Городские лагеря, школы и студии. Проект можно анонсировать до уточнения расписания и цены.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "courses".
+ */
+export interface Course {
+  id: number;
+  importKey?: string | null;
+  importDigest?: string | null;
+  title: string;
+  body: string;
+  period?: string | null;
+  /**
+   * Для каждой группы укажите возраст участников, время и адрес.
+   */
+  groups?:
+    | {
+        ages: string;
+        schedule: string;
+        location: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Укажите цену в рублях и за какой период она действует.
+   */
+  fee?: string | null;
+  /**
+   * Обновляйте вручную. Ноль означает, что мест нет. Если число неизвестно, оставьте поле пустым.
+   */
+  remainingPlaces?: number | null;
+  url?: string | null;
+  images?: (number | Media)[] | null;
+  /**
+   * Меньшие числа показываются первыми.
+   */
+  sortOrder?: number | null;
+  slug: string;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Одно место можно выбрать в нескольких сменах. Изменения во всех связанных сменах появятся сразу после сохранения.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "venues".
+ */
+export interface Venue {
+  id: number;
+  title: string;
+  locality: string;
+  /**
+   * Укажите, где находится база и чем она интересна. Для бытовых условий есть поля ниже.
+   */
+  description?: string | null;
+  /**
+   * Сколько человек в комнате, где расположены удобства.
+   */
+  lodging?: string | null;
+  /**
+   * Условия питания и проживания можно уточнить отдельно для каждой смены.
+   */
+  meals?: string | null;
+  grounds?: string | null;
+  cover?: (number | null) | Media;
+  /**
+   * Снимки в выбранном порядке появятся в галерее на страницах смен.
+   */
+  gallery?: (number | Media)[] | null;
+  /**
+   * В каждой смене сохраняются название и населённый пункт на дату выбора места.
+   */
+  listed?: boolean | null;
+  /**
+   * Для справки. Ссылка не показывается на странице смены.
+   */
+  website?: string | null;
+  importKey?: string | null;
+  importDigest?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * Здесь собраны смены с точными датами и анонсы на будущий сезон.
@@ -530,7 +571,7 @@ export interface Page {
 export interface Document {
   id: number;
   /**
-   * Чтобы заменить файл, создайте новую запись. Проверьте и одобрите её, выберите в нужных материалах и снимите допуск со старой записи.
+   * Чтобы заменить файл, создайте новую запись и выберите её в нужных материалах.
    */
   title: string;
   approved?: boolean | null;
@@ -547,7 +588,7 @@ export interface Document {
   focalY?: number | null;
 }
 /**
- * Альбом появится в разделе «Фото и видео» после публикации, когда в нём будет хотя бы один разрешённый снимок.
+ * Добавьте хотя бы один снимок и опубликуйте альбом, чтобы он появился в разделе «Фото и видео».
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "albums".
@@ -569,7 +610,7 @@ export interface Album {
   session?: (number | null) | Session;
   description?: string | null;
   /**
-   * Снимки можно перетаскивать, чтобы изменить их порядок.
+   * Новые снимки появятся в конце списка. Перетаскивайте их, чтобы изменить порядок. Затем сохраните альбом.
    */
   photos?:
     | {
@@ -579,7 +620,7 @@ export interface Album {
       }[]
     | null;
   /**
-   * Можно оставить пустым. При создании альбома первый снимок станет обложкой, если он уже разрешён к показу.
+   * Если оставить поле пустым, при первом добавлении фотографий обложкой станет первый снимок.
    */
   cover?: (number | null) | Media;
   sourceURL?: string | null;
@@ -628,49 +669,6 @@ export interface News {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Городские лагеря, школы и студии. Проект можно анонсировать до уточнения расписания и цены.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "courses".
- */
-export interface Course {
-  id: number;
-  importKey?: string | null;
-  importDigest?: string | null;
-  title: string;
-  body: string;
-  period?: string | null;
-  /**
-   * Для каждой группы укажите возраст участников, время и адрес.
-   */
-  groups?:
-    | {
-        ages: string;
-        schedule: string;
-        location: string;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Укажите цену в рублях и за какой период она действует.
-   */
-  fee?: string | null;
-  /**
-   * Обновляйте вручную. Ноль означает, что мест нет. Если число неизвестно, оставьте поле пустым.
-   */
-  remainingPlaces?: number | null;
-  url?: string | null;
-  images?: (number | Media)[] | null;
-  /**
-   * Меньшие числа показываются первыми.
-   */
-  sortOrder?: number | null;
-  slug: string;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
  * Для показа на сайте нужны публикация и разрешение администратора. После правок редактора разрешение нужно получить заново.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -705,7 +703,7 @@ export interface Review {
 export interface Clip {
   id: number;
   /**
-   * Чтобы заменить файл, создайте новую запись. Проверьте и одобрите её, выберите в нужных материалах и снимите допуск со старой записи.
+   * Чтобы заменить файл, создайте новую запись и выберите её в нужных материалах.
    */
   title: string;
   approved?: boolean | null;
@@ -929,6 +927,10 @@ export interface UsersSelect<T extends boolean = true> {
  */
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
+  photoYear?: T;
+  photoSeason?: T;
+  photoProgram?: T;
+  photoCourse?: T;
   source?: T;
   kind?: T;
   approved?: T;

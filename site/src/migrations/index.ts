@@ -10,6 +10,7 @@ import * as migration_20261213_073227_review_images from './20261213_073227_revi
 import * as migration_20261213_163913_session_themes from './20261213_163913_session_themes';
 import * as migration_20261213_181830_session_builder from './20261213_181830_session_builder';
 import * as migration_20261220_110903_project_catalog from './20261220_110903_project_catalog';
+import * as migration_20261220_143159_photo_library from './20261220_143159_photo_library';
 
 export const migrations = [
   {
@@ -70,6 +71,11 @@ export const migrations = [
   {
     up: migration_20261220_110903_project_catalog.up,
     down: migration_20261220_110903_project_catalog.down,
-    name: '20261220_110903_project_catalog'
+    name: '20261220_110903_project_catalog',
+  },
+  {
+    up: migration_20261220_143159_photo_library.up,
+    down: migration_20261220_143159_photo_library.down,
+    name: '20261220_143159_photo_library'
   },
 ];

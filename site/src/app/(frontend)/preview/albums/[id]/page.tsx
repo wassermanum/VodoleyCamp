@@ -57,7 +57,7 @@ export default async function AlbumPreview({
     <>
       <aside className="preview-notice">
         <strong>Предпросмотр для редактора</strong>
-        <p>Фотографии без допуска видны только редакции.</p>
+        <p>Изменения в альбоме увидят посетители после публикации.</p>
         <Link href={'/admin/collections/albums/' + album.id}>Вернуться к редактированию</Link>
       </aside>
       <PageHead
