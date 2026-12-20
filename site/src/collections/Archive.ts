@@ -15,7 +15,7 @@ export const imagesField = (): Field => ({
 export const ArchiveEntries: CollectionConfig = {
   slug: 'archive-entries',
   labels: { singular: 'Источник', plural: 'Архив старого сайта' },
-  admin: { useAsTitle: 'title', group: 'Управление', defaultColumns: ['title', 'source', 'kind'] },
+  admin: { hidden: true, useAsTitle: 'title' },
   access: { read: admin, create: () => false, update: () => false, delete: () => false },
   fields: [
     { type: 'text', name: 'source', label: 'Исходный путь', unique: true, required: true },

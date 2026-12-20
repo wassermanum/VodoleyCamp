@@ -153,9 +153,6 @@ async function Management({ req }: { req: PayloadRequest }) {
           <li>
             <Link href="/admin/globals/site-settings">Контакты и меню</Link>
           </li>
-          <li>
-            <Link href="/admin/collections/archive-entries">Архив старого сайта</Link>
-          </li>
         </ul>
       </section>
     </>

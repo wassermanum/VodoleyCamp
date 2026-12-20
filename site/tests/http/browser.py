@@ -241,6 +241,7 @@ with sync_playwright() as pw:
         staff.goto(origin + "/admin")
         desk = staff.locator(".camp-desk")
         expect(desk).to_be_visible()
+        expect(staff.locator('a[href*="/admin/collections/archive-entries"]')).to_have_count(0)
         assert ("Сотрудники и роли" in desk.inner_text()) == (role == "admin")
         assert ("Без допуска к публикации" in desk.inner_text()) == (role == "admin")
         expect(desk.locator('input[type="file"]')).to_have_attribute("multiple", "")
