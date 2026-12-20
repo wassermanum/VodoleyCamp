@@ -1,4 +1,5 @@
-import { address, protectSlug, guardUpload, protectUpload, replacementGuide } from './guards'
+import { assignAddress, automaticAddress } from './addresses'
+import { protectSlug, guardUpload, protectUpload, replacementGuide } from './guards'
 import { importFields } from './import-fields'
 import { imagesField } from './Archive'
 import path from 'node:path'
@@ -19,8 +20,15 @@ import { validBookingURL } from '../lib/content/calendar'
 
 export const Documents: CollectionConfig = {
   slug: 'documents',
-  labels: { singular: 'Документ', plural: 'Документы для родителей' },
-  admin: { useAsTitle: 'title' },
+  labels: { singular: 'Документ', plural: 'Документы' },
+  admin: {
+    useAsTitle: 'title',
+    group: 'Файлы и альбомы',
+    defaultColumns: ['title', 'approved', 'updatedAt'],
+    hidden: ({ user }) => user?.role !== 'admin',
+    description:
+      'Принимаются PDF и DOCX. После разрешения документ появится в разделе «Условия и документы».',
+  },
   access: {
     create: admin,
     update: admin,
@@ -47,43 +55,63 @@ export const Documents: CollectionConfig = {
     {
       type: 'text',
       name: 'title',
-      label: 'Название',
+      label: 'Название для посетителей',
       required: true,
       admin: { description: replacementGuide },
     },
-    { type: 'checkbox', name: 'approved', label: 'Разрешено публиковать', defaultValue: false },
+    {
+      type: 'checkbox',
+      name: 'approved',
+      label: 'Показывать на сайте в разделе «Условия и документы»',
+      defaultValue: false,
+    },
   ],
 }
+const order: Field = {
+  name: 'sortOrder',
+  label: 'Порядок в списке',
+  type: 'number',
+  defaultValue: 0,
+  admin: {
+    position: 'sidebar',
+    condition: (_data, _siblingData, { user }) => user?.role === 'admin',
+    description: 'Меньшие числа показываются первыми.',
+  },
+}
+
 export const Pages: CollectionConfig = {
   slug: 'pages',
-  hooks: { beforeChange: [protectSlug] },
+  hooks: { beforeValidate: [assignAddress], beforeChange: [protectSlug] },
   labels: { singular: 'Страница', plural: 'Страницы и памятки' },
-  admin: { useAsTitle: 'title', preview: (doc) => (doc.id ? '/preview/pages/' + doc.id : null) },
+  admin: {
+    group: 'Страницы и новости',
+    defaultColumns: ['title', 'section', '_status'],
+    useAsTitle: 'title',
+    preview: (doc) => (doc.id ? '/preview/pages/' + doc.id : null),
+  },
   versions: { drafts: true },
   access: publicContent(),
   fields: [
     ...importFields,
-    { name: 'title', type: 'text', label: 'Название', required: true },
-    address,
+    { name: 'title', type: 'text', label: 'Название страницы', required: true },
     {
       name: 'section',
-      label: 'Раздел',
+      label: 'Где показать страницу',
+      admin: { description: 'От раздела зависит ссылка на страницу. Выберите его до публикации.' },
       type: 'select',
       defaultValue: 'parents',
       required: true,
       index: true,
       options: [
-        { label: 'Родителям', value: 'parents' },
-        { label: 'О лагере', value: 'about' },
-        { label: 'Условия и документы', value: 'info' },
+        { label: 'Условия и документы · подготовка к поездке', value: 'parents' },
+        { label: 'О нас', value: 'about' },
+        { label: 'Условия и документы · правила и договоры', value: 'info' },
       ],
     },
-    { name: 'sortOrder', label: 'Порядок', type: 'number', defaultValue: 0 },
-
     {
       name: 'body',
       type: 'richText',
-      label: 'Текст памятки',
+      label: 'Текст страницы',
       required: true,
       editor: lexicalEditor({
         features: [
@@ -103,34 +131,43 @@ export const Pages: CollectionConfig = {
       type: 'relationship',
       relationTo: 'documents',
       hasMany: true,
-      label: 'Документы',
+      label: 'Документы для скачивания',
+      admin: { description: 'Выберите готовые файлы. Новые документы загружает администратор.' },
     },
     imagesField(),
+    order,
+    automaticAddress,
   ],
 }
 export const People: CollectionConfig = {
   slug: 'people',
-  hooks: { beforeChange: [protectSlug] },
-  admin: { useAsTitle: 'name' },
+  hooks: { beforeValidate: [assignAddress], beforeChange: [protectSlug] },
+  admin: {
+    group: 'Страницы и новости',
+    useAsTitle: 'name',
+    defaultColumns: ['name', 'listed', '_status'],
+  },
   access: publicContent(),
   versions: { drafts: true },
-  labels: { singular: 'Участник команды', plural: 'Команда лагеря' },
+  labels: { singular: 'Участник команды', plural: 'Наша команда' },
   fields: [
     ...importFields,
-    { name: 'name', type: 'text', required: true, label: 'Публичное имя' },
+    { name: 'name', type: 'text', required: true, label: 'Имя и фамилия на сайте' },
+    { name: 'portrait', type: 'upload', relationTo: 'media', label: 'Фотография для карточки' },
+    { name: 'bio', type: 'textarea', label: 'Об участнике команды', admin: { rows: 6 } },
     {
-      name: 'slug',
-      label: 'Адрес профиля',
-      type: 'text',
-      unique: true,
-      validate: (v?: string | null) =>
-        !v || /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(v) || 'Нужен адрес латиницей',
+      name: 'listed',
+      type: 'checkbox',
+      label: 'Показывать в разделе «Наша команда»',
+      defaultValue: true,
+      admin: {
+        description:
+          'Если убрать отметку, опубликованная страница останется доступна по прямой ссылке.',
+      },
     },
-    { name: 'listed', type: 'checkbox', label: 'В текущей команде', defaultValue: true },
-    { name: 'sortOrder', type: 'number', label: 'Порядок', defaultValue: 0 },
-    { name: 'bio', type: 'textarea', label: 'Представление' },
-    { name: 'portrait', type: 'upload', relationTo: 'media', label: 'Портрет' },
     imagesField(),
+    order,
+    { ...automaticAddress, required: false },
   ],
 }
 const urlField: Field = {
@@ -142,14 +179,17 @@ const urlField: Field = {
 }
 export const SiteSettings: GlobalConfig = {
   slug: 'site-settings',
-  label: 'Контакты сайта',
+  label: 'Контакты и меню',
+  admin: { group: 'Управление', hidden: ({ user }) => user?.role !== 'admin' },
   access: { read: () => true, update: admin },
   fields: [
+    { name: 'phone', type: 'text', label: 'Основной телефон' },
     { name: 'email', type: 'email', label: 'Электронная почта' },
     { name: 'address', label: 'Адрес центра', type: 'text' },
     {
       name: 'contacts',
       label: 'Дополнительные контакты',
+      labels: { singular: 'Контакт', plural: 'Контакты' },
       type: 'array',
       fields: [
         { type: 'text', name: 'label', required: true, label: 'Назначение' },
@@ -159,42 +199,47 @@ export const SiteSettings: GlobalConfig = {
     },
     {
       name: 'navigation',
-      label: 'Меню. Оставьте пустым для стандартной навигации',
+      label: 'Пункты меню',
+      labels: { singular: 'Пункт меню', plural: 'Пункты меню' },
+      admin: {
+        description:
+          'Если список пуст, используется стандартное меню. Свой список полностью заменяет его сверху и внизу страницы.',
+      },
       type: 'array',
       fields: [
-        { name: 'label', type: 'text', required: true, label: 'Подпись' },
+        { name: 'label', type: 'text', required: true, label: 'Название пункта' },
         {
           name: 'path',
           type: 'text',
           required: true,
-          label: 'Путь на сайте',
+          label: 'Адрес внутри сайта',
+          admin: { placeholder: '/sessions' },
           validate: (v?: string | null) =>
             Boolean(v && /^\/[a-z0-9/?&=#_-]*$/.test(v) && !v.startsWith('//')) ||
             'Укажите внутренний путь, например /sessions',
         },
-        { name: 'footerOnly', type: 'checkbox', label: 'Только в подвале' },
+        { name: 'footerOnly', type: 'checkbox', label: 'Только внизу страницы' },
       ],
     },
-    { name: 'phone', type: 'text', label: 'Телефон' },
     {
       name: 'links',
       type: 'array',
       label: 'Официальные ссылки',
+      labels: { singular: 'Ссылка', plural: 'Ссылки' },
       fields: [{ name: 'label', type: 'text', required: true, label: 'Название' }, urlField],
     },
   ],
 }
 export const Homepage: GlobalConfig = {
   slug: 'homepage',
-  label: 'Главная страница',
+  label: 'Главная и «О нас»',
+  admin: {
+    group: 'Страницы и новости',
+    description:
+      'Сохранённые изменения сразу появятся на сайте. Проекты, новости и отзывы подбираются автоматически.',
+  },
   access: { read: () => true, update: staff },
   fields: [
-    {
-      name: 'title',
-      type: 'text',
-      label: 'Заголовок',
-      defaultValue: 'Тематические смены лагеря «Водолей»',
-    },
     {
       name: 'featured',
       type: 'relationship',
@@ -203,18 +248,55 @@ export const Homepage: GlobalConfig = {
       label: 'Избранные программы по порядку',
       admin: { hidden: true },
     },
-    { name: 'intro', type: 'textarea', label: 'Вступление' },
-    { name: 'cover', type: 'upload', relationTo: 'media', label: 'Главная фотография' },
     {
-      name: 'highlights',
-      label: 'О лагере',
-      type: 'array',
-      fields: [
-        { name: 'title', type: 'text', label: 'Заголовок', required: true },
-        { name: 'description', type: 'textarea', label: 'Описание', required: true },
+      type: 'tabs',
+      tabs: [
+        {
+          label: 'Главная страница',
+          fields: [
+            {
+              name: 'title',
+              type: 'text',
+              label: 'Главный заголовок',
+              defaultValue: 'Тематические смены лагеря «Водолей»',
+            },
+            { name: 'intro', type: 'textarea', label: 'Текст под заголовком' },
+            { name: 'cover', type: 'upload', relationTo: 'media', label: 'Первая фотография' },
+            {
+              name: 'images',
+              type: 'upload',
+              relationTo: 'media',
+              hasMany: true,
+              label: 'Остальные снимки для перелистывания',
+              admin: {
+                description:
+                  'На главной показываются первые шесть разных снимков вместе с первой фотографией.',
+              },
+            },
+          ],
+        },
+        {
+          label: 'О нас',
+          fields: [
+            {
+              name: 'highlights',
+              label: 'Коротко о лагере',
+              type: 'array',
+              labels: { singular: 'Пункт', plural: 'Пункты' },
+              fields: [
+                { name: 'title', type: 'text', label: 'Заголовок', required: true },
+                { name: 'description', type: 'textarea', label: 'Описание', required: true },
+              ],
+            },
+            {
+              name: 'about',
+              type: 'textarea',
+              label: 'Как проходят выездные проекты',
+              admin: { rows: 7 },
+            },
+          ],
+        },
       ],
     },
-    { name: 'about', type: 'textarea', label: 'О выездных программах' },
-    imagesField(),
   ],
 }

@@ -152,11 +152,16 @@ export interface UserAuthOperations {
   };
 }
 /**
+ * Редактор работает с материалами сайта. Администратор также управляет сотрудниками, настройками и допуском файлов к публикации.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
 export interface User {
   id: number;
+  /**
+   * Для повседневной работы с проектами, новостями и фотографиями выберите роль «Редактор».
+   */
   role: 'admin' | 'editor';
   updatedAt: string;
   createdAt: string;
@@ -179,19 +184,24 @@ export interface User {
   collection: 'users';
 }
 /**
+ * Выберите одно или несколько изображений JPG, PNG или WebP. Для замены загрузите новый файл и выберите его в нужном материале.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
 export interface Media {
   id: number;
-  kind?: ('photo' | 'illustration') | null;
-  approvalBasis?: string | null;
-  /**
-   * Чтобы заменить файл, создайте новую запись. Проверьте и одобрите её, выберите в нужных материалах и снимите допуск со старой записи.
-   */
   alt: string;
   source: string;
+  kind?: ('photo' | 'illustration') | null;
+  /**
+   * После разрешения файл станет доступен по прямой ссылке. Вы можете снять разрешение в любой момент.
+   */
   approved?: boolean | null;
+  /**
+   * Укажите, где хранится согласие на публикацию. Эту заметку видит только администратор.
+   */
+  approvalBasis?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -231,7 +241,7 @@ export interface Media {
   };
 }
 /**
- * Опишите место один раз, чтобы выбирать его в разных заездах.
+ * Одно место можно выбрать в нескольких сменах. Изменения во всех связанных сменах появятся сразу после сохранения.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "venues".
@@ -240,24 +250,39 @@ export interface Venue {
   id: number;
   title: string;
   locality: string;
+  /**
+   * Укажите, где находится база и чем она интересна. Для бытовых условий есть поля ниже.
+   */
   description?: string | null;
+  /**
+   * Сколько человек в комнате, где расположены удобства.
+   */
   lodging?: string | null;
+  /**
+   * Условия питания и проживания можно уточнить отдельно для каждой смены.
+   */
   meals?: string | null;
   grounds?: string | null;
-  website?: string | null;
   cover?: (number | null) | Media;
+  /**
+   * Снимки в выбранном порядке появятся в галерее на страницах смен.
+   */
   gallery?: (number | Media)[] | null;
   /**
-   * В истории заездов сохраняются название и населённый пункт на дату выбора.
+   * В каждой смене сохраняются название и населённый пункт на дату выбора места.
    */
   listed?: boolean | null;
+  /**
+   * Для справки. Ссылка не показывается на странице смены.
+   */
+  website?: string | null;
   importKey?: string | null;
   importDigest?: string | null;
   updatedAt: string;
   createdAt: string;
 }
 /**
- * Сюжет и занятия для разных заездов. Место, даты и стоимость выбираются в заезде.
+ * Программа задаёт сюжет, занятия и фото для всех связанных смен. Даты, стоимость и место указывайте в «Сменах и выездах».
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "programs".
@@ -265,11 +290,17 @@ export interface Venue {
 export interface Program {
   id: number;
   title: string;
+  /**
+   * В двух-трёх предложениях расскажите, чем интересна эта программа.
+   */
   summary: string;
-  eyebrow?: string | null;
-  legendTitle?: string | null;
+  /**
+   * Разделяйте абзацы пустой строкой. Для списка занятий есть отдельная вкладка.
+   */
   legend?: string | null;
   notes?: string | null;
+  eyebrow?: string | null;
+  legendTitle?: string | null;
   activities?:
     | {
         title: string;
@@ -278,11 +309,20 @@ export interface Program {
         id?: string | null;
       }[]
     | null;
+  /**
+   * На карточке проекта и рядом с возрастом и стоимостью.
+   */
   cover?: (number | null) | Media;
+  /**
+   * Распределяются между абзацами истории в выбранном порядке.
+   */
   images?: (number | Media)[] | null;
+  /**
+   * Галерея с перелистыванием. Если добавить от одного до пяти снимков, сайт дополнит её другими фото этой программы.
+   */
   gallery?: (number | Media)[] | null;
   /**
-   * Убирает программу из текущего каталога и ближайших заездов. Архив по годам и прямые ссылки сохраняются.
+   * Скрывает связанные смены в каталоге и на главной странице. Прямые ссылки остаются доступны.
    */
   archived?: boolean | null;
   themeKey: string;
@@ -294,46 +334,48 @@ export interface Program {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Выберите программу и место, укажите даты, состав команды и условия заезда.
+ * Здесь собраны смены с точными датами и анонсы на будущий сезон.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "sessions".
  */
 export interface Session {
   id: number;
+  adminTitle?: string | null;
+  /**
+   * Сюжет, занятия и фото берутся из программы.
+   */
   program: number | Program;
+  /**
+   * Можно выбрать позже, пока даты неизвестны.
+   */
   venue?: (number | null) | Venue;
-  /**
-   * Если оставить пустым, на странице будет название программы.
-   */
   edition?: string | null;
-  /**
-   * Календарная дата в формате ГГГГ-ММ-ДД.
-   */
-  startDay?: string | null;
-  /**
-   * Календарная дата в формате ГГГГ-ММ-ДД.
-   */
-  endDay?: string | null;
-  /**
-   * Если даты ещё неизвестны, укажите год, сезон и оставьте статус «Анонсирован».
-   */
+  season: 'winter' | 'spring' | 'summer' | 'autumn';
   plannedYear?: number | null;
+  startDay?: string | null;
+  endDay?: string | null;
   minAge?: number | null;
   maxAge?: number | null;
-  season: 'winter' | 'spring' | 'summer' | 'autumn';
+  /**
+   * Пусто — цена уточняется. Ноль — бесплатно.
+   */
+  price?: number | null;
   enrollment: 'announced' | 'open' | 'full' | 'closed' | 'cancelled';
   /**
    * Обновляйте вручную. Ноль означает, что мест нет. Если число неизвестно, оставьте поле пустым.
    */
   remainingPlaces?: number | null;
   /**
-   * Обязательна при открытом наборе.
+   * При открытой записи сюда ведёт кнопка «Записаться».
    */
   bookingURL?: string | null;
+  /**
+   * Отметьте для раздела «Городские проекты». Остальные смены появятся в «Выездных проектах».
+   */
   dayCamp?: boolean | null;
   /**
-   * Меняет цвета и иллюстрации только на странице этого заезда. Сезон в календаре и фильтрах останется прежним.
+   * Меняет цвета и иллюстрации. Сезон для поиска выбирается отдельно.
    */
   sessionTheme?: ('neutral' | 'autumn' | 'winter' | 'spring' | 'summer') | null;
   team?:
@@ -343,7 +385,9 @@ export interface Session {
         id?: string | null;
       }[]
     | null;
-  price?: number | null;
+  /**
+   * Каждую услугу добавляйте отдельной строкой.
+   */
   includedItems?:
     | {
         text: string;
@@ -359,21 +403,26 @@ export interface Session {
     | null;
   discounts?: string | null;
   /**
-   * Дата в формате ГГГГ-ММ-ДД. Оставьте пустым, если срока нет.
+   * Оставьте пустым, если срок не ограничен.
    */
   discountUntil?: string | null;
+  /**
+   * Укажите точку сбора и маршрут туда и обратно.
+   */
   transfer?: string | null;
   /**
    * Если оставить пустым, используем описание питания базы.
    */
   meals?: string | null;
+  /**
+   * Если оставить пустым, используем описание проживания на базе.
+   */
   accommodation?: string | null;
   /**
    * Каждое событие с новой строки. Например, «9:30 Завтрак».
    */
   schedule?: string | null;
   preparation?: string | null;
-  guides?: (number | Page)[] | null;
   questions?:
     | {
         question: string;
@@ -382,15 +431,22 @@ export interface Session {
       }[]
     | null;
   /**
-   * Перенесите актуальные услуги по одной во вкладку «Стоимость и скидки».
+   * На странице смены теперь общая ссылка «Условия и документы».
+   */
+  guides?: (number | Page)[] | null;
+  /**
+   * Используется, пока не заполнен список на вкладке «Услуги и скидки».
    */
   included?: string | null;
   /**
-   * Виден только сотрудникам. Сверьте даты и цены перед публикацией.
+   * Виден только администратору. Сверьте даты и цены перед публикацией.
    */
   sourceNotes?: string | null;
   venueTitle?: string | null;
   venueLocality?: string | null;
+  /**
+   * По этому времени определяются начало и завершение смены.
+   */
   timeZone: string;
   importKey?: string | null;
   importDigest?: string | null;
@@ -407,12 +463,18 @@ export interface Person {
   importKey?: string | null;
   importDigest?: string | null;
   name: string;
-  slug?: string | null;
-  listed?: boolean | null;
-  sortOrder?: number | null;
-  bio?: string | null;
   portrait?: (number | null) | Media;
+  bio?: string | null;
+  /**
+   * Если убрать отметку, опубликованная страница останется доступна по прямой ссылке.
+   */
+  listed?: boolean | null;
   images?: (number | Media)[] | null;
+  /**
+   * Меньшие числа показываются первыми.
+   */
+  sortOrder?: number | null;
+  slug?: string | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -427,11 +489,9 @@ export interface Page {
   importDigest?: string | null;
   title: string;
   /**
-   * Можно исправить до первой публикации.
+   * От раздела зависит ссылка на страницу. Выберите его до публикации.
    */
-  slug: string;
   section: 'parents' | 'about' | 'info';
-  sortOrder?: number | null;
   body: {
     root: {
       type: string;
@@ -447,13 +507,23 @@ export interface Page {
     };
     [k: string]: unknown;
   };
+  /**
+   * Выберите готовые файлы. Новые документы загружает администратор.
+   */
   documents?: (number | Document)[] | null;
   images?: (number | Media)[] | null;
+  /**
+   * Меньшие числа показываются первыми.
+   */
+  sortOrder?: number | null;
+  slug: string;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Принимаются PDF и DOCX. После разрешения документ появится в разделе «Условия и документы».
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "documents".
  */
@@ -477,6 +547,8 @@ export interface Document {
   focalY?: number | null;
 }
 /**
+ * Альбом появится в разделе «Фото и видео» после публикации, когда в нём будет хотя бы один разрешённый снимок.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "albums".
  */
@@ -485,17 +557,20 @@ export interface Album {
   importKey?: string | null;
   importDigest?: string | null;
   title: string;
-  /**
-   * Можно исправить до первой публикации.
-   */
-  slug: string;
   year: number;
   general?: boolean | null;
+  /**
+   * Выберите программу или отметьте выше, что это общий альбом.
+   */
   program?: (number | null) | Program;
+  /**
+   * Если фотографии относятся ко всей программе, оставьте поле пустым.
+   */
   session?: (number | null) | Session;
   description?: string | null;
-  cover?: (number | null) | Media;
-  sourceURL?: string | null;
+  /**
+   * Снимки можно перетаскивать, чтобы изменить их порядок.
+   */
   photos?:
     | {
         file: number | Media;
@@ -503,6 +578,12 @@ export interface Album {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Можно оставить пустым. При создании альбома первый снимок станет обложкой, если он уже разрешён к показу.
+   */
+  cover?: (number | null) | Media;
+  sourceURL?: string | null;
+  slug: string;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -521,6 +602,8 @@ export interface AlbumItem {
   createdAt: string;
 }
 /**
+ * Три первые новости по дате появятся на главной странице.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "news".
  */
@@ -529,22 +612,24 @@ export interface News {
   importKey?: string | null;
   importDigest?: string | null;
   title: string;
-  /**
-   * Можно исправить до первой публикации.
-   */
-  slug: string;
-  publishedAt: string;
-  category?: string | null;
   body: string;
   images?: (number | Media)[] | null;
-  documents?: (number | Document)[] | null;
+  category?: string | null;
   program?: (number | null) | Program;
+  documents?: (number | Document)[] | null;
   url?: string | null;
+  /**
+   * Влияет на порядок новостей. Чтобы показать новость на сайте, нажмите «Опубликовать».
+   */
+  publishedAt: string;
+  slug: string;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Городские лагеря, школы и студии. Проект можно анонсировать до уточнения расписания и цены.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "courses".
  */
@@ -553,14 +638,11 @@ export interface Course {
   importKey?: string | null;
   importDigest?: string | null;
   title: string;
-  /**
-   * Можно исправить до первой публикации.
-   */
-  slug: string;
-  sortOrder?: number | null;
   body: string;
-  images?: (number | Media)[] | null;
   period?: string | null;
+  /**
+   * Для каждой группы укажите возраст участников, время и адрес.
+   */
   groups?:
     | {
         ages: string;
@@ -569,17 +651,28 @@ export interface Course {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Укажите цену в рублях и за какой период она действует.
+   */
   fee?: string | null;
   /**
    * Обновляйте вручную. Ноль означает, что мест нет. Если число неизвестно, оставьте поле пустым.
    */
   remainingPlaces?: number | null;
   url?: string | null;
+  images?: (number | Media)[] | null;
+  /**
+   * Меньшие числа показываются первыми.
+   */
+  sortOrder?: number | null;
+  slug: string;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Для показа на сайте нужны публикация и разрешение администратора. После правок редактора разрешение нужно получить заново.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "reviews".
  */
@@ -587,12 +680,18 @@ export interface Review {
   id: number;
   importKey?: string | null;
   importDigest?: string | null;
+  /**
+   * Можно взять короткую фразу автора.
+   */
   title: string;
   body: string;
-  images?: (number | Media)[] | null;
   signature?: string | null;
   year?: number | null;
   program?: (number | null) | Program;
+  images?: (number | Media)[] | null;
+  /**
+   * Меньшие числа показываются первыми.
+   */
   sortOrder?: number | null;
   approved?: boolean | null;
   updatedAt: string;
@@ -623,6 +722,8 @@ export interface Clip {
   focalY?: number | null;
 }
 /**
+ * Для публикации достаточно названия и ссылки на видео.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "videos".
  */
@@ -632,9 +733,15 @@ export interface Video {
   importDigest?: string | null;
   title: string;
   url: string;
-  sortOrder?: number | null;
   program?: (number | null) | Program;
+  /**
+   * При желании выберите готовый файл из библиотеки.
+   */
   clip?: (number | null) | Clip;
+  /**
+   * Меньшие числа показываются первыми.
+   */
+  sortOrder?: number | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -821,11 +928,11 @@ export interface UsersSelect<T extends boolean = true> {
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
-  kind?: T;
-  approvalBasis?: T;
   alt?: T;
   source?: T;
+  kind?: T;
   approved?: T;
+  approvalBasis?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -883,10 +990,10 @@ export interface VenuesSelect<T extends boolean = true> {
   lodging?: T;
   meals?: T;
   grounds?: T;
-  website?: T;
   cover?: T;
   gallery?: T;
   listed?: T;
+  website?: T;
   importKey?: T;
   importDigest?: T;
   updatedAt?: T;
@@ -899,10 +1006,10 @@ export interface VenuesSelect<T extends boolean = true> {
 export interface ProgramsSelect<T extends boolean = true> {
   title?: T;
   summary?: T;
-  eyebrow?: T;
-  legendTitle?: T;
   legend?: T;
   notes?: T;
+  eyebrow?: T;
+  legendTitle?: T;
   activities?:
     | T
     | {
@@ -928,15 +1035,17 @@ export interface ProgramsSelect<T extends boolean = true> {
  * via the `definition` "sessions_select".
  */
 export interface SessionsSelect<T extends boolean = true> {
+  adminTitle?: T;
   program?: T;
   venue?: T;
   edition?: T;
+  season?: T;
+  plannedYear?: T;
   startDay?: T;
   endDay?: T;
-  plannedYear?: T;
   minAge?: T;
   maxAge?: T;
-  season?: T;
+  price?: T;
   enrollment?: T;
   remainingPlaces?: T;
   bookingURL?: T;
@@ -949,7 +1058,6 @@ export interface SessionsSelect<T extends boolean = true> {
         role?: T;
         id?: T;
       };
-  price?: T;
   includedItems?:
     | T
     | {
@@ -970,7 +1078,6 @@ export interface SessionsSelect<T extends boolean = true> {
   accommodation?: T;
   schedule?: T;
   preparation?: T;
-  guides?: T;
   questions?:
     | T
     | {
@@ -978,6 +1085,7 @@ export interface SessionsSelect<T extends boolean = true> {
         answer?: T;
         id?: T;
       };
+  guides?: T;
   included?: T;
   sourceNotes?: T;
   venueTitle?: T;
@@ -997,14 +1105,11 @@ export interface AlbumsSelect<T extends boolean = true> {
   importKey?: T;
   importDigest?: T;
   title?: T;
-  slug?: T;
   year?: T;
   general?: T;
   program?: T;
   session?: T;
   description?: T;
-  cover?: T;
-  sourceURL?: T;
   photos?:
     | T
     | {
@@ -1012,6 +1117,9 @@ export interface AlbumsSelect<T extends boolean = true> {
         caption?: T;
         id?: T;
       };
+  cover?: T;
+  sourceURL?: T;
+  slug?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -1036,12 +1144,12 @@ export interface PagesSelect<T extends boolean = true> {
   importKey?: T;
   importDigest?: T;
   title?: T;
-  slug?: T;
   section?: T;
-  sortOrder?: T;
   body?: T;
   documents?: T;
   images?: T;
+  sortOrder?: T;
+  slug?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -1054,12 +1162,12 @@ export interface PeopleSelect<T extends boolean = true> {
   importKey?: T;
   importDigest?: T;
   name?: T;
-  slug?: T;
-  listed?: T;
-  sortOrder?: T;
-  bio?: T;
   portrait?: T;
+  bio?: T;
+  listed?: T;
   images?: T;
+  sortOrder?: T;
+  slug?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -1091,14 +1199,14 @@ export interface NewsSelect<T extends boolean = true> {
   importKey?: T;
   importDigest?: T;
   title?: T;
-  slug?: T;
-  publishedAt?: T;
-  category?: T;
   body?: T;
   images?: T;
-  documents?: T;
+  category?: T;
   program?: T;
+  documents?: T;
   url?: T;
+  publishedAt?: T;
+  slug?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -1111,10 +1219,7 @@ export interface CoursesSelect<T extends boolean = true> {
   importKey?: T;
   importDigest?: T;
   title?: T;
-  slug?: T;
-  sortOrder?: T;
   body?: T;
-  images?: T;
   period?: T;
   groups?:
     | T
@@ -1127,6 +1232,9 @@ export interface CoursesSelect<T extends boolean = true> {
   fee?: T;
   remainingPlaces?: T;
   url?: T;
+  images?: T;
+  sortOrder?: T;
+  slug?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -1140,10 +1248,10 @@ export interface ReviewsSelect<T extends boolean = true> {
   importDigest?: T;
   title?: T;
   body?: T;
-  images?: T;
   signature?: T;
   year?: T;
   program?: T;
+  images?: T;
   sortOrder?: T;
   approved?: T;
   updatedAt?: T;
@@ -1178,9 +1286,9 @@ export interface VideosSelect<T extends boolean = true> {
   importDigest?: T;
   title?: T;
   url?: T;
-  sortOrder?: T;
   program?: T;
   clip?: T;
+  sortOrder?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -1240,15 +1348,21 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   createdAt?: T;
 }
 /**
+ * Сохранённые изменения сразу появятся на сайте. Проекты, новости и отзывы подбираются автоматически.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "homepage".
  */
 export interface Homepage {
   id: number;
-  title?: string | null;
   featured?: (number | Program)[] | null;
+  title?: string | null;
   intro?: string | null;
   cover?: (number | null) | Media;
+  /**
+   * На главной показываются первые шесть разных снимков вместе с первой фотографией.
+   */
+  images?: (number | Media)[] | null;
   highlights?:
     | {
         title: string;
@@ -1257,7 +1371,6 @@ export interface Homepage {
       }[]
     | null;
   about?: string | null;
-  images?: (number | Media)[] | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1267,6 +1380,7 @@ export interface Homepage {
  */
 export interface SiteSetting {
   id: number;
+  phone?: string | null;
   email?: string | null;
   address?: string | null;
   contacts?:
@@ -1277,6 +1391,9 @@ export interface SiteSetting {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Если список пуст, используется стандартное меню. Свой список полностью заменяет его сверху и внизу страницы.
+   */
   navigation?:
     | {
         label: string;
@@ -1285,7 +1402,6 @@ export interface SiteSetting {
         id?: string | null;
       }[]
     | null;
-  phone?: string | null;
   links?:
     | {
         label: string;
@@ -1301,10 +1417,11 @@ export interface SiteSetting {
  * via the `definition` "homepage_select".
  */
 export interface HomepageSelect<T extends boolean = true> {
-  title?: T;
   featured?: T;
+  title?: T;
   intro?: T;
   cover?: T;
+  images?: T;
   highlights?:
     | T
     | {
@@ -1313,7 +1430,6 @@ export interface HomepageSelect<T extends boolean = true> {
         id?: T;
       };
   about?: T;
-  images?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -1323,6 +1439,7 @@ export interface HomepageSelect<T extends boolean = true> {
  * via the `definition` "site-settings_select".
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
+  phone?: T;
   email?: T;
   address?: T;
   contacts?:
@@ -1341,7 +1458,6 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         footerOnly?: T;
         id?: T;
       };
-  phone?: T;
   links?:
     | T
     | {

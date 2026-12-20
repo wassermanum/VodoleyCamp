@@ -1,4 +1,4 @@
-import { tripRows } from './trip-rows'
+import { adminChanges, advancedSettings, technicalField, tripRows } from './trip-rows'
 import { randomUUID } from 'node:crypto'
 import { address, protectSlug } from './guards'
 import { importFields } from './import-fields'
@@ -10,11 +10,12 @@ export const Programs: CollectionConfig = {
   slug: 'programs',
   labels: { singular: 'Программа', plural: 'Программы' },
   admin: {
-    group: 'Смены',
-    description: 'Сюжет и занятия для разных заездов. Место, даты и стоимость выбираются в заезде.',
+    group: 'Проекты',
+    description:
+      'Программа задаёт сюжет, занятия и фото для всех связанных смен. Даты, стоимость и место указывайте в «Сменах и выездах».',
     preview: (doc) => (doc.id ? '/preview/programs/' + doc.id : null),
     useAsTitle: 'title',
-    defaultColumns: ['title', 'archived', '_status'],
+    defaultColumns: ['title', '_status', 'updatedAt'],
   },
   versions: { drafts: true },
   access: publicContent(),
@@ -39,17 +40,52 @@ export const Programs: CollectionConfig = {
   },
   fields: [
     { name: 'title', type: 'text', label: 'Название программы', required: true },
-    { name: 'summary', type: 'textarea', label: 'Краткое описание', required: true },
+    {
+      name: 'summary',
+      type: 'textarea',
+      label: 'Краткое описание',
+      required: true,
+      admin: {
+        rows: 3,
+        description: 'В двух-трёх предложениях расскажите, чем интересна эта программа.',
+      },
+    },
     {
       type: 'tabs',
       tabs: [
         {
           label: 'О программе',
           fields: [
-            { name: 'eyebrow', type: 'text', label: 'Подзаголовок' },
-            { name: 'legendTitle', type: 'text', label: 'Заголовок истории' },
-            { name: 'legend', type: 'textarea', label: 'История и сюжет' },
-            { name: 'notes', type: 'textarea', label: 'Дополнительные условия программы' },
+            {
+              name: 'legend',
+              type: 'textarea',
+              label: 'История и сюжет',
+              admin: {
+                rows: 7,
+                description:
+                  'Разделяйте абзацы пустой строкой. Для списка занятий есть отдельная вкладка.',
+              },
+            },
+            {
+              name: 'notes',
+              type: 'textarea',
+              label: 'Что ещё важно знать о программе',
+              admin: { rows: 3 },
+            },
+            {
+              type: 'collapsible',
+              label: 'Заголовок и подпись над историей',
+              admin: { initCollapsed: true },
+              fields: [
+                { name: 'eyebrow', type: 'text', label: 'Короткая подпись над заголовком' },
+                {
+                  name: 'legendTitle',
+                  type: 'text',
+                  label: 'Заголовок истории',
+                  admin: { placeholder: 'О программе' },
+                },
+              ],
+            },
           ],
         },
         {
@@ -58,13 +94,13 @@ export const Programs: CollectionConfig = {
             {
               name: 'activities',
               type: 'array',
-              label: 'Чем займутся дети',
+              label: 'Чем займёмся',
               admin: tripRows,
               labels: { singular: 'Занятие', plural: 'Занятия' },
               fields: [
                 { name: 'title', label: 'Название', type: 'text', required: true },
-                { name: 'description', label: 'Описание', type: 'textarea' },
-                { name: 'image', label: 'Иллюстрация', type: 'upload', relationTo: 'media' },
+                { name: 'description', label: 'Описание', type: 'textarea', admin: { rows: 3 } },
+                { name: 'image', label: 'Фото занятия', type: 'upload', relationTo: 'media' },
               ],
             },
           ],
@@ -72,20 +108,31 @@ export const Programs: CollectionConfig = {
         {
           label: 'Фотографии',
           fields: [
-            { name: 'cover', type: 'upload', label: 'Обложка', relationTo: 'media' },
+            {
+              name: 'cover',
+              type: 'upload',
+              label: 'Фото на обложке',
+              relationTo: 'media',
+              admin: { description: 'На карточке проекта и рядом с возрастом и стоимостью.' },
+            },
             {
               name: 'images',
               type: 'upload',
               relationTo: 'media',
               hasMany: true,
               label: 'Фотографии в тексте',
+              admin: { description: 'Распределяются между абзацами истории в выбранном порядке.' },
             },
             {
               name: 'gallery',
               type: 'upload',
               relationTo: 'media',
               hasMany: true,
-              label: 'Горизонтальная галерея программы',
+              label: 'Фото программы',
+              admin: {
+                description:
+                  'Галерея с перелистыванием. Если добавить от одного до пяти снимков, сайт дополнит её другими фото этой программы.',
+              },
             },
           ],
         },
@@ -93,17 +140,18 @@ export const Programs: CollectionConfig = {
     },
     {
       type: 'collapsible',
-      label: 'Архив и прежнее оформление',
-      admin: { initCollapsed: true },
+      label: 'Архив и служебные настройки',
+      admin: advancedSettings,
       fields: [
         {
           name: 'archived',
           type: 'checkbox',
+          access: adminChanges,
           label: 'Только в архиве',
           defaultValue: false,
           admin: {
             description:
-              'Убирает программу из текущего каталога и ближайших заездов. Архив по годам и прямые ссылки сохраняются.',
+              'Скрывает связанные смены в каталоге и на главной странице. Прямые ссылки остаются доступны.',
           },
         },
         {
@@ -111,8 +159,9 @@ export const Programs: CollectionConfig = {
           type: 'text',
           required: true,
           defaultValue: 'default',
-          label: 'Оформление',
-          admin: { components: { Field: '/themes/ThemeField#ThemeField' } },
+          label: 'Запасная иллюстрация',
+          access: adminChanges,
+          admin: { ...technicalField, components: { Field: '/themes/ThemeField#ThemeField' } },
         },
       ],
     },

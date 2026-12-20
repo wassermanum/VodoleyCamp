@@ -1,8 +1,15 @@
+import type { Session } from '../payload-types'
 import { remainingPlaces } from './availability'
-import { tripRows } from './trip-rows'
+import {
+  adminChanges,
+  administrator,
+  advancedSettings,
+  technicalField,
+  tripRows,
+} from './trip-rows'
 import { importFields } from './import-fields'
 import type { CollectionConfig, NumberField, TextField } from 'payload'
-import { APIError } from 'payload'
+import { APIError, ValidationError } from 'payload'
 import { publicContent } from '../access/content'
 import {
   enrollment,
@@ -10,29 +17,36 @@ import {
   options,
   isCalendarDay,
   validBookingURL,
+  projectPeriod,
 } from '../lib/content/calendar'
 
+const calendarDay = '/collections/CalendarDay#CalendarDay'
 const day = (name: 'startDay' | 'endDay', label: string): TextField => ({
   name,
   label,
   type: 'text',
   index: true,
-  admin: { description: 'Календарная дата в формате ГГГГ-ММ-ДД.' },
+  admin: {
+    components: {
+      Field: calendarDay,
+      ...(name === 'startDay' && { Cell: '/collections/CalendarDay#SessionPeriodCell' }),
+    },
+  },
   validate: (value, { siblingData }) => {
     if (!value) return true
-    if (!isCalendarDay(value)) return 'Введите существующую дату в формате ГГГГ-ММ-ДД.'
+    if (!isCalendarDay(value)) return 'Выберите существующую дату в календаре.'
     const { startDay } = siblingData as { startDay?: string }
     return name !== 'endDay' || !startDay || value! >= startDay || 'Окончание раньше начала.'
   },
 })
-const integer = (name: string, label: string, required = true): NumberField => ({
+const integer = (name: string, label: string, description?: string): NumberField => ({
   name,
   label,
   type: 'number',
-  required,
+  admin: { step: 1, description },
   min: 0,
   validate: (value, { siblingData }) => {
-    if (value == null) return !required || 'Укажите значение.'
+    if (value == null) return true
     if (!Number.isSafeInteger(value) || value < 0) return 'Введите целое неотрицательное число.'
     return (
       name !== 'maxAge' ||
@@ -45,57 +59,76 @@ export const Sessions: CollectionConfig = {
   slug: 'sessions',
   labels: { singular: 'Смена', plural: 'Смены и выезды' },
   admin: {
-    group: 'Смены',
-    description: 'Выберите программу и место, укажите даты, состав команды и условия заезда.',
+    group: 'Проекты',
+    description: 'Здесь собраны смены с точными датами и анонсы на будущий сезон.',
     preview: (doc) => (doc.id ? '/preview/sessions/' + doc.id : null),
-    useAsTitle: 'startDay',
-    defaultColumns: [
-      'program',
-      'startDay',
-      'plannedYear',
-      'enrollment',
-      'remainingPlaces',
-      '_status',
-    ],
+    useAsTitle: 'adminTitle',
+    listSearchableFields: ['program.title', 'edition', 'venueTitle', 'startDay'],
+    defaultColumns: ['program', 'startDay', 'enrollment', 'remainingPlaces', 'price', '_status'],
+  },
+  // Relationship selectors request only the title. Include the fields needed
+  // to distinguish a seasonal announcement from an already dated trip.
+  forceSelect: {
+    program: true,
+    startDay: true,
+    endDay: true,
+    edition: true,
+    season: true,
+    plannedYear: true,
   },
   access: publicContent('program'),
   versions: { drafts: true },
   hooks: {
+    afterRead: [
+      ({ doc, req }) => {
+        if (req.user && doc.adminTitle) {
+          const label = doc.edition?.trim() || doc.adminTitle
+          doc.adminTitle = label + ' · ' + projectPeriod(doc as Session)
+        }
+        return doc
+      },
+    ],
     beforeChange: [
       async ({ data, originalDoc, req }) => {
         const current = { ...originalDoc, ...data }
         if (current._status === 'published') {
+          const errors: { path: string; message: string }[] = []
           const dated = Boolean(current.startDay || current.endDay)
-          if (
-            dated &&
-            (!isCalendarDay(current.startDay) ||
-              !isCalendarDay(current.endDay) ||
-              current.endDay < current.startDay)
-          )
-            throw new APIError('Проверьте даты начала и окончания.', 400)
-          if (
-            !dated &&
-            (!current.plannedYear || !['announced', 'cancelled'].includes(current.enrollment))
-          )
-            throw new APIError('Укажите обе даты или выберите «Анонсирован» и заполните год.', 400)
-          if (dated && (!current.venue || current.minAge == null || current.maxAge == null))
-            throw new APIError('Для смены с датами укажите место и возраст участников.', 400)
-          if (
-            (current.minAge == null) !== (current.maxAge == null) ||
-            current.minAge > current.maxAge
-          )
-            throw new APIError('Укажите обе границы возраста по порядку.', 400)
+          if (dated) {
+            if (!isCalendarDay(current.startDay))
+              errors.push({ path: 'startDay', message: 'Выберите дату начала смены.' })
+            if (!isCalendarDay(current.endDay) || current.endDay < current.startDay)
+              errors.push({ path: 'endDay', message: 'Проверьте дату окончания смены.' })
+            if (!current.venue)
+              errors.push({ path: 'venue', message: 'Выберите место проведения смены.' })
+          } else {
+            if (!current.plannedYear)
+              errors.push({ path: 'plannedYear', message: 'Укажите год анонса или выберите даты.' })
+            if (!['announced', 'cancelled'].includes(current.enrollment))
+              errors.push({
+                path: 'enrollment',
+                message: 'Для смены без дат выберите «Анонсирован».',
+              })
+          }
+          if (dated || current.minAge != null || current.maxAge != null) {
+            if (current.minAge == null)
+              errors.push({ path: 'minAge', message: 'Укажите минимальный возраст.' })
+            if (current.maxAge == null || current.minAge > current.maxAge)
+              errors.push({ path: 'maxAge', message: 'Проверьте максимальный возраст.' })
+          }
+          if (current.enrollment === 'open' && !validBookingURL(current.bookingURL))
+            errors.push({
+              path: 'bookingURL',
+              message: 'Добавьте ссылку на запись или консультацию.',
+            })
+          if (errors.length) {
+            // Keep field paths for the form, and a readable summary for API clients.
+            const invalid = new ValidationError({ collection: 'sessions', errors, req })
+            invalid.message = errors.map((error) => error.message).join(' ')
+            throw invalid
+          }
         }
         if (current.startDay && current.endDay) data.plannedYear = null
-        if (
-          current._status === 'published' &&
-          current.enrollment === 'open' &&
-          !validBookingURL(current.bookingURL)
-        )
-          throw new APIError(
-            'Для открытого набора добавьте ссылку на запись или консультацию.',
-            400,
-          )
         const id = (v: number | { id: number }) => (typeof v === 'object' && v ? v.id : v)
         if (
           current.venue &&
@@ -134,6 +167,14 @@ export const Sessions: CollectionConfig = {
   },
   fields: [
     {
+      name: 'adminTitle',
+      type: 'text',
+      label: 'Смена',
+      virtual: 'program.title',
+      admin: { ...technicalField, hidden: true },
+      access: { read: ({ req }) => Boolean(req.user) },
+    },
+    {
       type: 'row',
       fields: [
         {
@@ -143,6 +184,7 @@ export const Sessions: CollectionConfig = {
           relationTo: 'programs',
           required: true,
           index: true,
+          admin: { description: 'Сюжет, занятия и фото берутся из программы.' },
         },
         {
           name: 'venue',
@@ -150,26 +192,36 @@ export const Sessions: CollectionConfig = {
           type: 'relationship',
           relationTo: 'venues',
           index: true,
+          admin: { description: 'Можно выбрать позже, пока даты неизвестны.' },
         },
       ],
     },
     {
       name: 'edition',
-      label: 'Отдельное название заезда',
+      label: 'Название этой смены',
       type: 'text',
-      admin: { description: 'Если оставить пустым, на странице будет название программы.' },
+      admin: { placeholder: 'Оставьте пустым, чтобы взять название программы' },
     },
     {
       type: 'tabs',
       tabs: [
         {
-          label: 'Даты и набор',
+          label: 'Даты и запись',
+          admin: {
+            description:
+              'Для анонса выберите сезон, укажите год и оставьте статус «Анонсирован». Если даты уже известны, укажите их вместо года.',
+          },
           fields: [
             {
               type: 'row',
               fields: [
-                day('startDay', 'Начало'),
-                day('endDay', 'Окончание'),
+                {
+                  name: 'season',
+                  label: 'Сезон',
+                  type: 'select',
+                  options: options(seasons),
+                  required: true,
+                },
                 {
                   name: 'plannedYear',
                   label: 'Год анонса',
@@ -183,24 +235,21 @@ export const Sessions: CollectionConfig = {
                     'Введите год из четырёх цифр.',
                   admin: {
                     condition: (data) => !data.startDay && !data.endDay,
-                    description:
-                      'Если даты ещё неизвестны, укажите год, сезон и оставьте статус «Анонсирован».',
+                    step: 1,
                   },
                 },
               ],
             },
             {
               type: 'row',
+              fields: [day('startDay', 'Даты смены'), day('endDay', 'Окончание смены')],
+            },
+            {
+              type: 'row',
               fields: [
-                integer('minAge', 'Возраст от, лет', false),
-                integer('maxAge', 'Возраст до, лет', false),
-                {
-                  name: 'season',
-                  label: 'Сезон',
-                  type: 'select',
-                  options: options(seasons),
-                  required: true,
-                },
+                integer('minAge', 'Возраст от, лет'),
+                integer('maxAge', 'Возраст до, лет'),
+                integer('price', 'Стоимость, ₽', 'Пусто — цена уточняется. Ноль — бесплатно.'),
               ],
             },
             {
@@ -208,35 +257,42 @@ export const Sessions: CollectionConfig = {
               fields: [
                 {
                   name: 'enrollment',
-                  label: 'Набор',
+                  label: 'Статус записи',
                   type: 'select',
                   options: options(enrollment),
                   defaultValue: 'announced',
                   required: true,
                 },
-                {
-                  ...remainingPlaces,
-                },
-                {
-                  name: 'bookingURL',
-                  label: 'Ссылка для записи',
-                  type: 'text',
-                  admin: { description: 'Обязательна при открытом наборе.' },
-                  validate: (v: string | null | undefined) =>
-                    !v || validBookingURL(v) || 'Введите HTTPS-ссылку.',
-                },
+                remainingPlaces,
               ],
             },
             {
+              name: 'bookingURL',
+              label: 'Ссылка для записи',
+              type: 'text',
+              admin: {
+                condition: (data, _siblingData, { user }) =>
+                  user?.role !== 'editor' || data.enrollment === 'open' || Boolean(data.bookingURL),
+                placeholder: 'https://',
+                description: 'При открытой записи сюда ведёт кнопка «Записаться».',
+              },
+              validate: (v: string | null | undefined) =>
+                !v || validBookingURL(v) || 'Введите HTTPS-ссылку.',
+            },
+            {
               name: 'dayCamp',
-              label: 'Дневная городская смена',
+              label: 'Дневная смена в городе',
               type: 'checkbox',
               defaultValue: false,
+              admin: {
+                description:
+                  'Отметьте для раздела «Городские проекты». Остальные смены появятся в «Выездных проектах».',
+              },
             },
             {
               name: 'sessionTheme',
               type: 'select',
-              label: 'Тема страницы заезда',
+              label: 'Оформление страницы',
               defaultValue: 'neutral',
               options: options({
                 neutral: 'Нейтральная (общая)',
@@ -246,20 +302,23 @@ export const Sessions: CollectionConfig = {
                 summer: seasons.summer,
               }),
               admin: {
-                description:
-                  'Меняет цвета и иллюстрации только на странице этого заезда. Сезон в календаре и фильтрах останется прежним.',
+                description: 'Меняет цвета и иллюстрации. Сезон для поиска выбирается отдельно.',
                 isClearable: false,
               },
             },
           ],
         },
         {
-          label: 'Вожатые',
+          label: 'Команда',
+          admin: {
+            description:
+              'Выберите людей из общей команды. Порядок в этом списке совпадает с порядком на странице.',
+          },
           fields: [
             {
               name: 'team',
               type: 'array',
-              label: 'Вожатые и команда заезда',
+              label: 'Команда проекта',
               labels: { singular: 'Участник команды', plural: 'Участники команды' },
               fields: [
                 {
@@ -270,9 +329,15 @@ export const Sessions: CollectionConfig = {
                       type: 'relationship',
                       relationTo: 'people',
                       required: true,
-                      label: 'Из команды лагеря',
+                      label: 'Сотрудник',
                     },
-                    { name: 'role', type: 'text', required: true, label: 'Роль в заезде' },
+                    {
+                      name: 'role',
+                      type: 'text',
+                      required: true,
+                      label: 'Роль на смене',
+                      admin: { placeholder: 'Например, старший вожатый' },
+                    },
                   ],
                 },
               ],
@@ -280,14 +345,13 @@ export const Sessions: CollectionConfig = {
           ],
         },
         {
-          label: 'Стоимость и скидки',
+          label: 'Услуги и скидки',
           fields: [
-            integer('price', 'Стоимость в рублях', false),
             {
               name: 'includedItems',
               type: 'array',
               label: 'Что входит в стоимость',
-              admin: tripRows,
+              admin: { ...tripRows, description: 'Каждую услугу добавляйте отдельной строкой.' },
               labels: { singular: 'Услуга', plural: 'Услуги' },
               fields: [{ name: 'text', type: 'text', label: 'Услуга', required: true }],
             },
@@ -300,7 +364,7 @@ export const Sessions: CollectionConfig = {
             {
               name: 'loyaltyOffers',
               type: 'array',
-              label: 'Предложения программы лояльности',
+              label: 'Скидки и условия',
               labels: { singular: 'Предложение', plural: 'Предложения' },
               admin: { ...tripRows, condition: (data) => Boolean(data.loyaltyEnabled) },
               fields: [
@@ -316,19 +380,25 @@ export const Sessions: CollectionConfig = {
             {
               name: 'discountUntil',
               type: 'text',
-              label: 'Скидки действуют до, включительно',
+              label: 'Последний день действия скидок',
               admin: {
                 condition: (data) => Boolean(data.loyaltyEnabled),
-                description: 'Дата в формате ГГГГ-ММ-ДД. Оставьте пустым, если срока нет.',
+                description: 'Оставьте пустым, если срок не ограничен.',
+                components: { Field: calendarDay },
               },
               validate: (v?: string | null) => !v || isCalendarDay(v) || 'Нужна календарная дата',
             },
           ],
         },
         {
-          label: 'Родителям',
+          label: 'Поездка',
           fields: [
-            { name: 'transfer', type: 'textarea', label: 'Трансфер' },
+            {
+              name: 'transfer',
+              type: 'textarea',
+              label: 'Трансфер',
+              admin: { description: 'Укажите точку сбора и маршрут туда и обратно.' },
+            },
             {
               name: 'meals',
               type: 'textarea',
@@ -338,7 +408,10 @@ export const Sessions: CollectionConfig = {
             {
               name: 'accommodation',
               type: 'textarea',
-              label: 'Особенности размещения на этом заезде',
+              label: 'Проживание на этой смене',
+              admin: {
+                description: 'Если оставить пустым, используем описание проживания на базе.',
+              },
             },
             {
               name: 'schedule',
@@ -347,13 +420,6 @@ export const Sessions: CollectionConfig = {
               admin: { description: 'Каждое событие с новой строки. Например, «9:30 Завтрак».' },
             },
             { name: 'preparation', type: 'textarea', label: 'Что взять и как подготовиться' },
-            {
-              name: 'guides',
-              label: 'Памятки и условия',
-              type: 'relationship',
-              relationTo: 'pages',
-              hasMany: true,
-            },
             {
               name: 'questions',
               label: 'Частые вопросы',
@@ -371,24 +437,39 @@ export const Sessions: CollectionConfig = {
     },
     {
       type: 'collapsible',
-      label: 'Архив и служебные данные',
-      admin: { initCollapsed: true },
+      label: 'Служебные настройки и архив',
+      admin: advancedSettings,
       fields: [
+        {
+          name: 'guides',
+          label: 'Прежние ссылки на памятки',
+          type: 'relationship',
+          relationTo: 'pages',
+          hasMany: true,
+          access: adminChanges,
+          admin: {
+            ...technicalField,
+            description: 'На странице смены теперь общая ссылка «Условия и документы».',
+          },
+        },
         {
           name: 'included',
           type: 'textarea',
+          access: adminChanges,
           label: 'Прежний текст об услугах и питании',
           admin: {
-            description: 'Перенесите актуальные услуги по одной во вкладку «Стоимость и скидки».',
+            ...technicalField,
+            description: 'Используется, пока не заполнен список на вкладке «Услуги и скидки».',
           },
         },
         {
           name: 'sourceNotes',
           type: 'textarea',
           label: 'Архивный текст для сверки условий',
-          access: { read: ({ req }) => Boolean(req.user) },
+          access: { ...adminChanges, read: administrator },
           admin: {
-            description: 'Виден только сотрудникам. Сверьте даты и цены перед публикацией.',
+            ...technicalField,
+            description: 'Виден только администратору. Сверьте даты и цены перед публикацией.',
           },
         },
         {
@@ -398,13 +479,13 @@ export const Sessions: CollectionConfig = {
               name: 'venueTitle',
               type: 'text',
               label: 'Место проведения на дату выбора',
-              admin: { readOnly: true },
+              admin: { ...technicalField, readOnly: true },
             },
             {
               name: 'venueLocality',
               type: 'text',
               label: 'Населённый пункт на дату выбора',
-              admin: { readOnly: true },
+              admin: { ...technicalField, readOnly: true },
             },
           ],
         },
@@ -414,6 +495,11 @@ export const Sessions: CollectionConfig = {
           type: 'text',
           defaultValue: 'Europe/Moscow',
           required: true,
+          admin: {
+            ...technicalField,
+            description: 'По этому времени определяются начало и завершение смены.',
+          },
+          access: adminChanges,
           validate: (value: string | undefined | null) => {
             try {
               if (value) {

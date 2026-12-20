@@ -1,4 +1,5 @@
 """Smoke-test server-rendered pages against the disposable HTTP test database."""
+import json
 import sys
 from urllib.parse import parse_qs, urlsplit
 
@@ -124,5 +125,42 @@ with sync_playwright() as pw:
     card.click()
     page.wait_for_url(origin + session_path)
     expect(page.locator('main a[href="/sessions#trips"]')).to_be_visible()
+    accounts = json.load(sys.stdin)
+    for role, credentials in accounts.items():
+        staff = browser.new_page(locale="ru-RU")
+        errors = []
+        staff.on("pageerror", lambda exc: errors.append(str(exc)))
+        response = staff.request.post(origin + "/api/users/login", data=credentials,
+                                      headers={"Origin": origin})
+        assert response.ok, (role, response.status)
+        staff.goto(origin + "/admin")
+        desk = staff.locator(".camp-desk")
+        expect(desk).to_be_visible()
+        assert ("Сотрудники и роли" in desk.inner_text()) == (role == "admin")
+        assert ("Без допуска к публикации" in desk.inner_text()) == (role == "admin")
+        expect(desk.locator('input[type="file"]')).to_have_attribute("multiple", "")
+        for width in (390, 1366):
+            staff.set_viewport_size({"width": width, "height": 900})
+            assert staff.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        if role == "editor":
+            # A quick edit must never publish the change or unpublish the current version.
+            row = desk.locator(f'.camp-project:has(a[href="/admin/collections/sessions/{session}"])')
+            row.locator("button").first.click()
+            row.locator('input[name="places"]').fill("6")
+            row.locator('button[type="submit"]').click()
+            expect(row.get_by_role("status")).to_contain_text("Черновик сохранён")
+            url = origin + "/api/sessions/" + session
+            draft = staff.request.get(url + "?draft=true&depth=0", headers={"Origin": origin}).json()
+            assert draft["_status"] == "draft" and draft["remainingPlaces"] == 6
+            public = page.request.get(url + "?depth=0").json()
+            assert public["_status"] == "published" and public.get("remainingPlaces") != 6
+        staff.goto(origin + "/admin/collections/sessions")
+        expect(staff.locator(f'tbody a[href="/admin/collections/sessions/{session}"]').first).to_be_visible()
+        staff.goto(origin + "/admin/collections/sessions/create")
+        staff.locator("#field-startDay").fill("2028-01-03")
+        expect(staff.locator("#field-endDay")).to_have_attribute("min", "2028-01-03")
+        assert not errors, (role, errors)
+        staff.context.close()
+    print("Admin and editor dashboards, calendars and draft isolation passed")
     browser.close()
     print("Browser passed", len(paths) * 4, "page/viewport combinations and keyboard/filter checks")

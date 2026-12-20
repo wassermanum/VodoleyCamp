@@ -2,87 +2,167 @@ import type { CollectionConfig, Field, Where } from 'payload'
 import { remainingPlaces } from './availability'
 import { publicContent } from '../access/content'
 import { validBookingURL } from '../lib/content/calendar'
-import { address, protectSlug } from './guards'
+import { protectSlug } from './guards'
+import { assignAddress, automaticAddress } from './addresses'
 import { importFields } from './import-fields'
 import { imagesField } from './Archive'
 
 const title: Field = { name: 'title', type: 'text', required: true, label: 'Заголовок' }
-const body: Field = { name: 'body', type: 'textarea', required: true, label: 'Текст' }
-const order: Field = { name: 'sortOrder', label: 'Порядок', type: 'number', defaultValue: 0 }
+const body: Field = {
+  name: 'body',
+  type: 'textarea',
+  required: true,
+  label: 'Текст',
+  admin: { rows: 7 },
+}
+const order: Field = {
+  name: 'sortOrder',
+  label: 'Порядок в списке',
+  type: 'number',
+  defaultValue: 0,
+  admin: {
+    position: 'sidebar',
+    condition: (_data, _siblingData, { user }) => user?.role === 'admin',
+    description: 'Меньшие числа показываются первыми.',
+  },
+}
 const program: Field = {
   name: 'program',
-  label: 'Связанная программа',
+  label: 'К какой программе относится',
   type: 'relationship',
   relationTo: 'programs',
 }
 const url: Field = {
   name: 'url',
-  label: 'Ссылка',
+  label: 'Ссылка для кнопки «Подробнее»',
   type: 'text',
-  validate: (v?: string | null) => !v || validBookingURL(v) || 'Нужен адрес HTTPS',
+  admin: { placeholder: 'https://' },
+  validate: (v?: string | null) =>
+    !v || validBookingURL(v) || 'Вставьте полную ссылку, начинающуюся с https://',
 }
 const shared = {
   access: publicContent(),
   versions: { drafts: true },
-  admin: { useAsTitle: 'title' },
 }
+const editorial = { useAsTitle: 'title', group: 'Страницы и новости' }
 export const News: CollectionConfig = {
   ...shared,
   slug: 'news',
   labels: { singular: 'Новость', plural: 'Новости' },
-  hooks: { beforeChange: [protectSlug] },
+  admin: {
+    ...editorial,
+    description: 'Три первые новости по дате появятся на главной странице.',
+    defaultColumns: ['title', 'publishedAt', '_status'],
+  },
+  hooks: { beforeValidate: [assignAddress], beforeChange: [protectSlug] },
   fields: [
     ...importFields,
     title,
-    address,
-    { name: 'publishedAt', type: 'date', label: 'Дата публикации', required: true, index: true },
-    { name: 'category', type: 'text', label: 'Рубрика' },
-    body,
+    { ...body, label: 'Текст новости' },
     imagesField(),
     {
-      name: 'documents',
-      type: 'relationship',
-      relationTo: 'documents',
-      hasMany: true,
-      label: 'Документы',
+      type: 'collapsible',
+      label: 'Рубрика, программа и вложения',
+      admin: { initCollapsed: true },
+      fields: [
+        { name: 'category', type: 'text', label: 'Рубрика' },
+        program,
+        {
+          name: 'documents',
+          type: 'relationship',
+          relationTo: 'documents',
+          hasMany: true,
+          label: 'Документы для скачивания',
+        },
+        url,
+      ],
     },
-    program,
-    url,
+    {
+      name: 'publishedAt',
+      type: 'date',
+      label: 'Дата новости',
+      required: true,
+      index: true,
+      defaultValue: () => new Date().toISOString(),
+      admin: {
+        position: 'sidebar',
+        date: { pickerAppearance: 'dayOnly', displayFormat: 'dd.MM.yyyy' },
+        description:
+          'Влияет на порядок новостей. Чтобы показать новость на сайте, нажмите «Опубликовать».',
+      },
+    },
+    automaticAddress,
   ],
 }
 export const Courses: CollectionConfig = {
   ...shared,
   slug: 'courses',
   labels: { singular: 'Городской проект', plural: 'Городские проекты' },
-  hooks: { beforeChange: [protectSlug] },
+  admin: {
+    ...editorial,
+    group: 'Проекты',
+    description:
+      'Городские лагеря, школы и студии. Проект можно анонсировать до уточнения расписания и цены.',
+    defaultColumns: ['title', 'period', 'remainingPlaces', '_status'],
+  },
+  hooks: { beforeValidate: [assignAddress], beforeChange: [protectSlug] },
   fields: [
     ...importFields,
-    title,
-    address,
-    order,
-    body,
-    imagesField(),
-    { name: 'period', type: 'text', label: 'Когда проходит' },
+    { ...title, label: 'Название проекта' },
+    { ...body, label: 'Чем займутся участники' },
+    {
+      name: 'period',
+      type: 'text',
+      label: 'Когда проходит',
+      admin: { placeholder: 'С сентября по май' },
+    },
     {
       name: 'groups',
-      label: 'Группы',
+      label: 'Расписание по группам',
+      admin: { description: 'Для каждой группы укажите возраст участников, время и адрес.' },
       type: 'array',
       labels: { singular: 'Группа', plural: 'Группы' },
       fields: [
-        { name: 'ages', type: 'text', label: 'Возраст', required: true },
-        { name: 'schedule', type: 'text', label: 'Дни недели и время', required: true },
-        { name: 'location', type: 'text', label: 'Место занятий', required: true },
+        {
+          name: 'ages',
+          type: 'text',
+          label: 'Возраст',
+          required: true,
+          admin: { placeholder: '13–17 лет' },
+        },
+        {
+          name: 'schedule',
+          type: 'text',
+          label: 'Дни недели и время',
+          required: true,
+          admin: { placeholder: 'По субботам с 15:00 до 17:00' },
+        },
+        { name: 'location', type: 'text', label: 'Адрес занятий', required: true },
       ],
     },
-    { name: 'fee', label: 'Стоимость и размер абонемента', type: 'text' },
+    {
+      name: 'fee',
+      label: 'Стоимость',
+      type: 'text',
+      admin: { description: 'Укажите цену в рублях и за какой период она действует.' },
+    },
     remainingPlaces,
-    url,
+    { ...url, label: 'Ссылка для записи' },
+    imagesField(),
+    order,
+    automaticAddress,
   ],
 }
 export const Reviews: CollectionConfig = {
   ...shared,
   slug: 'reviews',
   labels: { singular: 'Отзыв', plural: 'Отзывы' },
+  admin: {
+    ...editorial,
+    description:
+      'Для показа на сайте нужны публикация и разрешение администратора. После правок редактора разрешение нужно получить заново.',
+    defaultColumns: ['title', 'signature', 'year', 'approved', '_status'],
+  },
   access: {
     ...publicContent(),
     read: ({ req }): true | Where =>
@@ -92,16 +172,24 @@ export const Reviews: CollectionConfig = {
   },
   fields: [
     ...importFields,
-    title,
-    body,
-    imagesField(),
-    { name: 'signature', label: 'Подпись для публикации', type: 'text' },
-    { name: 'year', label: 'Год', type: 'number', min: 1900, max: 9999 },
+    {
+      ...title,
+      label: 'Заголовок отзыва',
+      admin: { description: 'Можно взять короткую фразу автора.' },
+    },
+    { ...body, label: 'Текст отзыва' },
+    { name: 'signature', label: 'Как подписать автора на сайте', type: 'text' },
+    { name: 'year', label: 'Год отзыва', type: 'number', min: 1900, max: 9999 },
     program,
+    imagesField(),
     order,
     {
       name: 'approved',
-      label: 'Разрешено публиковать',
+      label: 'Разрешить показ отзыва',
+      admin: {
+        position: 'sidebar',
+        condition: (_data, _siblingData, { user }) => user?.role === 'admin',
+      },
       type: 'checkbox',
       defaultValue: false,
       access: {
@@ -123,12 +211,30 @@ export const Videos: CollectionConfig = {
   ...shared,
   slug: 'videos',
   labels: { singular: 'Видеозапись', plural: 'Видео' },
+  admin: {
+    useAsTitle: 'title',
+    group: 'Файлы и альбомы',
+    description: 'Для публикации достаточно названия и ссылки на видео.',
+    defaultColumns: ['title', 'program', '_status'],
+  },
   fields: [
     ...importFields,
-    title,
-    { ...url, required: true },
-    order,
+    { ...title, label: 'Название видео' },
+    {
+      ...url,
+      label: 'Ссылка на видео',
+      required: true,
+      validate: (v?: string | null) =>
+        validBookingURL(v) || 'Вставьте ссылку на видео, начинающуюся с https://',
+    },
     program,
-    { name: 'clip', type: 'upload', relationTo: 'clips', label: 'Файл для просмотра на сайте' },
+    {
+      name: 'clip',
+      type: 'upload',
+      relationTo: 'clips',
+      label: 'Видео для просмотра на сайте',
+      admin: { description: 'При желании выберите готовый файл из библиотеки.' },
+    },
+    order,
   ],
 }

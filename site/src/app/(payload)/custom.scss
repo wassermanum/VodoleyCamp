@@ -1,0 +1,338 @@
+// Keep Payload controls and its theme switch intact outside the editorial desk.
+.camp-desk-link {
+  display: block;
+  padding: 0.65rem 0;
+  margin-bottom: 0.6rem;
+  font-weight: 650;
+}
+.camp-desk {
+  --desk-ink: #143b4a;
+  --desk-link: #006374;
+  --desk-accent: #006779;
+  --desk-hint: #526771;
+  --desk-tint: #e7f6f5;
+  --desk-line: #d7e3e5;
+  --desk-paper: #fff;
+  --desk-focus: #236bc2;
+  --desk-error: #ac3029;
+  width: 100%;
+  max-width: 101rem;
+  margin-inline: auto;
+  padding: 1.5rem var(--gutter-h) 5rem;
+  line-height: 1.5;
+  color: var(--desk-ink);
+  overflow-wrap: anywhere;
+
+  :is(h1, h2, p, ul) {
+    margin: 0;
+  }
+  h1 {
+    font-size: clamp(2rem, 4vw, 2.6rem);
+    font-weight: 650;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+  }
+  h2 {
+    font-size: 1.37rem;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    line-height: 1.3;
+  }
+  p {
+    margin-block: 0.65rem;
+  }
+  ul {
+    list-style: none;
+    padding: 0;
+  }
+  a {
+    color: var(--desk-link);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+    text-decoration-thickness: 1px;
+  }
+  button,
+  input {
+    font: inherit;
+    color: inherit;
+  }
+  button,
+  summary {
+    cursor: pointer;
+  }
+  button:disabled {
+    opacity: 0.72;
+    cursor: progress;
+  }
+  :is(a, button, summary, input):focus-visible {
+    outline: 3px solid var(--desk-focus);
+    outline-offset: 3px;
+  }
+  label {
+    display: block;
+    font-weight: 600;
+    min-width: 0;
+  }
+  input:not([type='file']) {
+    display: block;
+    width: 100%;
+    background: var(--desk-paper);
+    border: 1px solid var(--theme-elevation-450);
+    border-radius: 0.4rem;
+    padding: 0.65rem 0.75rem;
+    margin-top: 0.3rem;
+    min-height: 3rem;
+    font-weight: 400;
+    font-size: max(1rem, 16px);
+  }
+  input::placeholder {
+    color: var(--desk-hint);
+  }
+  [role='alert'] {
+    color: var(--desk-error);
+  }
+  [role='status']:not(:empty) {
+    margin-top: 0.65rem;
+    color: var(--desk-link);
+    font-weight: 550;
+  }
+  .camp-caption {
+    color: var(--desk-hint);
+    font-size: max(0.94rem, 14px);
+    font-weight: 400;
+  }
+  .camp-intro,
+  .camp-row,
+  .camp-role,
+  .camp-actions a,
+  .camp-groups,
+  .camp-project-line,
+  .camp-button {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .camp-intro {
+    justify-content: space-between;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+  }
+  .camp-role {
+    margin-bottom: 0.55rem;
+    color: var(--desk-hint);
+    font-weight: 600;
+    gap: 0.45rem;
+  }
+  .camp-row {
+    flex-wrap: wrap;
+  }
+  .camp-button,
+  .camp-actions a {
+    text-decoration: none;
+    justify-content: center;
+    color: var(--desk-link);
+    background: var(--desk-paper);
+    border: 1px solid var(--desk-line);
+    padding: 0.6rem 1rem;
+    border-radius: 0.55rem;
+    min-height: 3rem;
+    font-weight: 600;
+  }
+  .camp-actions {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.8rem;
+    margin-top: 0.9rem;
+  }
+  .camp-actions a {
+    min-height: 4rem;
+    line-height: 1.25;
+    justify-content: flex-start;
+    background: var(--desk-tint);
+    border-color: transparent;
+  }
+  .camp-actions svg {
+    flex: none;
+  }
+  .camp-actions a:hover,
+  .camp-button:hover {
+    border-color: var(--desk-link);
+    background-color: var(--desk-tint);
+  }
+  .camp-primary,
+  .camp-primary:hover {
+    background: var(--desk-accent);
+    color: #fff;
+    border-color: transparent;
+  }
+  .camp-primary:hover {
+    background: #005368;
+  }
+  .camp-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.95fr) minmax(19rem, 1fr);
+    gap: clamp(1rem, 2vw, 2rem);
+    margin-top: 1.6rem;
+  }
+  .camp-box,
+  .camp-help {
+    border: 1px solid var(--desk-line);
+    background: var(--desk-paper);
+    border-radius: 0.9rem;
+    padding: clamp(1rem, 1.65vw, 1.65rem);
+    margin-bottom: 1.35rem;
+  }
+  .camp-groups {
+    margin-top: 0.8rem;
+    border-bottom: 1px solid var(--desk-line);
+    gap: 1.3rem;
+  }
+  .camp-groups button {
+    background: none;
+    border: 0;
+    min-height: 3rem;
+    border-bottom: 3px solid transparent;
+    padding: 0.55rem 0;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: left;
+    color: var(--desk-hint);
+  }
+  .camp-groups button[aria-pressed='true'] {
+    border-color: var(--desk-link);
+    color: var(--desk-link);
+  }
+  .camp-list {
+    margin-bottom: 0.5rem;
+  }
+  .camp-project {
+    padding: 1.1rem 0;
+    border-bottom: 1px solid var(--desk-line);
+  }
+  .camp-project-line {
+    justify-content: space-between;
+    align-items: center;
+  }
+  .camp-project-line button {
+    flex: none;
+  }
+  .camp-name {
+    display: block;
+    font-weight: 650;
+    font-size: 1.14rem;
+    margin: 0.13rem 0 0.22rem;
+    color: var(--desk-ink);
+    text-decoration: none;
+  }
+  .camp-name:hover,
+  .camp-menu a:hover {
+    color: var(--desk-link);
+    text-decoration: underline;
+  }
+  .camp-edit {
+    padding-top: 1rem;
+  }
+  .camp-inputs {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 1rem;
+  }
+  .camp-menu {
+    margin-top: 0.65rem;
+  }
+  .camp-menu a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.7rem;
+    min-height: 3rem;
+    padding: 0.45rem 0;
+    text-decoration: none;
+  }
+  .camp-menu strong {
+    font-variant-numeric: tabular-nums;
+    color: var(--desk-ink);
+  }
+  .camp-menu li + li {
+    border-top: 1px solid var(--desk-line);
+  }
+  .camp-folders {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2rem;
+  }
+  .camp-folders li:nth-child(2) {
+    border-top: none;
+  }
+  .camp-more {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.9rem;
+    font-weight: 550;
+  }
+  .camp-help summary {
+    font-weight: 600;
+  }
+  .camp-help ol {
+    padding-left: 1.5rem;
+    line-height: 1.65;
+  }
+  .camp-inbox :is(label, button) {
+    margin: 1rem 0;
+  }
+  .camp-inbox button {
+    width: 100%;
+  }
+  .camp-results {
+    max-height: 17rem;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .camp-results li {
+    padding: 0.4rem 0.3rem;
+  }
+  @media (max-width: 1150px) {
+    .camp-actions {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .camp-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 600px) {
+    .camp-project-line {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+    .camp-actions a {
+      padding: 0.65rem;
+      gap: 0.45rem;
+    }
+    .camp-inputs,
+    .camp-folders {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .camp-folders li:nth-child(2) {
+      border-top: 1px solid var(--desk-line);
+    }
+  }
+  @media (max-width: 430px) {
+    .camp-actions {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.5rem;
+    }
+    .camp-actions a {
+      min-height: 3.3rem;
+    }
+  }
+}
+[data-theme='dark'] .camp-desk {
+  --desk-ink: #e7f1f3;
+  --desk-link: #8ddcde;
+  --desk-line: #354a52;
+  --desk-hint: #bacbd0;
+  --desk-paper: #172329;
+  --desk-tint: #1b363e;
+  --desk-focus: #a6d0ff;
+  --desk-error: #ffb1a6;
+}

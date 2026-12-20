@@ -14,7 +14,14 @@ export const Users: CollectionConfig = {
   slug: 'users',
   labels: { singular: 'Сотрудник', plural: 'Сотрудники' },
   auth: true,
-  admin: { useAsTitle: 'email' },
+  admin: {
+    useAsTitle: 'email',
+    group: 'Управление',
+    hidden: ({ user }) => user?.role !== 'admin',
+    defaultColumns: ['email', 'role', 'updatedAt'],
+    description:
+      'Редактор работает с материалами сайта. Администратор также управляет сотрудниками, настройками и допуском файлов к публикации.',
+  },
   access: {
     create: admin,
     delete: admin,
@@ -70,6 +77,10 @@ export const Users: CollectionConfig = {
         { label: 'Редактор', value: 'editor' },
       ],
       access: { update: ({ req }) => req.user?.role === 'admin' },
+      admin: {
+        description:
+          'Для повседневной работы с проектами, новостями и фотографиями выберите роль «Редактор».',
+      },
     },
   ],
 }

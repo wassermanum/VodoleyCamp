@@ -1,6 +1,6 @@
 import type { CollectionConfig, Field } from 'payload'
 import path from 'node:path'
-import { admin, staff } from '../access/content'
+import { admin } from '../access/content'
 import { guardUpload, protectUpload, replacementGuide } from './guards'
 
 export const imagesField = (): Field => ({
@@ -15,8 +15,8 @@ export const imagesField = (): Field => ({
 export const ArchiveEntries: CollectionConfig = {
   slug: 'archive-entries',
   labels: { singular: 'Источник', plural: 'Архив старого сайта' },
-  admin: { useAsTitle: 'title', group: 'Перенос', defaultColumns: ['title', 'source', 'kind'] },
-  access: { read: staff, create: () => false, update: () => false, delete: () => false },
+  admin: { useAsTitle: 'title', group: 'Управление', defaultColumns: ['title', 'source', 'kind'] },
+  access: { read: admin, create: () => false, update: () => false, delete: () => false },
   fields: [
     { type: 'text', name: 'source', label: 'Исходный путь', unique: true, required: true },
     { type: 'text', name: 'title', label: 'Заголовок', required: true },
@@ -35,7 +35,11 @@ export const ArchiveEntries: CollectionConfig = {
 export const Clips: CollectionConfig = {
   slug: 'clips',
   labels: { singular: 'Видеофайл', plural: 'Видеофайлы' },
-  admin: { useAsTitle: 'title' },
+  admin: {
+    useAsTitle: 'title',
+    group: 'Файлы и альбомы',
+    hidden: ({ user }) => user?.role !== 'admin',
+  },
   access: {
     create: admin,
     update: admin,

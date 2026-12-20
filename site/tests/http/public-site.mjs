@@ -478,14 +478,17 @@ try {
   assert.match(await visibleText('/parents/' + slug), /Контрольный PDF/)
   assert.match(await visibleText('/info'), /Контрольный PDF/)
   if (process.env.BROWSER_CHECK === '1') {
+    const editor = { email: 'editor-' + account.email, password: randomUUID() }
+    await create('users', { ...editor, role: 'editor' })
     const browser = spawn(
       'python',
       ['tests/http/browser.py', origin, slug, String(first.id), day(10).slice(0, 4)],
       {
-        stdio: 'inherit',
+        stdio: ['pipe', 'inherit', 'inherit'],
         windowsHide: true,
       },
     )
+    browser.stdin.end(JSON.stringify({ admin: account, editor }))
     const [exit] = await once(browser, 'exit')
     assert.equal(exit, 0, 'Browser checks')
   }

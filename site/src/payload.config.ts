@@ -20,10 +20,35 @@ const dirname = path.dirname(fileURLToPath(import.meta.url))
 const settings = runtime(process.env)
 export default buildConfig({
   cookiePrefix: process.env.TRIAL_BUILD === '1' ? 'vodoley-trial' : 'payload',
-  i18n: { fallbackLanguage: 'ru', supportedLanguages: { ru } },
+  i18n: {
+    fallbackLanguage: 'ru',
+    supportedLanguages: { ru },
+    translations: {
+      ru: {
+        general: {
+          addLabel: 'Добавить · {{label}}',
+          addNewLabel: 'Добавить · {{label}}',
+          creatingNewLabel: 'Новая запись · {{label}}',
+          createNewLabel: 'Добавить · {{label}}',
+          noLabel: 'Не указано',
+          or: 'или',
+        },
+      },
+    },
+  },
   serverURL: settings.origin,
   email: emailTransport(process.env),
-  admin: { user: Users.slug, importMap: { baseDir: dirname } },
+  admin: {
+    user: Users.slug,
+    dateFormat: 'dd.MM.yyyy, HH:mm',
+    importMap: { baseDir: dirname },
+    meta: { titleSuffix: ' · Водолей' },
+    components: {
+      graphics: { Logo: '/admin/Identity#CampLogo', Icon: '/admin/Identity#CampIcon' },
+      beforeNavLinks: ['/admin/Identity#DeskLink'],
+      views: { dashboard: { Component: '/admin/Dashboard#Dashboard' } },
+    },
+  },
   collections: [
     Users,
     Media,
@@ -41,8 +66,14 @@ export default buildConfig({
     Clips,
     Videos,
     ArchiveEntries,
-  ],
-  globals: [Homepage, SiteSettings],
+  ].map((collection) => ({
+    ...collection,
+    admin: { ...collection.admin, hideAPIURL: true },
+  })),
+  globals: [Homepage, SiteSettings].map((global) => ({
+    ...global,
+    admin: { ...global.admin, hideAPIURL: true },
+  })),
   editor: lexicalEditor(),
   secret: settings.secret,
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },
