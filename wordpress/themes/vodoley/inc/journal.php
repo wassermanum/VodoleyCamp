@@ -188,8 +188,7 @@ function vdt_body(?string $html): void {
     if (trim((string) $html) === '') {
         return;
     }
-    $body = has_blocks($html) ? do_blocks($html) : wpautop($html);
-    $body = wp_kses_post(do_shortcode(shortcode_unautop($body)));
+    $body = function_exists('vdc_render_body') ? vdc_render_body($html) : wp_kses_post(wpautop($html));
     if (function_exists('vdc_media_filter_html')) {
         $body = vdc_media_filter_html($body);
     }

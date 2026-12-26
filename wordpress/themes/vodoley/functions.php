@@ -5,6 +5,7 @@ require_once __DIR__ . '/inc/journal.php';
 require_once __DIR__ . '/inc/media.php';
 require_once __DIR__ . '/inc/projects.php';
 require_once __DIR__ . '/inc/session.php';
+require_once __DIR__ . '/inc/widgets.php';
 
 add_action('after_setup_theme', function () {
     add_theme_support('title-tag');

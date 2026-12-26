@@ -57,6 +57,7 @@ $reviews = array_slice(vdc_all('reviews'), 0, 3);
         <p>Готовим новые проекты. <a href="<?php echo esc_url(home_url('/contact')); ?>">Уточнить даты</a></p>
     <?php endif; ?>
 </section>
+<?php vdt_widget_area('home'); ?>
 <?php if ($news): ?>
     <section class="journal-section">
         <?php vdt_section('Наши новости', '/news', 'Все новости'); ?>

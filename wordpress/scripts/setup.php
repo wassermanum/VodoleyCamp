@@ -12,6 +12,13 @@ if (!is_blog_installed()) {
     $result=wp_install('Водолей',$user,$email,false,'',$pass,'ru_RU');
     if (is_wp_error($result)) throw new Exception($result->get_error_message());
     wp_set_current_user($result['user_id']);
+    // Keep the generic sample widgets from being assigned to the new theme's footer.
+    // This block runs only on a brand new install, before any editor can place widgets.
+    $inactive = [];
+    foreach (wp_get_sidebars_widgets() as $widgets) {
+        if (is_array($widgets)) $inactive = array_merge($inactive, $widgets);
+    }
+    wp_set_sidebars_widgets(['wp_inactive_widgets' => array_unique($inactive)]);
     foreach (get_posts(['post_type'=>['post','page'],'post_status'=>['publish','draft'],'numberposts'=>-1]) as $p) {
         wp_delete_post($p->ID,true);
     }

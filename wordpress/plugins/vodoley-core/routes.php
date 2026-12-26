@@ -174,52 +174,29 @@ function vdc_send_album_frames(int $id): never {
     wp_send_json($data,!empty($data['frames']) ? 200 : 404);
 }
 
-function vdc_sitemap(): never {
-    header('Content-Type: application/xml; charset=UTF-8');
-    header('X-Robots-Tag: noindex');
-    echo vdc_sitemap_xml();
-    exit;
-}
-function vdc_sitemap_xml(): string {
-    $links=[];
-    if (get_option('blog_public')) {
-        $links[home_url('/')]=true;
-        foreach (VDC_SECTIONS as $path=>$title) $links[home_url('/'.$path)]=true;
-        foreach (['sessions','pages','courses','people','news','albums'] as $key) {
-            foreach (vdc_all($key) as $row) {
-                if (!vdc_visible($row['id'])) continue;
-                $links[vdc_url($row)]=true;
-                if ($key==='sessions' && $row['enrollment']!=='cancelled') {
-                    $s=vdc_session($row);
-                    if ($s['year'] && isset(vdc_seasons()[$s['season']])) $links[home_url('/seasons/'.$s['year'].'/'.$s['season'])]=true;
-                }
-            }
-        }
-    }
-    $xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
-    foreach (array_keys($links) as $url) $xml.='<url><loc>'.esc_xml($url).'</loc></url>';
-    return $xml.'</urlset>';
-}
-function vdc_own_seo(): bool {
-    return !defined('WPSEO_VERSION') && !defined('RANK_MATH_VERSION') && apply_filters('vdc_use_builtin_seo',true);
-}
-add_filter('wp_sitemaps_enabled', static fn($enabled)=>vdc_own_seo()?false:$enabled);
-add_filter('robots_txt', static function ($txt, $public) {
-    if (!vdc_own_seo()) return $txt;
-    if (!$public) return "User-agent: *\nDisallow: /\n";
-    return $txt."\nSitemap: ".home_url('/sitemap.xml')."\n";
-},20,2);
+require_once __DIR__.'/seo.php';
 
 // Resolve clean project URLs before WordPress interprets year, page or category as archive variables.
 add_action('parse_request', static function ($wp) {
     if (is_admin() || isset($wp->query_vars['rest_route'])) return;
     $path=trim($wp->request,'/');
-    if ($path==='sitemap.xml' && vdc_own_seo()) vdc_sitemap();
+    if (isset($wp->query_vars['sitemap'])) return;
     $route=vdc_route_path($path);
     if (!$route) return;
     $GLOBALS['vdc_route']=$route+['id'=>0,'path'=>$path];
     if (!isset($_GET['pg']) && isset($_GET['page']) && is_scalar($_GET['page'])) $_GET['pg']=absint($_GET['page']);
-    $wp->query_vars=['post_type'=>'post','posts_per_page'=>1,'no_found_rows'=>true];
+    // Give SEO, forms and other integrations the actual queried object. A directory
+    // has no post: never let the latest news item stand in for one.
+    $id=$route['id']??0;
+    $type=$id ? get_post_type($id) : null;
+    $wp->query_vars=['posts_per_page'=>1,'ignore_sticky_posts'=>true,'no_found_rows'=>true];
+    if ($type) {
+        $wp->query_vars['post_type']=$type;
+        $wp->query_vars[$type==='page'?'page_id':'p']=$id;
+    } else {
+        $wp->query_vars['post__in']=[0];
+    }
+    vdc_seo_route($GLOBALS['vdc_route']);
     remove_action('template_redirect','redirect_canonical');
     remove_action('wp_head','rel_canonical');
     remove_action('wp_head','wp_shortlink_wp_head');
@@ -251,29 +228,3 @@ add_action('template_redirect',static function () {
     if ($wp_query->is_preview) nocache_headers();
     status_header(200);
 },2);
-add_filter('pre_get_document_title',static function ($title) {
-    global $vdc_route;
-    if (!$vdc_route || !vdc_own_seo()) return $title;
-    $kind=$vdc_route['kind'];
-    if ($kind==='home') return 'Водолей — детский лагерь';
-    $item=vdc_get($vdc_route['id']);
-    $name=$item['title']??VDC_SECTIONS[$kind]??'Страница не найдена';
-    if ($kind==='season') $name=vdc_seasons()[$vdc_route['season']].' '.$vdc_route['year'];
-    if ($item && $kind==='session') {
-        $s=vdc_session($item);
-        $name=$s['title'].' · '.$s['period'];
-    }
-    return $name.' · Водолей';
-});
-add_action('wp_head',static function () {
-    global $vdc_route;
-    if (!$vdc_route || $vdc_route['kind']==='404' || !vdc_own_seo()) return;
-    $description='Городские и выездные проекты «Водолея» для детей и подростков. Программы, даты, фотографии и отзывы.';
-    $item=vdc_get($vdc_route['id']);
-    if ($item && $vdc_route['kind']==='session') $description=vdc_get((int)$item['program'])['summary']??$description;
-    elseif (!empty($item['body'])) $description=wp_trim_words(wp_strip_all_tags($item['body']),26);
-    $query=array_filter(array_intersect_key($_GET,array_flip(['pg','program','category','season','year','age'])), 'is_scalar');
-    $canonical=add_query_arg($query,home_url('/'.$vdc_route['path']));
-    echo '<link rel="canonical" href="'.esc_url($canonical).'">'.PHP_EOL;
-    echo '<meta name="description" content="'.esc_attr($description).'">'.PHP_EOL;
-},3);

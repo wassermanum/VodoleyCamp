@@ -40,5 +40,6 @@ $intro = implode(' · ', array_filter([$item['period'] ?? '', $places]));
             <?php vdt_body($item['body']); ?>
         </section>
     <?php endif; ?>
+    <?php vdt_project_widgets((int) $item['id']); ?>
     <?php vdt_parents(); ?>
 </div>

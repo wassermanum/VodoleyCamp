@@ -41,6 +41,7 @@ $place = implode(', ', array_filter(vdt_trip_place($session, $venue)));
     <nav class="expedition-index" aria-label="Разделы смены" hidden></nav>
     <?php
     vdt_body($session['body'] ?? '');
+    vdt_project_widgets((int) $session['id']);
     vdt_program($program, $session);
     vdt_included($session);
     require dirname(__DIR__) . '/parts/session-extra.php';

@@ -1,4 +1,4 @@
-.vdc-editor {
+.vdc-editor, #vdc_widgets .inside {
   container-type: inline-size;
   --line: #dcdcde;
 }

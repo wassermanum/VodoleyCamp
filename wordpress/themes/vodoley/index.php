@@ -78,4 +78,11 @@ switch ($kind) {
             the_posts_navigation();
         }
 }
+if ($kind === 'session' || $kind === 'course') {
+    vdt_project_widgets((int) $item['id']);
+    vdt_widget_area('project');
+} elseif ($kind === 'sessions' || $kind === 'contact') {
+    vdt_widget_area($kind);
+}
+vdt_widget_area('footer');
 get_footer();

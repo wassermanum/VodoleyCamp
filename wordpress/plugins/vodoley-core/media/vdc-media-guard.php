@@ -5,6 +5,27 @@
  */
 defined('ABSPATH') || exit;
 
+// These endpoints may finish before WordPress renders a template. WP Fastest
+// Cache starts an HTML output buffer while regular plugins are still loading.
+// Its later page-exclusion hook can append a comment to JSON or binary bytes.
+function vdc_guard_machine_response(string $uri, array $query): bool {
+    $path = rawurldecode(explode('?', $uri, 2)[0]);
+    return (bool) preg_match('~/(?:vdc-file(?:/|$)|wp-json(?:/|$)|photos/[^/]+/frames/?$|[^/]*sitemap[^/]*\.xml/?$|robots\.txt$)~i', $path)
+        || isset($query['vdc_frames']) || isset($query['rest_route'])
+        || isset($query['sitemap']) || isset($query['sitemap_n']);
+}
+
+if (!is_admin() && vdc_guard_machine_response($_SERVER['REQUEST_URI'] ?? '', $_GET)) {
+    if (!defined('DONOTCACHEPAGE')) define('DONOTCACHEPAGE', true);
+    // Per-request read filter only. Preserve the plugin's other settings.
+    add_filter('option_WpFastestCache', static function ($value) {
+        $options = is_string($value) ? json_decode($value) : null;
+        if (!is_object($options) || !isset($options->wpFastestCacheStatus)) return $value;
+        unset($options->wpFastestCacheStatus);
+        return wp_json_encode($options);
+    });
+}
+
 // Keep this independent of the regular plugin. If its files or private storage
 // disappear, WordPress must not resume writing new files into public uploads.
 function vdc_guard_ready(): bool {
