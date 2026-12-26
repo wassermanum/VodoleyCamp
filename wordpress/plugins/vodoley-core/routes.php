@@ -51,8 +51,14 @@ function vdc_album_frames(int $id,int $page): array {
     return compact('frames','total','page','pageSize');
 }
 
+function vdc_preview_environment(): bool {
+    if (wp_get_environment_type()==='local') return true;
+    return wp_get_environment_type()==='staging' && defined('VDC_STAGING_PREVIEW') && VDC_STAGING_PREVIEW
+        && is_ssl() && wp_parse_url(home_url(), PHP_URL_SCHEME)==='https'
+        && strtolower($_SERVER['HTTP_HOST']??'')===strtolower(wp_parse_url(home_url(), PHP_URL_HOST));
+}
 function vdc_site_preview(): bool {
-    return !is_admin() && wp_get_environment_type()==='local' && get_option('vdc_import_preview')
+    return !is_admin() && vdc_preview_environment() && get_option('vdc_import_preview')
         && current_user_can('edit_others_posts') && !get_user_meta(get_current_user_id(),'_vdc_public_view',true);
 }
 
@@ -65,14 +71,14 @@ add_action('admin_bar_menu', static function ($bar) {
     if ($item && current_user_can('edit_post',$item)) {
         $bar->add_node(['id'=>'vdc_edit','title'=>'Изменить материал','href'=>get_edit_post_link($item,'raw')]);
     }
-    if (wp_get_environment_type()!=='local' || !get_option('vdc_import_preview') || !current_user_can('edit_others_posts')) return;
+    if (!vdc_preview_environment() || !get_option('vdc_import_preview') || !current_user_can('edit_others_posts')) return;
     $bar->add_node(['id'=>'vdc_view','title'=>get_user_meta(get_current_user_id(),'_vdc_public_view',true)
         ? 'Показать черновики' : 'Видны черновики · смотреть как гость',
         'href'=>wp_nonce_url(admin_url('admin-post.php?action=vdc_view'),'vdc_view')]);
 },100);
 add_action('admin_post_vdc_view', static function () {
     check_admin_referer('vdc_view');
-    if (!current_user_can('edit_others_posts')) wp_die('Нет доступа.');
+    if (!vdc_preview_environment() || !current_user_can('edit_others_posts')) wp_die('Нет доступа.');
     $id=get_current_user_id();
     update_user_meta($id,'_vdc_public_view', (int)!get_user_meta($id,'_vdc_public_view',true));
     wp_safe_redirect(home_url('/'));

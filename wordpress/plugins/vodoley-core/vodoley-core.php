@@ -7,7 +7,7 @@
  * Requires at least: 6.6
  */
 defined('ABSPATH') || exit;
-if (wp_get_environment_type()==='local') {
+if (in_array(wp_get_environment_type(), ['local','staging'], true)) {
     add_filter('pre_option_show_avatars', static fn()=>'0');
 }
 

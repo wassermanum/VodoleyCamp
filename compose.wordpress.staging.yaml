@@ -1,0 +1,67 @@
+name: vodoley-wp-stage
+services:
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    logging: {driver: local}
+    environment:
+      MARIADB_DATABASE: vodoley
+      MARIADB_USER: vodoley
+      MARIADB_PASSWORD: ${VDC_DB_PASSWORD:?Missing DB password}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 48
+  web:
+    image: wordpress:7.2-php8.3-apache
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: {driver: local}
+    ports:
+      - "127.0.0.1:${VDC_PORT:-9083}:80"
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_USER: vodoley
+      WORDPRESS_DB_NAME: vodoley
+      WORDPRESS_DB_PASSWORD: ${VDC_DB_PASSWORD:?Missing DB password}
+      VDC_PRIVATE_DIR: /var/vodoley-private
+      VDC_URL: ${VDC_URL:?Missing staging HTTPS URL}
+      WORDPRESS_CONFIG_EXTRA: |
+        define('VDC_PRIVATE_DIR', getenv('VDC_PRIVATE_DIR'));
+        define('WP_HOME', getenv('VDC_URL'));
+        define('WP_SITEURL', WP_HOME);
+        define('DISALLOW_FILE_EDIT', true);
+        define('WP_ENVIRONMENT_TYPE', 'staging');
+        define('VDC_STAGING_PREVIEW', true);
+        define('FORCE_SSL_ADMIN', true);
+        define('WP_POST_REVISIONS', 20);
+        define('WP_DEBUG_DISPLAY', false);
+        define('WP_AUTO_UPDATE_CORE', 'minor');
+        if (PHP_SAPI !== 'cli' && (!isset($$_SERVER['HTTPS']) || $$_SERVER['HTTPS'] !== 'on'
+          || strtolower($$_SERVER['HTTP_HOST'] ?? '') !== strtolower(parse_url(WP_HOME, PHP_URL_HOST)))) {
+            http_response_code(403);
+            exit;
+        }
+    volumes:
+      - core:/var/www/html
+      - files:/var/vodoley-private
+      - ./wordpress/themes/vodoley:/var/www/html/wp-content/themes/vodoley:ro
+      - ./wordpress/plugins/vodoley-core:/var/www/html/wp-content/plugins/vodoley-core:ro
+      - ./wordpress/plugins/vodoley-core/media/vdc-media-guard.php:/var/www/html/wp-content/mu-plugins/vdc-media-guard.php:ro
+      - ./wordpress/scripts:/opt/vodoley:ro
+      - ./wordpress/uploads.ini:/usr/local/etc/php/conf.d/vodoley.ini:ro
+    healthcheck:
+      test: ["CMD-SHELL", "test -s /var/www/html/wp-config.php && php -r 'exit(@fsockopen(\"127.0.0.1\", 80) ? 0 : 1);'"]
+      interval: 5s
+      timeout: 5s
+      retries: 36
+volumes:
+  db:
+  files:
+  core:
