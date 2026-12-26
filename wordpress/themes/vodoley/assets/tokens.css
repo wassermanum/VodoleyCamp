@@ -1,0 +1,22 @@
+:root {
+  --ink: #143f51;
+  --body: #314f59;
+  --paper: #fffdf6;
+  --sheet: #fffffc;
+  --line: #cddfdc;
+  --muted: #516c73;
+  --link: #006f80;
+  --action: #007f93;
+  --active: #006579;
+  --mist: #e3f5f4;
+  --sky: #c4eeef;
+  --leaf: #c5d937;
+  --sun: #f2ad24;
+  --coral: #ed6a60;
+  --display: 'Cormorant Garamond', Georgia, serif;
+  --sans: 'Source Sans 3', 'Segoe UI', sans-serif;
+  --small: 0.9375rem;
+  --copy: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+  --radius: 1.125rem;
+  --shadow: 0 8px 28px #16475612;
+}

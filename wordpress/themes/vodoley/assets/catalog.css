@@ -1,0 +1,100 @@
+.session-catalog .page-head {
+  padding: clamp(1.75rem, 3vw, 2.75rem) 0 1.5rem;
+}
+.session-catalog .head-spot {
+  width: clamp(4rem, 7vw, 6rem);
+  height: clamp(3rem, 5vw, 4.5rem);
+}
+.session-catalog .page-head p {
+  margin-bottom: 0;
+}
+.session-catalog .filter {
+  margin-bottom: 1.65rem;
+}
+.session-catalog :is(section, #filter) {
+  scroll-margin-top: 1.5rem;
+}
+.session-catalog .project-nav {
+  margin: 0;
+}
+.session-catalog .arrival-copy {
+  overflow-wrap: anywhere;
+}
+.session-catalog section {
+  margin-top: clamp(1.75rem, 3vw, 2.75rem);
+}
+.session-catalog h2 {
+  font-size: clamp(2rem, 3.2vw, 2.875rem);
+  margin-bottom: 1.25rem;
+}
+.session-catalog h2 span {
+  color: var(--link);
+  margin-left: 0.1em;
+}
+.session-catalog section + section {
+  border-top: 1px solid var(--line);
+  padding-top: clamp(1.75rem, 3vw, 2.75rem);
+}
+.session-grid .arrival-copy {
+  min-width: 0;
+}
+.session-grid .arrival-copy h3 {
+  min-height: 0;
+}
+.session-grid .arrival-copy small + span {
+  display: block;
+  margin-top: 0.5rem;
+}
+.session-grid a:hover h3 {
+  color: var(--link);
+}
+@media (min-width: 541px) and (max-width: 1000px) {
+  .session-catalog .session-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .session-catalog .session-grid a {
+    flex-direction: column;
+    align-items: stretch;
+    position: relative;
+    padding: 0;
+    gap: 0.75rem;
+  }
+  .session-catalog .session-grid .card-art {
+    flex: none;
+    aspect-ratio: 1.7;
+  }
+  .session-catalog .session-grid .arrival-copy {
+    padding: 0;
+  }
+  .session-catalog section .session-grid a {
+    padding: 0.625rem;
+  }
+  .session-catalog section .arrival-copy {
+    padding: 0 0.625rem 0.625rem;
+  }
+  .session-catalog section .arrow {
+    position: absolute;
+    bottom: 1.25rem;
+    right: 1rem;
+  }
+}
+@media (max-width: 640px) {
+  .session-catalog .session-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+  .session-catalog .filter > a {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 1000px) {
+  .session-catalog section .arrival-copy small:last-child {
+    padding-right: 1.5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .session-grid a:hover,
+  .session-grid a:hover .arrow {
+    transform: none;
+  }
+}

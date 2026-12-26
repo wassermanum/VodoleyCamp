@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+compose=(docker compose --env-file wordpress/.env -p vodoley-wp -f compose.wordpress.yaml)
+web() { "${compose[@]}" exec -T -u www-data web "$@"; }
+web find wp-content/plugins/vodoley-core wp-content/themes/vodoley /opt/vodoley /opt/checks -name '*.php' -exec php -l '{}' +
+web php /opt/checks/catalog.php
+web php /opt/checks/editor.php
+web php wp-content/plugins/vodoley-core/media/tests/access.php

@@ -1,0 +1,70 @@
+<?php
+defined('ABSPATH') || exit;
+
+require_once __DIR__ . '/inc/journal.php';
+require_once __DIR__ . '/inc/media.php';
+require_once __DIR__ . '/inc/projects.php';
+require_once __DIR__ . '/inc/session.php';
+
+add_action('after_setup_theme', function () {
+    add_theme_support('title-tag');
+    add_theme_support('post-thumbnails');
+    add_theme_support('html5', ['gallery', 'caption', 'script', 'style', 'search-form']);
+    register_nav_menus(['primary' => 'Основное меню', 'footer' => 'Меню в подвале']);
+});
+
+function vdt_route(): array {
+    global $vdc_route;
+    return (array) $vdc_route + ['kind' => 'native', 'id' => 0];
+}
+
+// Only use files declared by the active theme for this post type.
+function vdt_session_template(): string {
+    $route = vdt_route();
+    if ($route['kind'] !== 'session' || !$route['id']) {
+        return '';
+    }
+    $slug = get_page_template_slug($route['id']);
+    if (!$slug || validate_file($slug) || !isset(wp_get_theme()->get_page_templates(null, 'vdc_session')[$slug])) {
+        return '';
+    }
+    return $slug;
+}
+
+add_action('wp_enqueue_scripts', function () {
+    $version = wp_get_theme()->get('Version');
+    $layers = ['journal-fonts', 'tokens', 'base', 'home', 'inner', 'responsive', 'sections',
+        'opening', 'seasons', 'trip', 'viewer'];
+    if (vdt_route()['kind'] === 'sessions') {
+        $layers[] = 'catalog';
+    }
+    foreach ($layers as $name) {
+        wp_enqueue_style('vodoley-' . $name, get_theme_file_uri("assets/$name.css"), [], $version);
+    }
+    wp_enqueue_style('vodoley', get_stylesheet_uri(), [], $version);
+    foreach (['journal', 'viewer'] as $name) {
+        wp_enqueue_script('vodoley-' . $name, get_theme_file_uri("assets/$name.js"), [], $version, true);
+    }
+    $template = vdt_session_template();
+    if ($template) {
+        $base = substr($template, 0, -4);
+        foreach (['css', 'js'] as $ext) {
+            $file = "$base.$ext";
+            if (!is_file(get_theme_file_path($file))) {
+                continue;
+            }
+            $stamp = (string) filemtime(get_theme_file_path($file));
+            if ($ext === 'css') {
+                wp_enqueue_style('vodoley-special', get_theme_file_uri($file), ['vodoley'], $stamp);
+            } else {
+                wp_enqueue_script('vodoley-special', get_theme_file_uri($file), [], $stamp, true);
+            }
+        }
+    }
+});
+
+add_action('wp_head', function () {
+    if (!has_site_icon()) {
+        echo '<link rel="icon" href="' . esc_url(vdt_asset('rays.svg')) . '">' . "\n";
+    }
+});

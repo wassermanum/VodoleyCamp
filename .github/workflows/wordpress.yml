@@ -1,0 +1,25 @@
+name: WordPress
+on:
+  push:
+    branches: [main, "feature/wordpress-port", "codex/**"]
+    paths: ["wordpress/**", "compose.wordpress.yaml", "site/scripts/trial-photos/**", ".github/workflows/wordpress.yml"]
+  pull_request:
+    paths: ["wordpress/**", "compose.wordpress.yaml", "site/scripts/trial-photos/**", ".github/workflows/wordpress.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  wordpress:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash wordpress/scripts/start.sh demo
+      - run: bash wordpress/scripts/test.sh
+      - run: find wordpress -name '*.js' -exec node --check '{}' +
+      - run: python3 wordpress/scripts/package.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vodoley-wordpress
+          path: backups/wordpress-port/*.zip
+          if-no-files-found: error

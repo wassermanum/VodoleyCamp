@@ -1,0 +1,30 @@
+/*
+Theme Name: Водолей
+Description: Журнал городских и выездных проектов «Водолея». Карточки, смены, фотоальбомы и разделы для родителей.
+Version: 1.0.0
+Requires PHP: 8.1
+Text Domain: vodoley
+*/
+
+.arrivals .card-art .project-sketch {
+  object-fit: contain;
+  padding: clamp(0.75rem, 1.4vw, 1.5rem);
+}
+.postcard-art:not(.ready) .photo-trigger:not(:first-child),
+.postcard-art [hidden], .postcard-turn[hidden], .rail-tools[hidden], .photo-viewer [hidden], .expedition-index[hidden] {
+  display: none;
+}
+main .wp-block-image { margin-inline: 0; }
+main iframe, main video { max-width: 100%; }
+main .wp-block-table { overflow-x: auto; }
+main .entry-content p { white-space: normal; }
+main .entry-content img { max-width: 100%; height: auto; }
+main .entry-content a { overflow-wrap: anywhere; }
+main .gallery-grid figure { min-width: 0; }
+body.admin-bar .skip:focus { top: 3.25rem; }
+.trip .trip-prose { white-space: pre-line; }
+.session-actions a:only-child { margin-right: 0; }
+.mast .main-links { min-width: 0; }
+.trial-note { margin: 0; max-width: none; }
+.travel-copy { min-width: 0; }
+.trip .rail-photos:focus-visible { outline: 3px solid var(--active); }

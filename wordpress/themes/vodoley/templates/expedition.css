@@ -1,0 +1,85 @@
+/* This file is enqueued only for the Expedition template. */
+.expedition {
+  --ink: #12392e;
+  --body: #304e41;
+  --link: #235d4a;
+  --mist: #eef4df;
+  --line: #c1ceb0;
+  --mark: #de7129;
+  --action: #225740;
+  --active: #143b2a;
+}
+.expedition .back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  margin: 8px 0;
+  gap: 12px;
+}
+.expedition-cover {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  border-radius: 2rem;
+  overflow: hidden;
+  background: #12392e url(../assets/journal/grain.png);
+  background-blend-mode: multiply;
+  color: #fffef2;
+}
+.expedition-picture {
+  grid-area: 1 / 2;
+  min-height: 22rem;
+  position: relative;
+}
+.expedition-picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.expedition-picture button { height: 100%; }
+.expedition-title {
+  align-self: center;
+  padding: clamp(24px, 4vw, 62px);
+}
+.expedition-title .eyebrow, .expedition-title a { color: #fce495; }
+.expedition .expedition-title h1 {
+  font-size: clamp(2.6rem, 5vw, 5rem);
+  color: inherit;
+  line-height: 1.03;
+  hyphens: auto;
+}
+.expedition-title .session-actions { margin: 1.5rem 0 0; }
+.expedition-title .action { background: #fce495; color: var(--ink); }
+.expedition-title .action:hover { background: #fffef2; }
+.expedition-title a:focus-visible, .expedition-picture button:focus-visible { outline: 3px solid #fffef2; outline-offset: -3px; }
+.expedition .expedition-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  border-bottom: 0;
+  gap: 1.5rem;
+  margin: 0;
+  padding: clamp(20px, 3.2vw, 48px) 0;
+}
+.expedition .expedition-index:not([hidden]) {
+  display: flex;
+  padding: 1rem 1.25rem;
+  margin-bottom: 2rem;
+  gap: 0.6rem 1.5rem;
+  border-radius: 1rem;
+  background: var(--mist);
+}
+.expedition .expedition-index a { text-decoration: underline; }
+.expedition .trip-heading::before {
+  content: '';
+  width: 2.75rem;
+  aspect-ratio: 1;
+  background: url(../assets/journal/compass.webp) center / contain no-repeat;
+  flex: none;
+}
+.expedition .trip-heading { justify-content: flex-start; }
+@media (max-width: 760px) {
+  .expedition-cover { grid-template-columns: 1fr; border-radius: 1.25rem; }
+  .expedition-picture { grid-area: auto; min-height: 0; aspect-ratio: 1.75; }
+  .expedition .expedition-facts { grid-template-columns: 1fr; }
+}
