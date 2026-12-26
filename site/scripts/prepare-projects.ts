@@ -9,14 +9,14 @@ import { digest, importState, requireLocalDatabase } from './lib/import-state'
 const city = [
   {
     slug: 'krugosvetka',
-    title: 'Городской лагерь «Кругосветка»',
+    title: 'Городской проект «Кругосветка»',
     body: 'Каждый день мы знакомимся с новой страной, её историей, природой и культурой. В программе — квесты на свежем воздухе, творческие мастерские, выступления на сцене и настольные игры.',
     sortOrder: 10,
   },
   {
     slug: 'yunyy-inzhener',
-    title: 'Городской лагерь «Юный инженер»',
-    body: 'Скоро расскажем о программе городского лагеря и условиях участия.',
+    title: 'Городской проект «Юный инженер»',
+    body: 'Скоро расскажем о программе городского проекта и условиях участия.',
     sortOrder: 20,
   },
 ]
@@ -26,12 +26,18 @@ const summer = [
   ['struny-mira', 'Струны мира'],
 ] as const
 
+const projectCopy = (body: string) => body.replaceAll('городского лагеря', 'городского проекта')
+
 // Only restructure the three original, unedited WordPress articles. Keep the
 // certificate, discounts and contact details that have no separate course field.
 function courseEdits(row: Course, sortOrder: number) {
   const { title, slug, body } = row
   const source = { title, slug, body, ...courseSchedule(body), _status: 'draft' }
-  if (row.sortOrder || importState(row, source) !== 'unchanged') return
+  if (row.sortOrder) {
+    if (row._status === 'draft' && projectCopy(body) !== body) return { body: projectCopy(body) }
+    return
+  }
+  if (importState(row, source) !== 'unchanged') return
   const lines = body.split(/\n{2,}/)
   const details = lines.indexOf('Где и когда?')
   if (details < 0 || !row.groups?.length || !row.fee) throw Error('Проверьте курс ' + slug)
@@ -66,8 +72,7 @@ function courseEdits(row: Course, sortOrder: number) {
   }
   return {
     title: title.replace(/ \(от 13 до 17 лет\)$/, ''),
-    body: paragraphs
-      .join('\n\n')
+    body: projectCopy(paragraphs.join('\n\n'))
       .replace('от утренней заряди', 'от утренней зарядки')
       .replace('знания и навыки;', 'знания и навыки.')
       .replace('Огонек –', '«Огонёк» —')
@@ -85,11 +90,15 @@ function courseEdits(row: Course, sortOrder: number) {
 function homeEdits(home: Homepage) {
   const patch: Partial<Homepage> = {}
   if (
-    home.title === 'Детские выезды' &&
-    home.intro === 'Тематические смены на школьных каникулах для детей и подростков от 7 до 17 лет.'
+    (home.title === 'Детские выезды' &&
+      home.intro ===
+        'Тематические смены на школьных каникулах для детей и подростков от 7 до 17 лет.') ||
+    (home.title === 'Детские проекты' &&
+      home.intro ===
+        'Городские лагеря, занятия и выездные смены на каникулах для детей и подростков.')
   ) {
-    patch.title = 'Детские проекты'
-    patch.intro = 'Городские лагеря, занятия и выездные смены на каникулах для детей и подростков.'
+    patch.title = 'Детский отдых'
+    patch.intro = 'Городские проекты, занятия и выездные смены на каникулах для детей и подростков.'
   }
   const meals = home.highlights?.find(
     (h) =>
@@ -211,6 +220,23 @@ async function prepare(db: Payload, apply: boolean) {
           ...options,
           collection: 'courses',
           data: { ...data, importKey, importDigest: digest(data), _status: 'draft' },
+        })
+      if (
+        existing?.importKey === importKey &&
+        existing._status === 'draft' &&
+        importState(existing, data) === 'changed' &&
+        change(importKey)
+      )
+        await db.update({
+          ...options,
+          collection: 'courses',
+          id: existing.id,
+          data: {
+            title: data.title,
+            body: data.body,
+            importDigest: digest(data),
+            _status: 'draft',
+          },
         })
     }
     for (const [key, order] of [

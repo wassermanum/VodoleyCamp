@@ -18,7 +18,7 @@ function excerpt(body: string, title: string) {
 export default async function Home() {
   const now = new Date()
   const [home, { news, reviews }] = await Promise.all([globalContent('homepage'), homeUpdates()])
-  const title = home.title || 'Каникулы с историей'
+  const title = home.title || 'Детский отдых'
   const words = title.trim().split(/\s+/)
   const accent = words.length === 2 ? words.pop() : null
   const frames = [home.cover, ...(home.images || [])]
@@ -29,22 +29,6 @@ export default async function Home() {
     <>
       <section className="opening">
         <div className="opening-copy">
-          <p className="eyebrow">
-            <svg
-              width="37"
-              height="24"
-              viewBox="0 0 37 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <path d="M3 21h31M9 21a9.5 9.5 0 0 1 19 0" />
-              <path d="M18 2v5M7 6l3.5 4M29 5l-3 5M1.5 14l4.5 1M35 13l-4 2" stroke="var(--sun)" />
-            </svg>
-            Лагерь «Водолей»
-          </p>
           <h1>
             {words.join(' ')}
             {accent && (
@@ -56,7 +40,7 @@ export default async function Home() {
           </h1>
           <p className="lead">
             {home.intro?.replace(/от (\d+) до (\d+) лет/g, 'от\u00a0$1 до\u00a0$2\u00a0лет') ||
-              'Игры, мастерские и долгие вечера у костра. Здесь каждая смена становится отдельной историей.'}
+              'Городские проекты, занятия и выездные смены на каникулах для детей и подростков.'}
           </p>
           <ArrowLink button href="#upcoming">
             Ближайшие проекты

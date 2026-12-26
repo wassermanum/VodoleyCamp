@@ -102,8 +102,7 @@ export const Courses: CollectionConfig = {
   admin: {
     ...editorial,
     group: 'Проекты',
-    description:
-      'Городские лагеря, школы и студии. Проект можно анонсировать до уточнения расписания и цены.',
+    description: 'Городские проекты можно анонсировать до уточнения расписания и цены.',
     defaultColumns: ['title', 'period', 'remainingPlaces', '_status'],
   },
   hooks: { beforeValidate: [assignAddress], beforeChange: [protectSlug] },

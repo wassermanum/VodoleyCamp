@@ -208,10 +208,10 @@ export async function fillContent(
           documents: linked(entry.source),
         })
     }
-    // The last counselor in the city camp has a portrait but no separate profile.
+    // The last counselor in the city project has a portrait but no separate profile.
     const portrait = ids.get(cityCounselor.portrait)
     if (!portrait || images(c, ids, '/citycamp-2025-3/').at(-1) !== portrait)
-      throw Error('Проверьте портрет вожатого городского лагеря')
+      throw Error('Проверьте портрет вожатого городского проекта')
     people.set(
       cityCounselor.source,
       await fill(
