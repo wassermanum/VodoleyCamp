@@ -207,8 +207,8 @@ $create('albums', 'masterstvo', 'В объективе', [
 $create('albums', 'vecher', 'Вечер у костра', [
     'year' => $last, 'general' => true, 'cover' => $images['tents'], 'photos' => array_slice($photos, 4, 3),
 ]);
-$create('homepage', 'glavnaya', 'Каникулы вместе', [
-    'intro' => 'Лесные экспедиции, кино и вечера у костра. Загородные смены и городские мастерские для ребят от 9 до 16 лет.',
+$create('homepage', 'glavnaya', 'Детский отдых', [
+    'intro' => 'Городские проекты, занятия и выездные смены на каникулах для детей и подростков.',
     'cover' => $images['friends'], 'images' => [$images['lake'], $images['trail'], $images['tents']],
     'highlights' => [
         ['title' => 'За городом', 'description' => 'Открываем новые места вместе с вожатыми и проводниками.'],

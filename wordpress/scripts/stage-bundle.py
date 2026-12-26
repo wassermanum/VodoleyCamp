@@ -53,7 +53,8 @@ with tempfile.TemporaryDirectory(dir=out) as folder:
     sources = [root/f for f in [
         'compose.wordpress.staging.yaml', 'deploy/wp-staging.nginx.conf', 'wordpress/uploads.ini',
         'wordpress/scripts/stage.sh', 'wordpress/scripts/stage-restore.php',
-        'wordpress/scripts/stage-media.php', 'deploy/wordpress-staging.md']]
+        'wordpress/scripts/stage-media.php', 'wordpress/scripts/update-project-copy.php',
+        'deploy/wordpress-staging.md']]
     for component in ['wordpress/plugins/vodoley-core', 'wordpress/themes/vodoley']:
         for path in sorted((root/component).rglob('*')):
             if path.is_file() and 'tests' not in path.parts and path.suffix in {

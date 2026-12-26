@@ -201,9 +201,6 @@ main:has(> .opening) {
   .opening h1 {
     font-size: clamp(3.75rem, 8.75vw, 5.25rem);
   }
-  .opening .eyebrow {
-    margin-bottom: 14px;
-  }
   .postcard::before {
     width: 23%;
     top: -21%;

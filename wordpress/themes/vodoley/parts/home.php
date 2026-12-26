@@ -1,10 +1,10 @@
 <?php
 defined('ABSPATH') || exit;
 $home = vdc_global('homepage');
-$title = trim($home['title'] ?? '') ?: 'Каникулы с историей';
+$title = trim($home['title'] ?? '') ?: 'Детский отдых';
 $words = preg_split('/\s+/u', $title);
 $accent = count($words) === 2 ? array_pop($words) : '';
-$intro = trim($home['intro'] ?? '') ?: 'Игры, мастерские и долгие вечера у костра. Здесь каждая смена становится отдельной историей.';
+$intro = trim($home['intro'] ?? '') ?: 'Городские проекты, занятия и выездные смены на каникулах для детей и подростков.';
 $slides = array_slice(vdt_images(array_merge([$home['cover'] ?? 0], $home['images'] ?? [])), 0, 6);
 $labels = [];
 foreach ($slides as $file) {
@@ -20,14 +20,6 @@ $reviews = array_slice(vdc_all('reviews'), 0, 3);
 ?>
 <section class="opening">
     <div class="opening-copy">
-        <p class="eyebrow">
-            <svg width="37" height="24" viewBox="0 0 37 24" fill="none" stroke="currentColor"
-                 stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
-                <path d="M3 21h31M9 21a9.5 9.5 0 0 1 19 0"/>
-                <path d="M18 2v5M7 6l3.5 4M29 5l-3 5M1.5 14l4.5 1M35 13l-4 2" stroke="var(--sun)"/>
-            </svg>
-            Лагерь «Водолей»
-        </p>
         <h1><?php echo esc_html(implode(' ', $words)); if ($accent) { echo ' <em>' . esc_html($accent) . '</em>'; } ?></h1>
         <p class="lead"><?php echo esc_html(preg_replace('/от (\d+) до (\d+) лет/u', 'от $1 до $2 лет', $intro)); ?></p>
         <?php vdt_link('#upcoming', 'Ближайшие проекты', true); ?>
