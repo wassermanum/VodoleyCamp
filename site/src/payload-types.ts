@@ -304,7 +304,7 @@ export interface Program {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Городские лагеря, школы и студии. Проект можно анонсировать до уточнения расписания и цены.
+ * Городские проекты можно анонсировать до уточнения расписания и цены.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "courses".
