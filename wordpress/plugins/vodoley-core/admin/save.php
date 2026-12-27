@@ -141,6 +141,10 @@ function vdc_admin_parse(array $schema, array $input, array $previous, bool $pub
             case 'area':
                 $value = sanitize_textarea_field($text);
                 break;
+            case 'rich':
+                $value = vdc_rich_clean($text);
+                if (!preg_match('/\S/u', vdc_rich_text($value))) $value = '';
+                break;
             case 'url':
             case 'website':
                 $value = vdc_admin_url($text, $label, $type === 'url');

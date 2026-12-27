@@ -49,9 +49,9 @@ $related = array_filter(vdc_all('albums'), static function ($album) use ($sessio
         <h2>Программа лояльности</h2>
         <?php if ($session['past']): ?><p>Условия на момент проведения проекта</p><?php endif; ?>
         <?php if ($offers): ?>
-            <ul><?php foreach ($offers as $offer) { echo '<li>' . esc_html($offer) . '</li>'; } ?></ul>
+            <ul><?php foreach ($offers as $offer) { echo '<li>' . vdc_rich_render($offer, false) . '</li>'; } ?></ul>
         <?php endif; ?>
-        <?php if (!empty($session['discounts'])): ?><p><?php echo esc_html($session['discounts']); ?></p><?php endif; ?>
+        <?php if (!empty($session['discounts'])) echo vdc_rich_render($session['discounts']); ?>
         <?php if (!empty($session['discountUntil'])): ?>
             <small>Срок действия до <time datetime="<?php echo esc_attr($session['discountUntil']); ?>"><?php
                 echo esc_html(implode('.', array_reverse(explode('-', $session['discountUntil']))));
@@ -76,14 +76,14 @@ $related = array_filter(vdc_all('albums'), static function ($album) use ($sessio
 <?php if (!empty($session['preparation'])): ?>
     <section class="reading" id="preparation">
         <h2>Как подготовиться<?php vdt_season_art($design, 'token'); ?></h2>
-        <p><?php echo esc_html($session['preparation']); ?></p>
+        <?php echo vdc_rich_render($session['preparation']); ?>
     </section>
 <?php endif; ?>
 <?php if ($questions): ?>
     <section id="questions">
         <h2>Частые вопросы<?php vdt_season_art($design, 'air'); ?></h2>
         <?php foreach ($questions as $row): ?>
-            <details><summary><?php echo esc_html($row['question']); ?></summary><p><?php echo esc_html($row['answer']); ?></p></details>
+            <details><summary><?php echo esc_html($row['question']); ?></summary><?php echo vdc_rich_render($row['answer']); ?></details>
         <?php endforeach; ?>
     </section>
 <?php endif; ?>

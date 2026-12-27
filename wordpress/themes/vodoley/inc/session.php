@@ -133,7 +133,7 @@ function vdt_activities(array $activities, string $design): void {
         }
         echo '<span>' . esc_html($activity['title']) . '</span>';
         if (!empty($activity['description'])) {
-            echo '<p>' . esc_html($activity['description']) . '</p>';
+            echo vdc_rich_render($activity['description']);
         }
         echo '</li>';
     }
@@ -159,10 +159,12 @@ function vdt_program(array $program, array $session = [], string $design = ''): 
             continue;
         }
         $text = $program[$field] ?? '';
-        if ($field === 'summary' && $text === ($session['edition'] ?? '') && !empty($program['legend'])) {
+        if ($field === 'summary' && vdc_rich_text($text) === ($session['edition'] ?? '') && !empty($program['legend'])) {
             continue;
         }
-        foreach (preg_split('/(?:\r?\n){2,}/u', $text, -1, PREG_SPLIT_NO_EMPTY) as $paragraph) {
+        // Never split an HTML list, link or quote to make room for a photo strip.
+        $paragraphs = str_contains($text, '<') ? [$text] : preg_split('/(?:\r?\n){2,}/u', $text, -1, PREG_SPLIT_NO_EMPTY);
+        foreach ($paragraphs as $paragraph) {
             $key = preg_replace('/\s+/u', ' ', trim($paragraph));
             if ($key !== '' && !isset($seen[$key])) {
                 $blocks[] = ['text' => trim($paragraph)];
@@ -199,7 +201,7 @@ function vdt_program(array $program, array $session = [], string $design = ''): 
     echo '</div>';
     foreach ($blocks as $i => $block) {
         if (isset($block['text'])) {
-            echo '<p>' . esc_html($block['text']) . '</p>';
+            echo vdc_rich_render($block['text']);
         } elseif (isset($block['activities'])) {
             vdt_activities($block['activities'], $design);
         }

@@ -114,7 +114,11 @@ function vdt_fact(string $icon, string $title, string $text, string $design = ''
     ?>
     <div><dt><?php vdt_icon($icon); echo esc_html($title); ?></dt>
         <dd><?php
-            echo $link ? '<a href="#venue">' . esc_html($text) . '</a>' : esc_html($text);
+            if ($icon === 'bus') {
+                echo vdc_rich_render($text, false);
+            } else {
+                echo $link ? '<a href="#venue">' . esc_html($text) . '</a>' : esc_html($text);
+            }
             if ($icon === 'cost') {
                 vdt_season_art($design, 'token');
             }

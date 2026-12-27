@@ -14,6 +14,17 @@ add_action('after_setup_theme', function () {
     register_nav_menus(['primary' => 'Основное меню', 'footer' => 'Меню в подвале']);
 });
 
+// Discover the Cyrillic heading face before the browser finishes resolving CSS.
+add_filter('wp_preload_resources', static function ($resources) {
+    if (vdt_route()['kind'] === 'home') {
+        foreach (['display-normal-700-cyrillic', 'sans-normal-cyrillic'] as $file) {
+            $resources[] = ['href'=>vdt_asset($file.'.woff2'), 'as'=>'font',
+                'type'=>'font/woff2', 'crossorigin'=>'anonymous'];
+        }
+    }
+    return $resources;
+});
+
 function vdt_route(): array {
     global $vdc_route;
     return (array) $vdc_route + ['kind' => 'native', 'id' => 0];

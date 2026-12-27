@@ -156,8 +156,55 @@
     });
 
     const field = name => root.querySelector('[name="vdc[' + name + ']"]');
+    // Work on the actual textarea, including for newly added rows. No second editor state.
+    root.addEventListener('click', event => {
+        const button = event.target.closest('button[data-vdc-tag]');
+        if (!button) return;
+        const input = button.closest('.vdc-field').querySelector('textarea');
+        const start = input.selectionStart, end = input.selectionEnd;
+        const tag = button.dataset.vdcTag;
+        const selected = input.value.slice(start, end);
+        const content = selected || (tag === 'ul' ? 'Пункт списка' : tag === 'a' ? 'Текст ссылки' : 'Текст');
+        let open = '<' + tag + '>', close = '</' + tag + '>', body = content;
+        if (tag === 'a') open = '<a href="https://">';
+        if (tag === 'ul') {
+            open += '\n<li>';
+            close = '</li>\n' + close;
+            body = content.split(/\n+/).join('</li>\n<li>');
+        }
+        const prefix = ['ul', 'h3'].includes(tag) && start && input.value[start - 1] !== '\n' ? '\n' : '';
+        const suffix = ['ul', 'h3'].includes(tag) && end < input.value.length && input.value[end] !== '\n' ? '\n' : '';
+        input.setRangeText(prefix + open + body + close + suffix, start, end);
+        input.focus();
+        const offset = start + prefix.length + (tag === 'a' ? open.indexOf('https://') : open.length);
+        input.setSelectionRange(offset, offset + (tag === 'a' ? 'https://'.length : body.length));
+        input.dispatchEvent(new Event('input', {bubbles:true}));
+    });
     const program = field('program');
     const session = field('session');
+    function markRequired(key, required) {
+        const input = field(key);
+        if (!input) return;
+        input.toggleAttribute('data-required', required);
+        const label = input.closest('label').querySelector('span');
+        if (!label) return;
+        label.textContent = label.textContent.replace(/ \*$/, '') + (required ? ' *' : '');
+    }
+    if (field('enrollment')) {
+        const conditions = () => {
+            const dated = Boolean(field('startDay').value || field('endDay').value);
+            const age = dated || Boolean(field('minAge').value || field('maxAge').value);
+            for (const key of ['startDay','endDay','venue']) markRequired(key, dated);
+            markRequired('minAge', age);
+            markRequired('maxAge', age);
+            markRequired('plannedYear', !dated);
+            markRequired('bookingURL', field('enrollment').value === 'open');
+        };
+        for (const key of ['startDay','endDay','minAge','maxAge','enrollment']) {
+            field(key).addEventListener('input', conditions);
+        }
+        conditions();
+    }
     if (program && session) {
         const available = () => {
             for (const option of session.options) {
@@ -167,6 +214,12 @@
         };
         program.addEventListener('change', available);
         available();
+        const general = field('general');
+        if (general) {
+            const album = () => markRequired('program', !general.checked);
+            general.addEventListener('change', album);
+            album();
+        }
     }
     const reveal = control => {
         control.closest('.vdc-group')?.setAttribute('open', '');
@@ -188,20 +241,24 @@
             control.setCustomValidity('');
         };
         for (const target of root.querySelectorAll('[data-required]')) {
-            if (!target.value.trim()) return fail(target, 'Заполните поле перед публикацией.');
+            const value = target.value.trim();
+            if (!value || (target.tagName === 'TEXTAREA' && !value.replace(/<[^>]*>|&nbsp;|\s/gi, ''))) {
+                return fail(target, 'Заполните поле перед публикацией.');
+            }
         }
         if (field('enrollment')) {
             const start = field('startDay').value, end = field('endDay').value;
             if (start || end) {
-                for (const key of ['startDay','endDay','venue','minAge','maxAge']) {
-                    if (!field(key).value) return fail(field(key), 'Для смены с датами заполните это поле.');
-                }
                 if (end < start) return fail(field('endDay'), 'Окончание смены раньше начала.');
             } else {
                 if (!field('plannedYear').value) return fail(field('plannedYear'), 'Укажите год анонса или обе даты.');
                 if (!['announced','cancelled'].includes(field('enrollment').value)) {
                     return fail(field('enrollment'), 'Анонс без дат не может принимать заявки.');
                 }
+            }
+            if (field('minAge').value && field('maxAge').value
+                && field('maxAge').valueAsNumber < field('minAge').valueAsNumber) {
+                return fail(field('maxAge'), 'Максимальный возраст меньше минимального.');
             }
             if (field('enrollment').value === 'open' && !field('bookingURL').value.startsWith('https://')) {
                 return fail(field('bookingURL'), 'Для записи нужна ссылка, начинающаяся с https://');

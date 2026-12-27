@@ -1,0 +1,120 @@
+nav .vdt-links,
+.vdt-links .sub-menu {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+nav .vdt-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: inherit;
+  align-items: inherit;
+  min-width: 0;
+}
+.vdt-links li {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+}
+.vdt-links :is(a, summary) {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.vdt-links .vdt-sub {
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.vdt-sub > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  font-size: 1.0625rem;
+  color: var(--ink);
+}
+.vdt-sub > summary::-webkit-details-marker { display: none; }
+.vdt-sub > summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+}
+.vdt-sub[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+.vdt-links .menu-item-has-children > a {
+  max-width: calc(100% - 40px);
+  margin-right: 40px;
+}
+.vdt-links a + .vdt-sub > summary {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 40px;
+  justify-content: center;
+  border-radius: 12px;
+}
+.vdt-sub[open] > summary,
+.vdt-sub > summary:hover,
+.vdt-links li:has(.sub-menu [aria-current]) > a,
+.vdt-sub:has([aria-current]) > summary {
+  color: var(--link);
+}
+.vdt-links .sub-menu {
+  margin-left: 6px;
+  padding-left: 12px;
+  border-left: 2px solid var(--line);
+}
+.vdt-links .sub-menu a {
+  font-size: 1rem;
+  line-height: 1.3;
+}
+.main-links .vdt-links > li > .vdt-sub > .sub-menu {
+  position: absolute;
+  z-index: 1;
+  inset: 100% auto auto -1rem;
+  width: 18rem;
+  max-width: 82vw;
+  max-height: 60vh;
+  overflow: auto;
+  margin: 0;
+  padding: 8px 16px;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+.main-links .vdt-links > li:last-child > .vdt-sub > .sub-menu {
+  right: -1rem;
+  left: auto;
+}
+.foot-inner nav { min-width: 0; }
+.foot-inner .vdt-links { align-items: flex-start; }
+@media (max-width: 970px) {
+  .compact-menu nav {
+    display: block;
+    max-height: 72vh;
+    max-height: 72dvh;
+    overflow: auto;
+  }
+  .compact-menu .vdt-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .compact-menu .vdt-links:has(.vdt-sub) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .compact-menu .vdt-sub > summary,
+  .foot-inner .vdt-sub > summary {
+    min-height: 46px;
+  }
+  .vdt-links .menu-item-has-children > a {
+    max-width: calc(100% - 46px);
+    margin-right: 46px;
+  }
+  .vdt-links a + .vdt-sub > summary { width: 46px; }
+}

@@ -111,7 +111,7 @@ function vdc_seasons(): array {
 function vdc_session(array $s, ?DateTimeImmutable $now=null): array {
     $program = vdc_get((int)($s['program']??0));
     $edition=trim($s['edition']??'');
-    $s['title']=$edition!=='' && $edition!==trim($program['summary']??'') ? $edition : ($program['title']??$s['title']??'Проект');
+    $s['title']=$edition!=='' && $edition!==vdc_rich_text($program['summary']??'') ? $edition : ($program['title']??$s['title']??'Проект');
     try { $zone = new DateTimeZone(($s['timeZone']??'') ?: 'Europe/Moscow'); }
     catch (Exception $e) { $zone = wp_timezone(); }
     $day=($now??new DateTimeImmutable())->setTimezone($zone)->format('Y-m-d');

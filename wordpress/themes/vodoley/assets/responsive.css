@@ -1,4 +1,17 @@
 @media (max-width: 850px) {
+  .back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-bottom: 6px;
+  }
+  details.reading > summary {
+    padding-block: 9px;
+    min-height: 44px;
+  }
+  .filter :is(input, select) {
+    font-size: max(16px, 1rem);
+  }
   .wrap {
     width: calc(100% - 48px);
   }

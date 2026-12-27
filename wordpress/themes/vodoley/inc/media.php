@@ -126,7 +126,7 @@ function vdt_venue(?array $venue, string $design = '', ?array $session = null): 
         echo '<div class="trip-prose">';
         vdt_season_art($design, 'cabin');
         if (!empty($venue['description'])) {
-            echo '<div>' . wpautop(esc_html($venue['description'])) . '</div>';
+            echo '<div>' . wpautop(vdc_rich_render($venue['description'], false)) . '</div>';
         }
         echo '</div>';
     }
@@ -142,7 +142,7 @@ function vdt_venue(?array $venue, string $design = '', ?array $session = null): 
         foreach ($facts as [$label, $text, $part]) {
             echo '<div><dt>';
             vdt_season_art($design, $part);
-            echo esc_html($label) . '</dt><dd>' . esc_html($text) . '</dd></div>';
+            echo esc_html($label) . '</dt><dd>' . vdc_rich_render($text, false) . '</dd></div>';
         }
         echo '</dl>';
     }

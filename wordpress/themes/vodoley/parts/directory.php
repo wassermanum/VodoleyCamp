@@ -52,7 +52,7 @@ if (in_array($kind, ['about', 'parents', 'info'], true)) {
             echo '</div>';
         }
         if (!empty($home['about'])) {
-            echo '<details class="reading"><summary>Как проходят выездные проекты</summary><p>' . esc_html($home['about']) . '</p></details>';
+            echo '<details class="reading"><summary>Как проходят выездные проекты</summary>' . vdc_rich_render($home['about']) . '</details>';
         }
     }
     $guides = array_filter(vdc_all('pages'), static fn($page) => ($page['section'] ?? 'parents') === $kind);
@@ -141,8 +141,11 @@ if (!$shown) {
                 vdt_venue($row);
             }
             if ($kind === 'team' && !empty($row['bio'])) {
-                $bio = $href ? preg_split('/\R{2}/u', $row['bio'])[0] : $row['bio'];
-                echo '<p>' . esc_html($bio) . '</p>';
+                if ($href) {
+                    echo '<p>' . esc_html(preg_split('/\R{2}/u', vdc_rich_text($row['bio']))[0]) . '</p>';
+                } else {
+                    echo vdc_rich_render($row['bio']);
+                }
             }
             if ($kind === 'reviews') {
                 vdt_body($row['body'] ?? '');
@@ -153,7 +156,8 @@ if (!$shown) {
                 }
             }
             if ($kind === 'videos') {
-                if (!empty($row['clip']) && ($clip = vdt_file($row['clip']))) {
+                if (!(defined('VDC_EXTERNAL_VIDEO_ONLY') && VDC_EXTERNAL_VIDEO_ONLY)
+                    && !empty($row['clip']) && ($clip = vdt_file($row['clip']))) {
                     echo '<video class="archive-video" controls preload="none" playsinline aria-label="' . esc_attr($name) . '" src="' . esc_url($clip) . '"></video>';
                 }
                 if (!empty($row['url'])) {

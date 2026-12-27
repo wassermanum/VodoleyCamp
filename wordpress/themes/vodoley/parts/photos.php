@@ -17,7 +17,7 @@ if ($kind === 'album') {
         </nav>
     <?php endif;
     if (!empty($album['description'])) {
-        echo '<p>' . esc_html($album['description']) . '</p>';
+        echo vdc_rich_render($album['description']);
     }
     if (!empty($album['sourceURL']) && wp_parse_url($album['sourceURL'], PHP_URL_SCHEME) === 'https'
         && wp_parse_url($album['sourceURL'], PHP_URL_HOST) !== wp_parse_url(home_url(), PHP_URL_HOST)) {

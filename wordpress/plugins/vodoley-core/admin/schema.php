@@ -17,19 +17,20 @@ function vdc_admin_schema(string $type): array {
     $cover = ['image', 'Обложка'];
     $application = ['url', 'Ссылка для записи'];
     $admin = ['admin'=>true];
+    $externalVideo = defined('VDC_EXTERNAL_VIDEO_ONLY') && VDC_EXTERNAL_VIDEO_ONLY;
     return match ($type) {
         'vdc_program' => [
             'О программе' => [
-                'summary' => ['area', 'Краткое описание', 'required'=>true],
+                'summary' => ['rich', 'Краткое описание', 'required'=>true],
                 'eyebrow' => ['text', 'Подпись над историей'],
                 'legendTitle' => ['text', 'Заголовок истории'],
-                'legend' => ['area', 'История и сюжет', 'rows'=>8],
-                'notes' => ['area', 'Что ещё важно знать'],
+                'legend' => ['rich', 'История и сюжет', 'rows'=>8],
+                'notes' => ['rich', 'Что ещё важно знать'],
             ],
             'Занятия' => [
                 'activities' => ['rows', 'Занятия', [
                     'title'=>['text','Название', 'required'=>true],
-                    'description'=>['area','Описание'],
+                    'description'=>['rich','Описание'],
                     'image'=>['image','Фотография'],
                 ]],
             ],
@@ -45,7 +46,7 @@ function vdc_admin_schema(string $type): array {
                 'program'=>$program + ['required'=>true, 'help'=>'Сюжет и фото общие для всех смен этой программы.'],
                 'edition'=>['text','Особое название смены', 'help'=>'Если оставить пустым, используется название программы.'],
                 'dayCamp'=>['check','Дневная смена в городе'],
-                'venue'=>['relation','Место проведения','vdc_venue'],
+                'venue'=>['relation','Место проведения','vdc_venue','help'=>'Обязательно, если указаны даты смены.'],
                 'season'=>['select','Сезон для поиска',$seasons, 'required'=>true],
                 'plannedYear'=>['integer','Год анонса', 'min'=>1000, 'max'=>9999,
                     'help'=>'Для анонса без дат укажите год и сезон. После ввода обеих дат год рассчитывается автоматически.'],
@@ -68,18 +69,18 @@ function vdc_admin_schema(string $type): array {
                     'role'=>['text','Роль на этой смене','required'=>true],
                 ]],
                 'loyaltyEnabled'=>['check','Показывать программу лояльности'],
-                'loyaltyOffers'=>['rows','Предложения',['text'=>['area','Предложение и условия','required'=>true]]],
-                'discounts'=>['area','Дополнительные условия скидок'],
+                'loyaltyOffers'=>['rows','Предложения',['text'=>['rich','Предложение и условия','required'=>true]]],
+                'discounts'=>['rich','Дополнительные условия скидок'],
                 'discountUntil'=>['date','Скидки действуют по этот день включительно'],
             ],
             'Поездка и подготовка' => [
-                'transfer'=>['area','Трансфер'],
-                'accommodation'=>['area','Проживание', 'help'=>'По умолчанию берётся описание площадки.'],
-                'meals'=>['area','Питание', 'help'=>'По умолчанию берётся описание площадки.'],
+                'transfer'=>['rich','Трансфер'],
+                'accommodation'=>['rich','Проживание', 'help'=>'По умолчанию берётся описание площадки.'],
+                'meals'=>['rich','Питание', 'help'=>'По умолчанию берётся описание площадки.'],
                 'schedule'=>['area','Распорядок дня','rows'=>6,'help'=>'По одному событию в строке, например «9:30 Завтрак».'],
-                'preparation'=>['area','Что взять с собой'],
+                'preparation'=>['rich','Что взять с собой'],
                 'questions'=>['rows','Частые вопросы',[
-                    'question'=>['text','Вопрос','required'=>true], 'answer'=>['area','Ответ','required'=>true],
+                    'question'=>['text','Вопрос','required'=>true], 'answer'=>['rich','Ответ','required'=>true],
                 ]],
             ],
         ],
@@ -98,8 +99,8 @@ function vdc_admin_schema(string $type): array {
             'Место проведения' => [
                 'locality'=>['text','Населённый пункт','required'=>true],
                 'listed'=>['check','Показывать информацию о базе','default'=>true],
-                'description'=>['area','О площадке'], 'lodging'=>['area','Проживание'],
-                'meals'=>['area','Питание'], 'grounds'=>['area','Территория и инфраструктура'],
+                'description'=>['rich','О площадке'], 'lodging'=>['rich','Проживание'],
+                'meals'=>['rich','Питание'], 'grounds'=>['rich','Территория и инфраструктура'],
                 'website'=>['website','Сайт базы для справки'] + $admin,
                 'cover'=>$cover, 'gallery'=>['images','Галерея площадки'],
             ],
@@ -108,7 +109,7 @@ function vdc_admin_schema(string $type): array {
             'Профиль участника команды' => [
                 'listed'=>['check','Показывать в разделе «Наша команда»','default'=>true,
                     'help'=>'Без этой отметки опубликованный профиль останется доступен по ссылке.'],
-                'sortOrder'=>$order, 'bio'=>['area','Об участнике команды','rows'=>6],
+                'sortOrder'=>$order, 'bio'=>['rich','Об участнике команды','rows'=>6],
                 'portrait'=>['image','Портрет'], 'images'=>$images,
             ],
         ],
@@ -122,18 +123,22 @@ function vdc_admin_schema(string $type): array {
         ],
         'vdc_video' => [
             'Видеозапись' => [
-                'url'=>['url','Ссылка на видео','required'=>true], 'program'=>$program, 'sortOrder'=>$order,
+                'url'=>['url','Ссылка на видео','required'=>true,'help'=>$externalVideo
+                    ? 'На этом сервере видео публикуются по внешней ссылке. Укажите адрес ролика на видеохостинге.'
+                    : 'Укажите HTTPS-ссылку на ролик у источника.'],
+                'program'=>$program, 'sortOrder'=>$order,
+            ] + ($externalVideo ? [] : [
                 'clip'=>['clip','Видео для просмотра на сайте','help'=>'При желании выберите допущенный файл MP4.'],
-            ],
+            ]),
         ],
         'vdc_album' => [
             'Фотоальбом' => [
                 'year'=>['integer','Год съёмки','min'=>1900, 'max'=>9999, 'required'=>true,'default'=>(int)wp_date('Y')],
                 'general'=>['check','Общий альбом без программы и смены'],
                 'program'=>$program, 'session'=>['relation','Смена этой программы','vdc_session'],
-                'description'=>['area','Описание альбома'], 'sourceURL'=>['url','Ссылка на оригинал альбома'] + $admin,
+                'description'=>['rich','Описание альбома'], 'sourceURL'=>['url','Ссылка на оригинал альбома'] + $admin,
                 'cover'=>$cover + ['help'=>'По умолчанию выбирается первый снимок.'],
-                'photos'=>['photos','Фотографии','help'=>'Подписи относятся только к этому альбому. Один снимок можно использовать в других альбомах.'],
+                'photos'=>['photos','Фотографии','help'=>'Альбом без снимков не виден посетителям. Подписи относятся только к этому альбому. Один снимок можно использовать в других альбомах.'],
             ],
         ],
         'post' => [
@@ -158,7 +163,7 @@ function vdc_admin_schema(string $type): array {
                 'highlights'=>['rows','Коротко о лагере',[
                     'title'=>['text','Заголовок','required'=>true], 'description'=>['area','Описание','required'=>true],
                 ]],
-                'about'=>['area','Как проходят выездные проекты','rows'=>7],
+                'about'=>['rich','Как проходят выездные проекты','rows'=>7],
             ],
         ],
         'vdc_settings' => [
@@ -171,13 +176,14 @@ function vdc_admin_schema(string $type): array {
                     'label'=>['text','Подпись','required'=>true], 'url'=>['url','Ссылка','required'=>true],
                 ]],
             ],
+        ] + (isset(get_registered_nav_menus()['primary']) ? [] : [
             'Навигация' => [
                 'navigation'=>['rows','Пункты меню',[
                     'label'=>['text','Подпись','required'=>true], 'path'=>['path','Внутренний адрес','required'=>true],
                     'footerOnly'=>['check','Только в подвале'],
                 ], 'help'=>'Укажите путь от корня сайта, например /sessions. Пустой список включает стандартные пункты.'],
             ],
-        ],
+        ]),
         default => [],
     };
 }

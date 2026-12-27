@@ -18,6 +18,17 @@ foreach (['/sitemap.xml', '/sitemap_index.xml', '/post-sitemap.xml', '/vodoley-s
     $xml = seo_guest($path);
     seo_check(simplexml_load_string($xml) !== false && !str_contains($xml, '<loc>'), 'Closed map '.$path);
 }
+seo_check(trim(seo_guest('/robots.txt')) === "User-agent: *\nDisallow: /", 'Closed robots');
+seo_check(vdc_seo_text('<p>Море &amp; лес</p><p>Лето<br>в лагере</p>') === 'Море & лес Лето в лагере', 'Rich text metadata');
+seo_check(vdc_legacy_target('https://outside.invalid/') === null && vdc_legacy_target('docs/file.docx') === null,
+    'No redirects for unknown files and URLs');
+seo_check(vdc_legacy_target('autumn-2026-1smena') === false, 'No public counterpart, no redirect');
+seo_check(vdc_legacy_target('category/news/page/9999') === null, 'Unknown legacy page');
+foreach (['/blog/'=>'/news', '/foto'=>'/photos', '/coaches/'=>'/team'] as $path => $target) {
+    $r = wp_remote_get('http://127.0.0.1'.$path, ['headers'=>['Host'=>$_SERVER['HTTP_HOST']], 'redirection'=>0, 'timeout'=>20]);
+    $code = wp_remote_retrieve_response_code($r);
+    seo_check($code === 301 && wp_remote_retrieve_header($r, 'location') === home_url($target), 'Legacy redirect '.$path);
+}
 $course = get_page_by_path('fotostudiya', OBJECT, ['vdc_course']);
 seo_check(apply_filters('wpseo_enable_editor_features_vdc_session', null) === true
     && apply_filters('wpseo_enable_editor_features_vdc_session', false) === false, 'Yoast editor defaults');
@@ -35,8 +46,25 @@ foreach (['/sessions' => 'Наши проекты', '/courses/fotostudiya' => '�
     if (vdc_own_seo()) {
         seo_check(str_contains($head, '<title>'.$name.' · Водолей</title>'), 'Title '.$path);
         seo_check(substr_count($head, 'rel="canonical"') === 1 && str_contains($head, 'rel="canonical" href="'.home_url($path).'"'), 'Canonical '.$path);
+        seo_check(substr_count($head, 'property="og:url"') === 1 && str_contains($head, 'property="og:url" content="'.home_url($path).'"'), 'Open Graph URL');
+        seo_check(preg_match_all('~<script type="application/ld\+json">(.+?)</script>~s', $head, $found) === 1, 'Single schema graph');
+        $graph = json_decode($found[1][0], true, 512, JSON_THROW_ON_ERROR);
+        seo_check($graph['@context'] === 'https://schema.org' && $graph['@graph'][2]['url'] === home_url($path)
+            && !str_contains($found[1][0], '/vdc-file/'), 'Public graph only');
     }
 }
+if (vdc_own_seo()) {
+    $head = explode('</head>', seo_guest('/photos/lesnye-tropy?pg=2&age=9&utm_source=campaign'))[0];
+    seo_check(str_contains($head, 'Страница 2') && str_contains($head, 'rel="canonical" href="'.home_url('/photos/lesnye-tropy?pg=2').'"'),
+        'Each album page is canonical to itself');
+    $head = explode('</head>', seo_guest('/news/fotoprogulka?pg=2'))[0];
+    seo_check(str_contains($head, 'BlogPosting') && str_contains($head, 'rel="canonical" href="'.home_url('/news/fotoprogulka').'"'),
+        'Blog post schema and canonical ignore extraneous parameters');
+}
+$_GET = ['utm_medium'=>'email','program'=>'summer','session'=>'13','age'=>'11','page'=>'2','year'=>'2028'];
+seo_check(vdc_seo_query('photos') === ['program'=>'summer','session'=>'13','year'=>'2028','pg'=>'2'], 'Gallery filters');
+seo_check(vdc_seo_query('sessions') === ['year'=>'2028','age'=>'11','pg'=>'2'] && vdc_seo_query('course') === [], 'Parameter allowlist');
+$_GET = [];
 // Exercise the real query vars received by third-party integrations.
 $wp = new WP();
 $wp->request = 'courses/fotostudiya';
@@ -47,11 +75,33 @@ seo_check($query->is_singular('vdc_course') && $query->get_queried_object_id() =
 // Test public-mode generation in this CLI process only.
 add_filter('pre_option_blog_public', static fn() => '1');
 seo_check(apply_filters('wp_robots', ['index' => true])['index'] ?? false, 'Public robots preserved');
+if (vdc_own_seo()) {
+    $robots = apply_filters('robots_txt', "User-agent: *\nDisallow: /wp-admin/\nSitemap: ".home_url('/wp-sitemap.xml')."\n", 1);
+    seo_check(substr_count($robots, 'Sitemap:') === 1 && str_contains($robots, home_url('/sitemap.xml')), 'Canonical sitemap in robots');
+}
+$GLOBALS['vdc_route']['seo_query'] = ['age'=>'9'];
+$directives = apply_filters('wp_robots', ['index'=>true]);
+seo_check(isset($directives['noindex']) && empty($directives['index']) && empty($directives['nofollow']), 'Filtered routes allow crawling links');
+$GLOBALS['vdc_route']['seo_query'] = [];
 $xml = vdc_sitemap_xml(true);
 seo_check(simplexml_load_string($xml) && str_contains($xml, '/courses/fotostudiya')
     && str_contains($xml, '/sessions/') && str_contains($xml, '/seasons/') && str_contains($xml, '/photos/lesnye-tropy')
     && !str_contains($xml, '/vdc-file/') && !str_contains($xml, '/news/fotoprogulka'), 'Supplemental sitemap');
 $album = get_page_by_path('lesnye-tropy', OBJECT, ['vdc_album']);
+$session = get_page_by_path('lesnaya-smena', OBJECT, ['vdc_session']);
+$index = require WP_PLUGIN_DIR.'/vodoley-core/legacy-map.php';
+seo_check(count($index) === 284 && $index[hash('sha256','autumn-2026-1smena')] === 'sessions:1', 'Migration index');
+// Simulate the import identity on the demo fixture without modifying any records.
+$import = static function ($rows, $q) use ($session) {
+    return $q->get('meta_key') === '_vdc_source' && $q->get('meta_value') === 'sessions:1' ? [$session->ID] : $rows;
+};
+add_filter('posts_pre_query', $import, 10, 2);
+seo_check(vdc_legacy_target('/autumn-2026-1smena/') === vdc_url($session->ID), 'Resolve actual destination');
+$unlinked = static fn($value, $id, $key) => $key === '_vdc' && $id === $session->ID ? [['program'=>0]] : $value;
+add_filter('get_post_metadata', $unlinked, 10, 3);
+seo_check(vdc_legacy_target('autumn-2026-1smena') === false, 'No redirect if program is missing');
+remove_filter('get_post_metadata', $unlinked);
+remove_filter('posts_pre_query', $import);
 $photo = (int) vdc_get($album->ID)['photos'][0]['file'];
 $photo_url = wp_get_attachment_url($photo);
 seo_check(vdc_seo_image_allowed($photo_url), 'Published photo');

@@ -175,17 +175,19 @@ function vdc_send_album_frames(int $id): never {
 }
 
 require_once __DIR__.'/seo.php';
+require_once __DIR__.'/legacy.php';
 
 // Resolve clean project URLs before WordPress interprets year, page or category as archive variables.
 add_action('parse_request', static function ($wp) {
     if (is_admin() || isset($wp->query_vars['rest_route'])) return;
     $path=trim($wp->request,'/');
     if (isset($wp->query_vars['sitemap'])) return;
-    $route=vdc_route_path($path);
+    $route=vdc_route_path($path) ?? vdc_legacy_route($path);
     if (!$route) return;
     $GLOBALS['vdc_route']=$route+['id'=>0,'path'=>$path];
     if (isset($_GET['vdc_layout_preview'])) vdc_layout_prepare_preview((int)($route['id'] ?? 0));
     if (!isset($_GET['pg']) && isset($_GET['page']) && is_scalar($_GET['page'])) $_GET['pg']=absint($_GET['page']);
+    $GLOBALS['vdc_route']['seo_query'] = vdc_seo_query($route['kind']);
     // Give SEO, forms and other integrations the actual queried object. A directory
     // has no post: never let the latest news item stand in for one.
     $id=$route['id']??0;

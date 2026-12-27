@@ -36,6 +36,25 @@
   font-weight: 400;
 }
 .vdc-field .description { font-size: 13px; padding: 4px 0; }
+.vdc-html-mark {
+  margin-left: 4px;
+  padding: 1px 5px;
+  color: #135e96;
+  background: #e8f4fa;
+  font: 600 11px/1.6 monospace;
+}
+.vdc-format {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 15px;
+  padding: 3px 0;
+}
+.vdc-format .button-link { min-height: 28px; }
+.vdc-format [data-vdc-tag=strong] { font-weight: 700; }
+.vdc-format [data-vdc-tag=em] { font-style: italic; }
+@media (max-width: 782px) {
+  .vdc-format .button-link { min-height: 38px; }
+}
 .vdc-item {
   background: #f6f7f7;
   border: 1px solid var(--line);

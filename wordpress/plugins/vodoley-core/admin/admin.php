@@ -2,6 +2,7 @@
 defined('ABSPATH') || exit;
 
 require_once __DIR__ . '/schema.php';
+require_once __DIR__ . '/rich.php';
 require_once __DIR__ . '/save.php';
 require_once __DIR__ . '/terms.php';
 require_once __DIR__ . '/media.php';
@@ -62,9 +63,25 @@ function vdc_admin_box(WP_Post $post): void {
             esc_url(admin_url('admin.php?page=vdc-projects&project='.$post->ID)).
             '">черновик цены и мест</a>. После сохранения этой страницы потребуется сверить его с новыми данными.</p>';
     }
-    echo '<p class="description">Звёздочкой помечены поля, необходимые для публикации.</p>';
+    $hint = match ($post->post_type) {
+        'vdc_session'=>'Для анонса без дат укажите год и выберите «Анонсирован» или «Отменён». Если даты известны, укажите обе даты, место и возраст детей. Для открытой записи нужна ссылка.',
+        'vdc_program'=>'Описание, сюжет, занятия и фото общие для всех смен этой программы. Стоимость и даты указываются отдельно в каждой смене.',
+        'vdc_album'=>'Для альбома смены выберите опубликованную программу. Для общих фотографий поставьте отметку «Общий альбом» и оставьте программу и смену пустыми.',
+        'vdc_course'=>'Стоимость укажите вместе с периодом оплаты. Для каждой группы добавьте отдельную строку с возрастом, расписанием и адресом.',
+        default=>'',
+    };
+    if ($hint) echo '<p>'.esc_html($hint).'</p>';
+    if ($post->post_type === 'vdc_settings' && isset(get_registered_nav_menus()['primary'])) {
+        echo '<p>Пункты навигации и вложенные ссылки изменяются в разделе <a href="'.
+            esc_url(admin_url('nav-menus.php')).'">Внешний вид → Меню</a>. Назначьте меню отдельно для шапки и подвала.</p>';
+    }
+    echo '<p class="description">Звёздочка означает, что поле нужно для публикации. В черновике его можно оставить пустым.</p>';
+    $groups = vdc_admin_schema($post->post_type);
+    if (in_array('rich', array_column(array_merge(...array_values($groups)), 0), true)) {
+        echo '<p class="description">В полях с отметкой <strong>HTML</strong> можно использовать обычный текст, заголовки, списки, ссылки и выделение. Для фотографий используйте медиатеку.</p>';
+    }
     $first = true;
-    foreach (vdc_admin_schema($post->post_type) as $group => $schema) {
+    foreach ($groups as $group => $schema) {
         echo '<details class="vdc-group"'.($first ? ' open' : '').'><summary>'.esc_html($group).'</summary>';
         echo '<div class="vdc-grid">';
         foreach ($schema as $key => $field) {
@@ -118,10 +135,11 @@ function vdc_admin_field(string $name, array $field, $value): void {
     [$type, $label] = $field;
     $attribute = ' name="'.esc_attr($name).'"';
     $title = esc_html($label).(!empty($field['required']) ? ' *' : '');
+    if ($type === 'rich') $title .= ' <small class="vdc-html-mark">HTML</small>';
     if (!empty($field['required'])) {
         $attribute .= ' data-required="1"';
     }
-    $wide = in_array($type, ['rows','area','image','images','photos','documents','clip'], true);
+    $wide = in_array($type, ['rows','area','rich','image','images','photos','documents','clip'], true);
     echo '<div class="vdc-field'.($wide ? ' vdc-wide' : '').'">';
     if ($type === 'rows') {
         echo '<div class="vdc-rows"><h4>'.$title.'</h4><div class="vdc-items">';
@@ -167,7 +185,7 @@ function vdc_admin_field(string $name, array $field, $value): void {
                     default=>$field[2],
                 };
                 echo '<select'.$attribute.'>'.vdc_admin_options($options, $value, 'Выберите…', ($field[2] ?? '') === 'vdc_session').'</select>';
-            } elseif ($type === 'area') {
+            } elseif (in_array($type, ['area','rich'], true)) {
                 echo '<textarea'.$attribute.' rows="'.(int)($field['rows'] ?? 3).'">'.esc_textarea((string)$value).'</textarea>';
             } else {
                 $html = match ($type) {
@@ -182,6 +200,13 @@ function vdc_admin_field(string $name, array $field, $value): void {
             }
         }
         echo '</label>';
+        if ($type === 'rich') {
+            echo '<div class="vdc-format hide-if-no-js" role="group" aria-label="'.esc_attr('Форматирование поля «'.$label.'»').'">';
+            foreach (['strong'=>'Жирный','em'=>'Курсив','h3'=>'Заголовок','ul'=>'Список','a'=>'Ссылка'] as $tag => $caption) {
+                echo '<button type="button" class="button-link" data-vdc-tag="'.esc_attr($tag).'">'.esc_html($caption).'</button>';
+            }
+            echo '</div>';
+        }
     }
     if (!empty($field['help'])) {
         echo '<p class="description">'.esc_html($field['help']).'</p>';

@@ -48,6 +48,7 @@ services:
       - ./wordpress/scripts:/opt/vodoley:ro
       - ./wordpress/tests:/opt/checks:ro
       - ./wordpress/uploads.ini:/usr/local/etc/php/conf.d/vodoley.ini:ro
+      - ./wordpress/apache-assets.conf:/etc/apache2/conf-enabled/vodoley-assets.conf:ro
     healthcheck:
       test: ["CMD-SHELL", "test -s /var/www/html/wp-config.php && php -r 'exit(@fsockopen(\"127.0.0.1\", 80) ? 0 : 1);'"]
       interval: 5s

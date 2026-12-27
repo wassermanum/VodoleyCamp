@@ -5,6 +5,22 @@ defined('ABSPATH') || exit;
 require_once __DIR__ . '/references.php';
 require_once __DIR__ . '/delivery.php';
 
+// On link-only installations, disallow video files in the media library too.
+if (defined('VDC_EXTERNAL_VIDEO_ONLY') && VDC_EXTERNAL_VIDEO_ONLY) {
+    add_filter('upload_mimes', static function ($types) {
+        return array_filter($types, static fn($type) => !str_starts_with($type, 'video/'));
+    }, 100);
+    foreach (['wp_handle_upload_prefilter', 'wp_handle_sideload_prefilter'] as $hook) {
+        add_filter($hook, static function ($file) {
+            $type = wp_check_filetype($file['name'] ?? '', wp_get_mime_types())['type'] ?: '';
+            if (str_starts_with($type, 'video/') || str_starts_with($file['type'] ?? '', 'video/')) {
+                $file['error'] = 'На этом сервере видео публикуются по ссылке. Добавьте адрес ролика в разделе «Видео».';
+            }
+            return $file;
+        });
+    }
+}
+
 add_action('init', static function () {
     foreach (['thumb' => 360, 'card' => 800, 'large' => 1600] as $name => $width) {
         add_image_size('vdc-' . $name, $width, 0, false);

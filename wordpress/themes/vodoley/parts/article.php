@@ -16,7 +16,7 @@ vdt_head($item['name'] ?? $item['title'], 'twig', '', '/' . $parent, VDT_SECTION
 if ($kind === 'person') {
     echo '<article class="reading profile">';
     vdt_photo_button((int) ($item['portrait'] ?? 0));
-    echo '<p>' . esc_html($item['bio'] ?? '') . '</p>';
+    echo vdc_rich_render($item['bio'] ?? '');
 } else {
     echo '<article class="reading"><p>';
     vdt_news_stamp($item);

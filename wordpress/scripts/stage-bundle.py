@@ -52,6 +52,8 @@ with tempfile.TemporaryDirectory(dir=out) as folder:
         raise RuntimeError("Backup integrity check failed")
     sources = [root/f for f in [
         'compose.wordpress.staging.yaml', 'deploy/wp-staging.nginx.conf', 'wordpress/uploads.ini',
+        'wordpress/apache-assets.conf', 'wordpress/scripts/native-menus.php',
+        'wordpress/scripts/external-videos.php', 'deploy/wp-staging-tls.nginx.conf',
         'wordpress/scripts/stage.sh', 'wordpress/scripts/stage-restore.php',
         'wordpress/scripts/stage-media.php', 'wordpress/scripts/update-project-copy.php',
         'deploy/wordpress-staging.md']]

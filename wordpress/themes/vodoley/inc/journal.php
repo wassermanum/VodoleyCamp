@@ -23,59 +23,13 @@ function vdt_art(string $name, string $class = '', string $alt = '', bool $prior
 
 function vdt_brand(bool $priority = false): void {
     ?><a class="brand" href="<?php echo esc_url(home_url('/')); ?>" aria-label="Детский лагерь Водолей — главная"><img
-        src="<?php echo esc_url(vdt_asset('vodoleycamp.png')); ?>" width="2051" height="767" alt="VODOLEYCAMP"
-        <?php echo $priority ? 'fetchpriority="high"' : 'loading="lazy"'; ?>></a><?php
+        src="<?php echo esc_url(vdt_asset('vodoleycamp-224.webp')); ?>"
+        srcset="<?php echo esc_url(vdt_asset('vodoleycamp-224.webp')); ?> 1x, <?php echo esc_url(vdt_asset('vodoleycamp-448.webp')); ?> 2x, <?php echo esc_url(vdt_asset('vodoleycamp-672.webp')); ?> 3x"
+        width="2051" height="767" alt="VODOLEYCAMP" decoding="async"
+        <?php echo $priority ? 'loading="eager"' : 'loading="lazy"'; ?>></a><?php
 }
 
-function vdt_menu(string $position): void {
-    $menus = get_nav_menu_locations();
-    $links = [];
-    if (!empty($menus[$position])) {
-        foreach (wp_get_nav_menu_items($menus[$position]) ?: [] as $entry) {
-            $links[] = [$entry->url, $entry->title];
-        }
-    }
-    if (!$links && function_exists('vdc_global')) {
-        $settings = vdc_global('site-settings');
-        foreach ($settings['navigation'] ?? [] as $item) {
-            if (empty($item['path']) || empty($item['label']) || ($position === 'primary' && !empty($item['footerOnly']))) {
-                continue;
-            }
-            $path = preg_replace('~^/programs/?(?=$|[?#])~', '/sessions', $item['path']);
-            $links[] = [str_starts_with($path, '/') ? home_url($path) : $path, $item['label']];
-        }
-        if (!$links) {
-            foreach (['about', 'sessions', 'photos', 'reviews', 'contact'] as $name) {
-                if ($position !== 'footer' || $name !== 'reviews') {
-                    $links[] = [home_url('/' . $name), VDT_SECTIONS[$name]];
-                }
-            }
-        }
-    }
-    global $wp;
-    $path = untrailingslashit(home_url('/' . ($wp->request ?? '')));
-    $parent = match (vdt_route()['kind']) {
-        'session', 'course', 'season' => 'sessions',
-        'album', 'videos' => 'photos',
-        'team', 'person', 'venues', 'news', 'article', 'parents', 'info', 'guide' => 'about',
-        default => '',
-    };
-    $current = $parent ? home_url('/' . $parent) : '';
-    $matched = 0;
-    foreach ($links as [$url]) {
-        $canonical = untrailingslashit($url);
-        if ($path === $canonical || (str_starts_with($path, $canonical . '/') && $canonical !== untrailingslashit(home_url()))) {
-            if (strlen($canonical) > $matched) {
-                $current = $canonical;
-                $matched = strlen($canonical);
-            }
-        }
-    }
-    foreach ($links as [$url, $label]) {
-        $attr = $current === untrailingslashit($url) ? ($current === $path ? ' aria-current="page"' : ' aria-current="location"') : '';
-        echo '<a href="' . esc_url($url) . '"' . $attr . '>' . esc_html($label) . '</a>';
-    }
-}
+require_once __DIR__ . '/menus.php';
 
 function vdt_arrow(bool $back = false): void {
     ?><svg aria-hidden="true" class="arrow" width="22" height="22" viewBox="0 0 24 24" fill="none"

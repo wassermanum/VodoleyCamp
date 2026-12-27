@@ -46,18 +46,35 @@ function vdc_seo_noindex(): bool {
     return !vdc_seo_public() || !empty($GLOBALS['vdc_preview_id']) || vdc_site_preview();
 }
 
+// Keep links on interactive search results crawlable. Do not index thousands of
+// combinations of ages and gallery filters. Pagination alone stays indexable.
+function vdc_seo_filtered(): bool {
+    $args = $GLOBALS['vdc_route']['seo_query'] ?? [];
+    return isset($args['age']) || isset($args['program']) || isset($args['session']) ||
+        (($GLOBALS['vdc_route']['kind'] ?? '') === 'photos' && isset($args['year']));
+}
+
 add_filter('wp_headers', static function ($headers) {
     if (vdc_seo_noindex()) $headers['X-Robots-Tag'] = 'noindex, nofollow';
+    elseif (vdc_seo_filtered()) $headers['X-Robots-Tag'] = 'noindex';
     return $headers;
 });
 add_filter('wp_robots', static function ($robots) {
-    if (!vdc_seo_noindex()) return $robots;
+    if (!vdc_seo_noindex()) {
+        if (vdc_seo_filtered()) {
+            unset($robots['index']);
+            $robots['noindex'] = true;
+        }
+        return $robots;
+    }
     unset($robots['index'], $robots['follow']);
     return ['noindex' => true, 'nofollow' => true] + $robots;
 }, PHP_INT_MAX);
 foreach (['wpseo_robots_array', 'rank_math/frontend/robots'] as $hook) {
-    add_filter($hook, static fn($robots) => vdc_seo_noindex()
-        ? ['index' => 'noindex', 'follow' => 'nofollow'] : $robots, PHP_INT_MAX);
+    add_filter($hook, static function ($robots) {
+        if (vdc_seo_noindex()) return ['index'=>'noindex', 'follow'=>'nofollow'];
+        return vdc_seo_filtered() ? ['index'=>'noindex'] + (array)$robots : $robots;
+    }, PHP_INT_MAX);
 }
 
 // A provider may keep a social image after an album is withdrawn or the file
@@ -137,6 +154,7 @@ foreach (['wpseo_sitemap_entry', 'rank_math/sitemap/entry'] as $hook) {
 /** Keep per-record exclusions and canonical overrides, even on our own XML endpoint. */
 function vdc_seo_include(int $id): bool {
     if (!vdc_visible($id)) return false;
+    if (get_post_type($id) === 'vdc_album' && !vdc_media_album_has_frame($id)) return false;
     $provider = vdc_seo_provider();
     if ($provider === 'yoast') {
         $noindex = (int) get_post_meta($id, '_yoast_wpseo_meta-robots-noindex', true);
@@ -190,7 +208,9 @@ add_filter('rank_math/sitemap/index', static function ($xml) {
 add_filter('wp_sitemaps_enabled', static fn($enabled) => $enabled && !vdc_own_seo() && vdc_seo_public());
 add_filter('robots_txt', static function ($txt, $public) {
     if (!$public || !vdc_seo_public()) return "User-agent: *\nDisallow: /\n";
-    return vdc_own_seo() ? $txt."\nSitemap: ".home_url('/sitemap.xml')."\n" : $txt;
+    if (!vdc_own_seo()) return $txt;
+    $txt = preg_replace('~^Sitemap:\s*'.preg_quote(home_url('/'), '~').'(?:wp-)?sitemap\.xml\s*$~mi', '', $txt);
+    return rtrim($txt)."\n\nSitemap: ".home_url('/sitemap.xml')."\n";
 }, PHP_INT_MAX, 2);
 
 // Resolve before either provider interprets "vodoley" as a custom post type.
@@ -200,6 +220,10 @@ add_action('parse_request', static function ($wp) {
     $supplement = $path === 'vodoley-sitemap.xml' && in_array(vdc_seo_provider(), ['yoast', 'rank-math'], true);
     $closed = !vdc_seo_public() && (isset($wp->query_vars['sitemap'])
         || preg_match('~^(?:[\w-]+-)?sitemap(?:_index|[0-9]+|-[\w-]+)?\.xml$~iD', $path));
+    if (!$closed && !$supplement && vdc_own_seo() && in_array($path, ['wp-sitemap.xml','sitemap_index.xml'], true)) {
+        wp_safe_redirect(home_url('/sitemap.xml'), 301);
+        exit;
+    }
     if (!$closed && !$supplement && !($path === 'sitemap.xml' && vdc_own_seo())) return;
     header('Content-Type: application/xml; charset=UTF-8');
     header('X-Robots-Tag: noindex');
@@ -208,29 +232,127 @@ add_action('parse_request', static function ($wp) {
     exit;
 }, -10);
 
+/** Only query parameters used by this particular template belong in its URL. */
+function vdc_seo_query(string $kind): array {
+    $keys = match ($kind) {
+        'sessions'=>['season','year','age','pg'],
+        'season'=>['age'],
+        'photos'=>['program','session','year','pg'],
+        'news'=>['category','pg'],
+        'venues'=>['venue','pg'],
+        'team','reviews','videos','album','about','parents','info'=>['pg'],
+        default=>[],
+    };
+    $args = [];
+    foreach ($keys as $key) {
+        $value = $_GET[$key] ?? ($key === 'pg' ? ($_GET['page'] ?? '') : '');
+        if (!is_scalar($value)) continue;
+        $value = trim(wp_unslash((string)$value));
+        if ($key === 'season' && isset(vdc_seasons()[$value])) $args[$key] = $value;
+        if ($key === 'category' && in_array($value, ['news','announce','лагерь'], true)) $args[$key] = $value;
+        if ($key === 'program' && preg_match('~^[a-z0-9-]{1,200}$~D', $value)) $args[$key] = $value;
+        if (!ctype_digit($value)) continue;
+        $n = (int)$value;
+        if (($key === 'pg' && $n > 1 && $n <= 100000) || ($key === 'age' && $n <= 99)
+            || ($key === 'year' && $n >= ($kind === 'photos' ? 1900 : 1000) && $n <= 9999)
+            || (in_array($key, ['session','venue'], true) && $n > 0)) $args[$key] = (string)$n;
+    }
+    return $args;
+}
+
+function vdc_seo_text(string $text): string {
+    $text = preg_replace('~</?(?:p|br|div|li|ul|ol|h[1-6]|blockquote|td|th)\b[^>]*>~i', ' ', strip_shortcodes($text));
+    $text = html_entity_decode(wp_strip_all_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    return trim(preg_replace('/\s+/u', ' ', $text));
+}
+
 function vdc_seo_meta(array $route): array {
     $kind = $route['kind'];
     $item = vdc_get((int) $route['id']);
-    $name = $item['title'] ?? VDC_SECTIONS[$kind] ?? 'Страница не найдена';
+    $query = $route['seo_query'] ?? vdc_seo_query($kind);
+    $name = $item['title'] ?? VDC_SECTIONS[$kind] ?? '';
     $description = $item['description'] ?? $item['bio'] ?? $item['body'] ?? '';
     if ($kind === 'season') $name = vdc_seasons()[$route['season']].' '.$route['year'];
     if ($item && $kind === 'session') {
         $s = vdc_session($item);
         $name = $s['title'].' · '.$s['period'];
-        $description = vdc_get((int) $item['program'])['summary'] ?? $description;
+        $summary = vdc_get((int)($item['program'] ?? 0))['summary'] ?? $description;
+        $description = $s['period'].'. '.$s['age'].'. '.$summary;
+    }
+    if ($item && $kind === 'album' && !empty($item['year']) && !str_contains($name, (string)$item['year'])) {
+        $name .= ' · '.$item['year'];
+    }
+    if ($item && $kind === 'course') {
+        $description = implode(' · ', array_filter([$item['period'] ?? '', $item['fee'] ?? '', $description]));
+    }
+    if ($kind === 'guide' && ($item['section'] ?? '') === 'about' && $name === VDC_SECTIONS['about']) {
+        $name = 'Подробнее о лагере';
+    }
+    if ($item && $kind === 'article') {
+        $name .= ' · '.get_post_time('d.m.Y', false, $item['id']);
+    }
+    if (isset($query['category'])) {
+        $name = ['news'=>'Новости','announce'=>'Анонсы','лагерь'=>'Новости лагеря'][$query['category']];
+    }
+    if (isset($query['season'])) $name .= ' · '.vdc_seasons()[$query['season']];
+    if (isset($query['year'])) $name .= ' · '.$query['year'];
+    $name = vdc_seo_text($name);
+    $description = vdc_seo_text($description);
+    if ($description === '') {
+        $description = match ($kind) {
+            'home'=>'Городские проекты, занятия и выездные смены «Водолея» для детей и подростков. Даты, программы и условия записи.',
+            'sessions'=>'Выберите городской проект или выездную смену «Водолея» по возрасту ребёнка, сезону и датам.',
+            'season'=>$name.' в «Водолее». Расписание смен, программы, возраст участников и условия записи.',
+            'about'=>'Как проходят смены «Водолея», кто работает с детьми и где проходят выездные проекты.',
+            'contact'=>'Телефоны, электронная почта и адрес «Водолея» для связи по вопросам занятий и поездок.',
+            'photos'=>'Фотографии и видео городских проектов и выездных смен «Водолея». Поиск альбомов по году съёмки.',
+            'videos'=>'Видеозаписи проектов «Водолея» со ссылками на страницы просмотра.',
+            'reviews'=>'Отзывы участников и родителей о программах и поездках с «Водолеем».',
+            'parents'=>'Памятки для родителей перед выездом ребёнка на смену «Водолея».',
+            'info'=>'Условия участия, правила и документы для родителей и участников проектов «Водолея».',
+            'news'=>$name.' «Водолея». Публикации о занятиях и выездных сменах для детей и подростков.',
+            'team'=>'Познакомьтесь с командой «Водолея», которая организует проекты и работает с детьми.',
+            'venues'=>'Где проходят смены «Водолея». Места проведения выездных проектов и условия размещения.',
+            'album'=>'Фотографии проекта «Водолея» из альбома «'.$name.'».',
+            'person'=>$name.' в команде «Водолея».',
+            default=>$name.' · Детский лагерь «Водолей».',
+        };
+    }
+    if (isset($query['pg'])) {
+        $name .= ' · Страница '.$query['pg'];
+        $description = 'Страница '.$query['pg'].'. '.$description;
     }
     $title = $kind === 'home' ? 'Водолей — детский лагерь' : $name.' · Водолей';
-    $description = preg_replace('~</?(?:p|br|div|li|ul|ol|h[1-6]|blockquote|td|th)\b[^>]*>~i', ' ', strip_shortcodes($description));
-    $description = wp_trim_words(wp_strip_all_tags($description, true), 26);
-    if ($description === '') {
-        $description = 'Городские и выездные проекты «Водолея» для детей и подростков. Программы, даты, фотографии и отзывы.';
-        if ($kind !== 'home') $description = $name.'. '.$description;
-    }
-    $query = array_filter(array_intersect_key($_GET, array_flip(['pg', 'program', 'category', 'season', 'year', 'age', 'venue'])), 'is_scalar');
-    if (isset($query['pg']) && (int) $query['pg'] <= 1) unset($query['pg']);
+    $description = wp_html_excerpt(wp_trim_words($description, 26, '…'), 185, '…');
     $url = $item ? vdc_url($item) : home_url('/'.$route['path']);
-    $canonical = esc_url_raw(add_query_arg(array_map('rawurlencode', wp_unslash($query)), $url));
+    $canonical = esc_url_raw(add_query_arg(array_map('rawurlencode', $query), $url));
     return compact('title', 'description', 'canonical');
+}
+
+/** No personal contact details, managed photos, editor code or non-public files. */
+function vdc_seo_graph(array $route, array $meta): array {
+    $home = home_url('/');
+    $org = ['@id'=>$home.'#organization'];
+    $site = ['@id'=>$home.'#website'];
+    $page = ['@id'=>$meta['canonical'].'#webpage'];
+    $kind = $route['kind'];
+    $type = match ($kind) {
+        'about'=>'AboutPage', 'contact'=>'ContactPage', 'album'=>'ImageGallery',
+        'season','sessions','photos','videos','team','venues','news','reviews','parents','info'=>'CollectionPage',
+        default=>'WebPage',
+    };
+    $graph = [
+        $org + ['@type'=>'Organization', 'name'=>'Водолей', 'url'=>$home],
+        $site + ['@type'=>'WebSite', 'name'=>'Водолей', 'url'=>$home, 'publisher'=>$org, 'inLanguage'=>'ru-RU'],
+        $page + ['@type'=>$type, 'url'=>$meta['canonical'], 'name'=>$meta['title'],
+            'description'=>$meta['description'], 'isPartOf'=>$site, 'inLanguage'=>'ru-RU'],
+    ];
+    if ($kind === 'article') {
+        $graph[] = ['@type'=>'BlogPosting', '@id'=>$meta['canonical'].'#article',
+            'mainEntityOfPage'=>$page, 'headline'=>vdc_seo_text(get_post_field('post_title', $route['id'], 'raw')),
+            'publisher'=>$org, 'datePublished'=>get_post_time(DATE_W3C, true, $route['id'])];
+    }
+    return ['@context'=>'https://schema.org', '@graph'=>$graph];
 }
 
 /** The provider controls all real posts and the homepage. Directories and seasons
@@ -242,9 +364,18 @@ function vdc_seo_route(array $route): void {
     $meta = vdc_seo_meta($route);
     if ($provider === 'builtin') {
         add_filter('pre_get_document_title', static fn() => esc_html($meta['title']));
-        add_action('wp_head', static function () use ($meta) {
+        add_action('wp_head', static function () use ($meta, $route) {
             echo '<link rel="canonical" href="'.esc_url($meta['canonical']).'">'.PHP_EOL;
             echo '<meta name="description" content="'.esc_attr($meta['description']).'">'.PHP_EOL;
+            if (is_preview() || !empty($GLOBALS['vdc_preview_id'])) return;
+            $social = ['type'=>$route['kind'] === 'article' ? 'article' : 'website', 'site_name'=>'Водолей',
+                'locale'=>'ru_RU', 'title'=>$meta['title'], 'description'=>$meta['description'], 'url'=>$meta['canonical']];
+            if (function_exists('vdt_asset')) $social['image'] = vdt_asset('vodoleycamp.png');
+            foreach ($social as $key => $value) {
+                echo '<meta property="og:'.$key.'" content="'.esc_attr($value).'">'.PHP_EOL;
+            }
+            echo '<script type="application/ld+json">'.wp_json_encode(vdc_seo_graph($route, $meta),
+                JSON_HEX_TAG | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES).'</script>'.PHP_EOL;
         }, 3);
         return;
     }
@@ -258,7 +389,16 @@ function vdc_seo_route(array $route): void {
     ];
     foreach ($fields as $field => $hooks) {
         foreach ($hooks as $hook) {
-            add_filter($hook, static fn($value) => $virtual || trim((string) $value) === '' ? $meta[$field] : $value, 20);
+            add_filter($hook, static function ($value) use ($virtual, $meta, $field, $route) {
+                if ($virtual || trim((string)$value) === '') return $meta[$field];
+                // Providers normally point every photo page to the beginning of the album.
+                // Respect explicit third-party canonical URLs and custom SEO copy.
+                if ($field === 'canonical' && $route['kind'] === 'album' && isset($route['seo_query']['pg'])
+                    && untrailingslashit((string)$value) === untrailingslashit(vdc_url($route['id']))) {
+                    return $meta[$field];
+                }
+                return $value;
+            }, 20);
         }
     }
     if (!$virtual) return;

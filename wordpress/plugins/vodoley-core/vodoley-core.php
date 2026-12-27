@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Водолей — проекты лагеря
  * Description: Программы, заезды, расписание, фотодневник и публикация материалов.
- * Version: 1.2.0
+ * Version: 1.3.0
  * Requires PHP: 8.2
  * Requires at least: 6.6
  */
