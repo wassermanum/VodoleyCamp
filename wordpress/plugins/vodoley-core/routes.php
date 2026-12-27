@@ -184,6 +184,7 @@ add_action('parse_request', static function ($wp) {
     $route=vdc_route_path($path);
     if (!$route) return;
     $GLOBALS['vdc_route']=$route+['id'=>0,'path'=>$path];
+    if (isset($_GET['vdc_layout_preview'])) vdc_layout_prepare_preview((int)($route['id'] ?? 0));
     if (!isset($_GET['pg']) && isset($_GET['page']) && is_scalar($_GET['page'])) $_GET['pg']=absint($_GET['page']);
     // Give SEO, forms and other integrations the actual queried object. A directory
     // has no post: never let the latest news item stand in for one.

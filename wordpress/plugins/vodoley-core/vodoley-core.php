@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Водолей — проекты лагеря
  * Description: Программы, заезды, расписание, фотодневник и публикация материалов.
- * Version: 1.1.0
+ * Version: 1.2.0
  * Requires PHP: 8.2
  * Requires at least: 6.6
  */
@@ -70,6 +70,8 @@ require_once __DIR__.'/cache.php';
 require_once __DIR__.'/media/media.php';
 require_once __DIR__.'/admin/admin.php';
 require_once __DIR__.'/integrations.php';
+require_once __DIR__.'/layout.php';
+if (is_admin()) require_once __DIR__.'/admin/layout-editor.php';
 if (is_admin()) require_once __DIR__.'/admin/compatibility.php';
 
 // Keep a recovery account when roles are edited through the dashboard or REST.

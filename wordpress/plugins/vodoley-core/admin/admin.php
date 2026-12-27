@@ -45,7 +45,11 @@ function vdc_admin_box(WP_Post $post): void {
     echo '<div class="vdc-editor">';
     if ($post->post_type === 'vdc_session') {
         echo '<p>На сайте появится название программы или особое название этой смены. Для стандартного оформления достаточно заполнить условия. ';
-        echo 'Для отдельного макета выберите шаблон в блоке «Атрибуты» и добавьте собственный текст выше.</p>';
+        echo 'Готовый шаблон выбирается в блоке «Свойства записи» → «Шаблон». ';
+        if (vdc_can_layout($post->ID)) {
+            echo 'Чтобы написать код для одной смены, выберите <a href="#vdc-layout">«Своя вёрстка»</a> под заголовком. Этот режим заменяет готовый шаблон.';
+        }
+        echo '</p>';
         echo '<p>Вставки для текста смены — <code>[vodoley field="price"]</code>, ';
         echo '<code>[vodoley field="dates"]</code>, <code>[vodoley field="places"]</code>, ';
         echo '<code>[vodoley field="booking"]</code>. Цена и даты всегда берутся из полей смены.</p>';

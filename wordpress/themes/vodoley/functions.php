@@ -25,7 +25,8 @@ function vdt_session_template(): string {
     if ($route['kind'] !== 'session' || !$route['id']) {
         return '';
     }
-    $slug = get_page_template_slug($route['id']);
+    if (function_exists('vdc_active_layout') && vdc_active_layout($route['id'])) return '';
+    $slug = $GLOBALS['vdc_layout_preview']['template'] ?? get_page_template_slug($route['id']);
     if (!$slug || validate_file($slug) || !isset(wp_get_theme()->get_page_templates(null, 'vdc_session')[$slug])) {
         return '';
     }
@@ -43,6 +44,11 @@ add_action('wp_enqueue_scripts', function () {
         wp_enqueue_style('vodoley-' . $name, get_theme_file_uri("assets/$name.css"), [], $version);
     }
     wp_enqueue_style('vodoley', get_stylesheet_uri(), [], $version);
+    $route = vdt_route();
+    if (function_exists('vdc_active_layout') && in_array($route['kind'], ['session','course'], true)) {
+        $layout = vdc_active_layout((int)$route['id']);
+        if (!empty($layout['css'])) wp_add_inline_style('vodoley', $layout['css']);
+    }
     foreach (['journal', 'viewer'] as $name) {
         wp_enqueue_script('vodoley-' . $name, get_theme_file_uri("assets/$name.js"), [], $version, true);
     }

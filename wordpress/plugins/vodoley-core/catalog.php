@@ -34,7 +34,13 @@ function vdc_get(int $id): ?array {
     $data = vdc_fields($id);
     $collection = array_search($post->post_type, vdc_types(), true);
     if (!$collection) return null;
-    if ($preview && !empty($GLOBALS['vdc_preview_id'])) {
+    $layoutPreview = $GLOBALS['vdc_layout_preview'] ?? null;
+    if ($preview && $layoutPreview && $layoutPreview['id'] === $id) {
+        $post = clone $post;
+        $post->post_title = $layoutPreview['title'];
+        $post->post_content = $layoutPreview['body'];
+        $data = $layoutPreview['fields'];
+    } elseif ($preview && !empty($GLOBALS['vdc_preview_id'])) {
         $revision = wp_get_post_autosave($id, get_current_user_id());
         if ($revision && $revision->post_modified_gmt >= $post->post_modified_gmt) {
             $post = $revision;

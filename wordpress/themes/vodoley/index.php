@@ -9,8 +9,16 @@ if (in_array($kind, ['session', 'program', 'course', 'album', 'person', 'article
     status_header(404);
 }
 
+$layout = in_array($kind, ['session','course'], true) && function_exists('vdc_active_layout')
+    ? vdc_active_layout((int)$item['id']) : null;
 get_header();
-switch ($kind) {
+switch ($layout ? 'custom-layout' : $kind) {
+    case 'custom-layout':
+        echo '<div class="vdc-layout">'.vdc_layout_html($layout['html'], $item).'</div>';
+        if ($layout['js'] !== '') {
+            wp_print_inline_script_tag($layout['js'], ['id'=>'vdc-layout-script']);
+        }
+        break;
     case 'home':
         require __DIR__ . '/parts/home.php';
         break;
